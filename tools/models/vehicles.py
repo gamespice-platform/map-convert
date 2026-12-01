@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python vehicles.py -- outdir
 Writes dm_boxtruck, dm_flatbedtruck, dm_boxtrailer, dm_forkliftmachine, dm_fueltanker, dm_generatortrailer, dm_handtruck, dm_panelvan, dm_armouredcarrier, dm_woodcart, dm_carsedan, dm_carsedanblack, dm_carsedanred, dm_carhatch, dm_carpolice, dm_minibus and dm_refusetruck (.glb) into outdir. Length along X, front at +X, origin on the floor, centred.
-Plain colour materials only, under 700 triangles each, real-world scale (the picker rescales).
+Body paint, cargo, deck and refuse materials carry a small generated grime texture (own work, CC0) so the surfaces are not flat colour; the rest are plain colour. Under 700 triangles each, real-world scale (the picker rescales).
 """
 import math
 import sys
@@ -13,20 +13,44 @@ outdir = sys.argv[sys.argv.index("--") + 1]
 M = {}
 
 
-def mat(name, rgb, rough=0.7, metal=0.0):
+def grime_image(name, rgb, size=128):
+    """A small tiling-safe paint texture: the colour with fine speckle, soft streaks and darker edges (wear and dirt). Deterministic."""
+    img = bpy.data.images.new(name + "_tex", size, size)
+    px = []
+    for j in range(size):
+        v = j / (size - 1)
+        for i in range(size):
+            u = i / (size - 1)
+            h = math.sin(i * 12.9898 + j * 78.233) * 43758.5453
+            n = h - math.floor(h)
+            streak = 0.5 + 0.5 * math.sin(u * 40.0 + math.sin(v * 7.0) * 3.0)
+            edge = min(u, 1 - u, v, 1 - v)
+            wear = max(0.0, 1.0 - edge * 9.0)
+            k = 0.88 + 0.12 * n - 0.07 * streak - 0.22 * wear
+            px.extend((min(1.0, rgb[0] * k), min(1.0, rgb[1] * k), min(1.0, rgb[2] * k), 1.0))
+    img.pixels = px
+    img.pack()
+    return img
+
+
+def mat(name, rgb, rough=0.7, metal=0.0, tex=False):
     if name not in M:
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         b.inputs["Base Color"].default_value = (*rgb, 1.0)
+        if tex:
+            t = m.node_tree.nodes.new("ShaderNodeTexImage")
+            t.image = grime_image(name, rgb)
+            m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
         b.inputs["Roughness"].default_value = rough
         b.inputs["Metallic"].default_value = metal
         M[name] = m
     return M[name]
 
 
-def paint(): return mat("paint", (0.72, 0.18, 0.14))
-def cargo(): return mat("cargo", (0.82, 0.82, 0.8))
+def paint(): return mat("paint", (0.72, 0.18, 0.14), tex=True)
+def cargo(): return mat("cargo", (0.82, 0.82, 0.8), tex=True)
 def dark(): return mat("dark", (0.1, 0.1, 0.11), 0.9)
 def glass(): return mat("glass", (0.35, 0.5, 0.6), 0.2)
 def steel(): return mat("steel", (0.4, 0.42, 0.45), 0.5, 0.6)
@@ -234,7 +258,7 @@ finish(p, "Cart", f"{outdir}/dm_woodcart.glb")
 def car(name, rgb, length=4.5, width=1.8, hatch=False, police=False):
     """Passenger car: body, cabin with glass band, bumpers, lights and four wheels; hatch ends the roof square."""
     p = fresh()
-    body = mat("body" + name, rgb, 0.35, 0.3)
+    body = mat("body" + name, rgb, 0.35, 0.3, tex=True)
     l0, l1 = -length / 2, length / 2
     hw = width / 2
     box(p, l0, l1, -hw, hw, 0.32, 0.88, body)
@@ -264,7 +288,7 @@ car("carpolice", (0.12, 0.14, 0.2), 4.9, 1.9, police=True)
 
 # Minibus, 5.7 x 2.2 x 3.2 m, front at +X: window band, door, destination sign.
 p = fresh()
-bus = mat("busbody", (0.9, 0.7, 0.1), 0.4, 0.2)
+bus = mat("busbody", (0.9, 0.7, 0.1), 0.4, 0.2, tex=True)
 box(p, -2.85, 2.85, -1.1, 1.1, 0.4, 3.0, bus)
 box(p, -2.8, 2.8, -1.105, 1.105, 1.5, 2.55, glass())
 for x in (-1.6, -0.5, 0.6, 1.7):
@@ -282,7 +306,7 @@ finish(p, "BusMini", f"{outdir}/dm_minibus.glb")
 # Refuse truck, 7.5 x 2.5 x 3.3 m, front at +X: cab, compactor body with a rear hopper and a bin lift.
 p = fresh()
 box(p, -3.75, 1.7, -1.1, 1.1, 0.5, 0.9, steel())
-box(p, -3.75, 1.6, -1.2, 1.2, 0.9, 3.0, mat("refuse", (0.2, 0.45, 0.25), 0.5))
+box(p, -3.75, 1.6, -1.2, 1.2, 0.9, 3.0, mat("refuse", (0.2, 0.45, 0.25), 0.5, tex=True))
 box(p, -3.75, -2.9, -1.2, 1.2, 0.9, 1.6, dark())
 box(p, -3.9, -3.75, -0.9, 0.9, 0.6, 2.6, steel())
 cab(p, 1.65, 3.75, 1.1, 0.7, 2.7)

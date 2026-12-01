@@ -27,7 +27,14 @@ SEE_THROUGH = frozenset(("glass", "glass_frosted", "water", "bars", "grate", "fe
 # Library ids and tags that make no wall: food, signs, smudges, toys.
 BLOCK = frozenset("""leather christmastreeornament pizza candy paymentcard sign footsteps smear fingerprints scratches chip
 surfaceimperfections lava ice styrofoam sponge foam cork foil wicker bamboo tatami rope net chainmail solarpanel stickset
-shells flowerset painting sticker rubber porcelain ivory onyx cardboard paper acousticfoam glazedterracotta""".split())
+shells flowerset painting sticker rubber porcelain ivory onyx cardboard paper acousticfoam glazedterracotta
+facade facades""".split())
+
+# Sets that are no flat wall: Poly Haven's coral_fort_wall_* are rubble-and-mortar rock whose big blotches read as noise
+# when stretched over a plain concrete or plaster wall (crackhouse, 2026-11-30). The ambientCG Facade* sets and the
+# *_facade* tiles are photos of whole building elevations (window grids, navy and cream tile mosaics): on a plaster
+# wall they printed the owner's navy hex-pattern walls, so `facade` is blocked above and these ids here.
+NOT_A_WALL = frozenset(("coral_fort_wall_01", "coral_fort_wall_02"))
 
 # Library sets whose photo carries lettering (PaintedMetal017 is a "DANGER DO NOT ENTER" sign,
 # PaintedMetal015 a "SECTOR 4B" band). Mappers flip and turn plain wall textures freely, which is
@@ -47,7 +54,7 @@ LIBRARY = {
     "ground": "ground gravel sand mud dirt soil pathway woodchips",
     "grass": "grass moss scatteredleaves leaf",
     "asphalt": "asphalt road tarmac",
-    "plaster": "plaster paintedplaster facade wallpaper paint stucco",
+    "plaster": "plaster paintedplaster wallpaper paint stucco",
     "fabric": "carpet fabric",
     "roof": "roofingtiles clay thatchedroof",
     "snow": "snow",
@@ -108,7 +115,7 @@ def load_library(root=None):
                 continue
             sid, source, url, author, lic, tags = row[:6]
             toks = _tokens(sid)
-            if toks & BLOCK or sid in TEXT_SETS or not os.path.isdir(os.path.join(root, source.lower(), sid)):
+            if toks & BLOCK or sid in TEXT_SETS or sid in NOT_A_WALL or not os.path.isdir(os.path.join(root, source.lower(), sid)):
                 continue
             cats = {c for c, words in LIBRARY.items() if toks & set(words.split())}
             if not cats and source == "polyhaven":

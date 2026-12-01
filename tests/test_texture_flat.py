@@ -1,0 +1,48 @@
+"""texture_flat: flat glb materials gain a texture and box-projected UVs; a second run changes nothing.
+Run: python3 -P tests/test_texture_flat.py
+"""
+import os, struct, sys, tempfile, unittest
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools", "models"))
+import texture_flat as tf  # noqa: E402
+
+
+def make_glb(path):
+    """One 2 m wide quad facing +Y, UVs all zero, one plain-colour material."""
+    pos = [(0, 0, 0), (2, 0, 0), (2, 0, 2), (0, 0, 2)]
+    b = bytearray()
+    for p in pos: b += struct.pack("<3f", *p)
+    for _ in pos: b += struct.pack("<3f", 0, 1, 0)
+    for _ in pos: b += struct.pack("<2f", 0, 0)
+    b += struct.pack("<6H", 0, 1, 2, 0, 2, 3)
+    j = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+         "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [.5, .5, .5, 1]}}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 0}]}],
+         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3"},
+                       {"bufferView": 1, "componentType": 5126, "count": 4, "type": "VEC3"},
+                       {"bufferView": 2, "componentType": 5126, "count": 4, "type": "VEC2"},
+                       {"bufferView": 3, "componentType": 5123, "count": 6, "type": "SCALAR"}],
+         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48}, {"buffer": 0, "byteOffset": 48, "byteLength": 48},
+                         {"buffer": 0, "byteOffset": 96, "byteLength": 32}, {"buffer": 0, "byteOffset": 128, "byteLength": 12}],
+         "buffers": [{"byteLength": len(b)}]}
+    tf._write(path, j, b)
+
+
+class T(unittest.TestCase):
+    def test_texture_and_idempotent(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.glb")
+            make_glb(p)
+            self.assertEqual(tf.texture_glb(p), 1)
+            j, b = tf._read(p)
+            self.assertIn("baseColorTexture", j["materials"][0]["pbrMetallicRoughness"])
+            self.assertEqual(bytes(b[j["bufferViews"][-1]["byteOffset"]:][:8]), b"\x89PNG\r\n\x1a\n")
+            u, v = struct.unpack_from("<2f", b, 96 + 2 * 8)
+            self.assertEqual((u, v), (2 / tf.TILE_M, 2 / tf.TILE_M))  # 2 m = 4 repeats, not stretched to 0..1
+            before = open(p, "rb").read()
+            self.assertEqual(tf.texture_glb(p), 0)
+            self.assertEqual(open(p, "rb").read(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

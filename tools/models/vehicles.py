@@ -51,10 +51,10 @@ def mat(name, rgb, rough=0.7, metal=0.0, tex=False):
 
 def paint(): return mat("paint", (0.72, 0.18, 0.14), tex=True)
 def cargo(): return mat("cargo", (0.82, 0.82, 0.8), tex=True)
-def dark(): return mat("dark", (0.1, 0.1, 0.11), 0.9)
+def dark(): return mat("dark", (0.1, 0.1, 0.11), 0.9, tex=True)
 def glass(): return mat("glass", (0.35, 0.5, 0.6), 0.2)
-def steel(): return mat("steel", (0.4, 0.42, 0.45), 0.5, 0.6)
-def wood(): return mat("deck", (0.5, 0.36, 0.2), 0.9)
+def steel(): return mat("steel", (0.4, 0.42, 0.45), 0.5, 0.6, tex=True)
+def wood(): return mat("deck", (0.5, 0.36, 0.2), 0.9, tex=True)
 
 
 def box(parts, x0, x1, y0, y1, z0, z1, m):
@@ -228,11 +228,11 @@ finish(p, "Van", f"{outdir}/dm_panelvan.glb")
 
 # Armoured personnel carrier, 4.2 x 1.84 x 1.9 m: sloped hull, turret, four big wheels.
 p = fresh()
-box(p, -2.1, 2.1, -0.9, 0.9, 0.5, 1.3, mat("armour", (0.36, 0.4, 0.3), 0.8))
-box(p, -2.1, 2.1, -0.75, 0.75, 1.3, 1.45, mat("armour", (0.36, 0.4, 0.3), 0.8))
-box(p, 1.6, 2.15, -0.8, 0.8, 0.8, 1.2, mat("armour", (0.36, 0.4, 0.3), 0.8))   # nose
+box(p, -2.1, 2.1, -0.9, 0.9, 0.5, 1.3, mat("armour", (0.36, 0.4, 0.3), 0.8, tex=True))
+box(p, -2.1, 2.1, -0.75, 0.75, 1.3, 1.45, mat("armour", (0.36, 0.4, 0.3), 0.8, tex=True))
+box(p, 1.6, 2.15, -0.8, 0.8, 0.8, 1.2, mat("armour", (0.36, 0.4, 0.3), 0.8, tex=True))   # nose
 box(p, 1.0, 1.4, -0.5, 0.5, 1.4, 1.5, glass())               # driver slit
-drum(p, -0.4, -0.4 + 0.9, 0, 1.6, 0.4, mat("armour", (0.36, 0.4, 0.3), 0.8), 12)   # turret ring
+drum(p, -0.4, -0.4 + 0.9, 0, 1.6, 0.4, mat("armour", (0.36, 0.4, 0.3), 0.8, tex=True), 12)   # turret ring
 box(p, 0.5, 1.8, -0.04, 0.04, 1.55, 1.65, dark())            # gun
 for s in (-1, 1):
     box(p, -1.6, 1.0, s * 0.9, s * 0.92, 0.9, 1.1, dark())    # hatches/side ports

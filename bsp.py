@@ -552,6 +552,10 @@ def main(argv):
     bu.add_argument("--out", required=True, help="the folder that gets one <id>/ per world")
     bu.add_argument("--store", help="the model store; default each manifest's licence.model_store")
     bu.add_argument("--strict", action="store_true", help="exit 1 when a model file is missing")
+    bp = sub.add_parser("bundle-pbr", help="copy the PBR sets a staged pack draws into the folder its licence.pbr_store names, for a local roam before publish (gsbsp/bundle.py)")
+    bp.add_argument("packs", nargs="+", help="staged pack folders (<id>/ holding worlds/<id>/)")
+    bp.add_argument("--store", required=True, help="the PBR store (<set>/<tier>/*.webp)")
+    bp.add_argument("--strict", action="store_true", help="exit 1 when a set is missing")
     sk = sub.add_parser("storecheck", help="every art slice a world names is published and holds what the manifest draws (gsbsp/storecheck.py)")
     sk.add_argument("manifests", nargs="+", help="a world pack's manifest json")
     sk.add_argument("--dist", help="a storepack --dist folder to read the signed slice manifests from")
@@ -564,7 +568,7 @@ def main(argv):
     args = ap.parse_args(argv[1:])
     try:
         return {"convert": cmd_convert, "list": cmd_list, "unmapped": cmd_unmapped, "mesh": cmd_mesh,
-                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "storecheck": storecheck.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
+                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
     except gma.GmaMissing as e:
         print("bsp.py: %s" % e, file=sys.stderr)
         return 2

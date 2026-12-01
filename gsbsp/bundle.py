@@ -56,3 +56,42 @@ def cmd(args):
         print("%s: %d models, %.1f MB%s" % (name, len(copied), size / 1e6, ", MISSING %d: %s" % (len(missing), ", ".join(missing[:3])) if missing else ""))
         bad += len(missing)
     return 1 if bad and args.strict else 0
+
+
+def bundle_pbr(pack, store):
+    """Copy the PBR sets every world of staged pack folder `pack` draws into the folder its `licence.pbr_store` names, so the pack
+    draws the sets rather than its fallback textures where the shared store is not installed (a local roam of a pack set before
+    publish). Returns (copied, missing) lists of `<set>/<tier>`. Never for a published pack: the store slices deliver the sets."""
+    copied, missing = [], []
+    root = os.path.abspath(pack)
+    worlds = os.path.join(root, "worlds")
+    for name in sorted(os.listdir(worlds)) if os.path.isdir(worlds) else []:
+        folder = os.path.join(worlds, name)
+        path = os.path.join(folder, name + ".json")
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            lic = json.load(f).get("licence", {})
+        dest = os.path.normpath(os.path.join(folder, lic.get("pbr_store", "../../pbr-library")))
+        if os.path.commonpath([dest, root]) != root:
+            continue
+        for t in lic.get("textures", []):
+            if t.get("kind") != "pbr":
+                continue
+            rel = os.path.join(os.path.basename(str(t["file"])), str(t.get("tier", "1k")))
+            src = os.path.join(store, rel)
+            if not os.path.isdir(src):
+                missing.append(rel)
+            elif rel not in copied:
+                shutil.copytree(src, os.path.join(dest, rel), dirs_exist_ok=True)
+                copied.append(rel)
+    return copied, missing
+
+
+def cmd_pbr(args):
+    bad = 0
+    for pack in args.packs:
+        copied, missing = bundle_pbr(pack, args.store)
+        print("%s: %d PBR sets%s" % (os.path.basename(os.path.normpath(pack)), len(copied), ", MISSING %d: %s" % (len(missing), ", ".join(missing[:3])) if missing else ""))
+        bad += len(missing)
+    return 1 if bad and args.strict else 0

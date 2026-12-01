@@ -53,5 +53,23 @@ class BundleTest(unittest.TestCase):
             self.assertEqual(missing, ["gone/n.glb"])
 
 
+class BundlePbrTest(unittest.TestCase):
+    def test_sets_land_where_pbr_store_points(self):
+        with tempfile.TemporaryDirectory() as t:
+            store = os.path.join(t, "store")
+            for sid in ("brick", "tile"):
+                os.makedirs(os.path.join(store, sid, "2k"))
+                open(os.path.join(store, sid, "2k", "albedo.webp"), "wb").write(b"x")
+            w = os.path.join(t, "pack", "worlds", "w")
+            os.makedirs(w)
+            tex = [{"kind": "pbr", "file": "pbr/brick", "tier": "2k"}, {"kind": "pbr", "file": "pbr/gone", "tier": "2k"}, {"kind": "generated", "file": "gen_x.png"}]
+            json.dump({"licence": {"pbr_store": "../../pbr-library", "textures": tex}}, open(os.path.join(w, "w.json"), "w"))
+            copied, missing = bundle.bundle_pbr(os.path.join(t, "pack"), store)
+            self.assertEqual(copied, [os.path.join("brick", "2k")])
+            self.assertEqual(missing, [os.path.join("gone", "2k")])
+            self.assertTrue(os.path.isfile(os.path.join(t, "pack", "pbr-library", "brick", "2k", "albedo.webp")))
+            self.assertFalse(os.path.exists(os.path.join(t, "pack", "pbr-library", "tile")))
+
+
 if __name__ == "__main__":
     unittest.main()

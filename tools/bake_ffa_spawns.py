@@ -12,7 +12,9 @@ They stay out of `spawns`, so a team mode never sees them. The game serves them 
 only for what a server asks beyond them, and for hurt volumes it filters them against.
 
 --target is the number of sites a map should reach with its own spawns counted (the game's 5 per player for 16 players = 80; 0
-removes the key). Axes and units as the manifest: Godot, yaw 0 looks down -z. --check reports and exits 1 when the files would change.
+removes the key). A map whose own spawns mostly sit on no hull (an outdoor level whose ground is a terrain mesh, like gg-woods,
+gg-canyon, gg-punishment: the world carries only clip, sky and glass hulls) has no floor to flood, so nothing is baked and
+the game's runtime top-up, which reads the loaded ground, is the right answer for it. Axes and units as the manifest: Godot, yaw 0 looks down -z. --check reports and exits 1 when the files would change.
 """
 import argparse
 import gzip
@@ -27,6 +29,7 @@ from face_world_spawns import Solids  # noqa: E402
 
 SCALE = 0.01905
 CELL, STEP_H, HEAD, CLEAR, OPEN_MIN, OPEN_RANGE, MIN_GAP, MAX_CELLS = 1.0, 1.0, 1.9, 1.0, 4.0, 20.0, 2.0, 250000
+MIN_SEATED = 8    # own spawns that must sit on the world's hulls (and a quarter of them) before a bake is trusted
 PROBE = 0.1       # metres between samples down a column or along a short ray
 LOOK = 0.25       # metres between samples along the open-space look
 
@@ -43,6 +46,7 @@ class Floor:
         self.y = {}
         self.top = hi[1]
         self.unseated = 0     # seeds that found no floor under them
+        self.seated = 0       # seeds that did
 
     def blocked(self, a, b, every=PROBE):
         d = math.dist(a, b)
@@ -86,8 +90,13 @@ class Floor:
             if ci < 0 or ci in self.y:
                 continue
             fy = self.floor_at(sx, sz, sy)
-            self.unseated += fy is None
-            self.y[ci] = sy if fy is None else fy
+            if fy is None:
+                # a spawn on floor the hulls do not carry (drawn mesh, a displacement) or inside a solid prop's column: nothing
+                # to flood from there, and a cell made up under it would grow sites over air
+                self.unseated += 1
+                continue
+            self.seated += 1
+            self.y[ci] = fy
             queue.append(ci)
         head = 0
         while head < len(queue):
@@ -174,9 +183,12 @@ def bake(manifest, world, blob, target):
     hi = [max(h[1][a] for h in solids.hulls) for a in range(3)]
     floor = Floor(solids, lo, hi)
     made = floor.sample(need, own)
-    if floor.unseated * 2 > len(own):
-        # the floor is drawn mesh or displacement the world's hulls do not carry (an outdoor map): a flood over hulls would invent floor
-        print("  no floor under %d of %d own spawns in the world's hulls; nothing baked" % (floor.unseated, len(own)), file=sys.stderr)
+    if floor.seated < max(MIN_SEATED, (len(own) + 3) // 4):
+        # most of the floor is drawn mesh or displacement the world's hulls do not carry (an outdoor map, gg-woods: terrain with
+        # only clip, sky and glass hulls): a flood from the few spawns that do sit on hulls would cover a corner and leave the
+        # game's top-up to find the rest anyway, so the runtime search stays right for it
+        print("  floor under %d of %d own spawns in the world's hulls (need %d); nothing baked, the game searches at load" % (
+            floor.seated, len(own), max(MIN_SEATED, (len(own) + 3) // 4)), file=sys.stderr)
         return [], [], len(floor.y)
     rows = [{"origin": [round(x / SCALE, 1), round(y / SCALE, 1), round(z / SCALE, 1)], "yaw": round(yaw, 1)} for x, y, z, yaw in made]
     wrows = [{"at": [round(x, 4), round(y, 4), round(z, 4)], "yaw": round(yaw, 1)} for x, y, z, yaw in made]

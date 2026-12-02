@@ -2524,7 +2524,7 @@ def lift_out_of_solid(bsp, point, height=72.0, limit=256.0):
 
 SPAWN_MAX_DROP = 96.0     # a spawn this far over the floor under it is a player dropped in (tools/check_spawns.py's `high`)
 SPAWN_MIN_COUNT = 16      # fewer spawns than this and a full server stacks players on one spot (check_spawns' `few`)
-SPAWN_EYE, SPAWN_WALL = 64.0, 32.0
+SPAWN_EYE, SPAWN_WALL = 64.0, 80.0   # 80 units = 1.5 m: the distance FC's runtime facing (fc_spawn_facing.gd WALL_NEAR) and the spawn audit call "facing a wall"
 
 
 def _solid_planes(bsp):

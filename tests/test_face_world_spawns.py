@@ -34,5 +34,24 @@ class PropColumns(unittest.TestCase):
         self.assertEqual(s.hulls, [])
 
 
+class Manifest(unittest.TestCase):
+    def test_a_turned_spawn_is_turned_in_the_manifest_too(self):
+        import gzip
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            world = {"bin": {"file": "w.bin.gz"}, "hulls": [], "spawns": [{"at": [0.0, 0.0, 0.0], "yaw": 0.0}],
+                     "props": [{"solid": True, "size": 2.0, "at": [0.0, 0.0, -2.0]}]}
+            (d / "w.json").write_text(json.dumps(world))
+            (d / "w.bin.gz").write_bytes(gzip.compress(b""))
+            (d / "m.json").write_text(json.dumps({"spawns": [{"origin": [0, 0, 0], "yaw": 0.0}]}))
+            self.assertEqual(face_world_spawns.main([str(d / "w.json"), "--manifest", str(d / "m.json")]), 0)
+            w, m = json.loads((d / "w.json").read_text()), json.loads((d / "m.json").read_text())
+            self.assertNotEqual(m["spawns"][0]["yaw"], 0.0)
+            self.assertEqual(m["spawns"][0]["yaw"], w["spawns"][0]["yaw"])
+
+
 if __name__ == "__main__":
     unittest.main()

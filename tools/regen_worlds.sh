@@ -6,6 +6,7 @@
 # An existing world keeps its spawns, skin_materials, surfaces and texture licence; props and model rows are rebuilt (tools/keep_world_fields.py).
 # Then applies worlds/<id>/<id>.edits.json, the in-game editor's patch, when the map has one (tools/apply_world_edits.py).
 # Then bakes `ffa_spawns` (tools/bake_ffa_spawns.py) into the manifest and the world.
+# Spawns that face a wall are turned toward open space (tools/face_world_spawns.py), in both documents.
 # Run the arena import first when maps/<id>/<id>.json exists: its settled spawns replace the world's (tools/sync_world_spawns.py).
 # Default ids: every maps/<id>. Writes worlds/<id>/<id>.*; art stores are <repo>/.stores/{pbr,model}-library when
 # .stores exists (the GameSpice Bootstrap lock-store layout the committed manifests point at), else <repo>/{pbr,model}-library.
@@ -51,6 +52,8 @@ print("unknown -")' "$ROOT" "$m")
     # the in-game editor's committed patch goes over the kept world on every regen (tools/apply_world_edits.py; idempotent, fails on a set whose item is gone)
     edits="$ROOT/worlds/$m/$m.edits.json"
     [ $r -eq 0 ] && [ -f "$edits" ] && { python3 -P "$HERE/apply_world_edits.py" "$edits" "$ROOT/worlds/$m/$m.json" > /dev/null || { r=1; rc=1; }; }
+    # spawns the source left facing a wall (no angle in the entity) turn toward open space, in the world and the manifest the game reads (tools/face_world_spawns.py); before the bake so ffa sites see the final world
+    [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/face_world_spawns.py" "$ROOT/worlds/$m/$m.json" --manifest "$ROOT/maps/$m/$m.json" > /dev/null
     # free-for-all sites baked from the finished world's floor into both documents, so the game need not search at load (tools/bake_ffa_spawns.py); needs the arena manifest
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/bake_ffa_spawns.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" > /dev/null
     echo "$m exit $r"

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3 -P
 """Turn a world's spawns that face a nearby wall toward the most open direction.
 
-    tools/face_world_spawns.py <worlds/<id>/<id>.json> [--near 4.0] [--check]
+    tools/face_world_spawns.py <worlds/<id>/<id>.json> [--manifest maps/<id>/<id>.json] [--near 4.0] [--check]
 
 `bsp.py regen` copies each spawn's yaw from the BSP entity; a map whose spawns carry no angle (every yaw 0 in Source, -90
 here) drops players with their nose in a wall. This reads the world's own solid hulls (no source BSP needed), and for each
 spawn whose straight-ahead clearance at eye height is under --near metres (solid props count too, as an upright column
 as wide and tall as the prop's largest extent: a crate or tree in the face reads as a wall) tries 16 yaws and keeps the one with the longest
 clearance (only when it is at least 1.5 times better). Rewrites the json in place; --check only reports, exit 1 if any
-spawn would turn. Axes and units as the manifest: Godot, metres, yaw degrees about +y, 0 looks down -z.
+spawn would turn. With --manifest the turned yaws are written to the manifest's `spawns` too (matched by position: origin * 0.01905 = the world's metres; a manifest spawn with no world twin keeps its yaw), since the game reads the manifest. Axes and units as the manifest: Godot, metres, yaw degrees about +y, 0 looks down -z.
 """
 import argparse
 import gzip
@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 EYE, MAXD, STEP = 1.22, 20.0, 0.25
+UNIT = 0.01905  # metres per genre unit
 
 
 class Solids:
@@ -68,12 +69,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("world")
     ap.add_argument("--near", type=float, default=4.0)
+    ap.add_argument("--manifest")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
     path = Path(a.world)
     doc = json.loads(path.read_text())
     solids = Solids(doc, gzip.decompress((path.parent / doc["bin"]["file"]).read_bytes()))
     turned = 0
+    man = json.loads(Path(a.manifest).read_text()) if a.manifest else None
+    ms = {}
+    for m in (man.get("spawns", []) if man else []):
+        ms.setdefault(tuple(round(v * UNIT, 2) for v in m["origin"]), []).append(m)
     for s in doc.get("spawns", []):
         cur = solids.clearance(s["at"], s["yaw"])
         if cur >= a.near:
@@ -81,10 +87,14 @@ def main(argv=None):
         best = max(((solids.clearance(s["at"], y), y) for y in (k * 22.5 - 180.0 for k in range(16))))
         if best[0] >= cur * 1.5:
             s["yaw"] = best[1]
+            for m in ms.get(tuple(round(v, 2) for v in s["at"]), ()):
+                m["yaw"] = best[1]
             turned += 1
     print("%s: %d of %d spawns turned toward open space" % (path.stem, turned, len(doc.get("spawns", []))))
     if turned and not a.check:
         path.write_text(json.dumps(doc, sort_keys=True, separators=(",", ":")))
+        if man:
+            Path(a.manifest).write_text(json.dumps(man, sort_keys=True, separators=(",", ":")))
     return 1 if (turned and a.check) else 0
 
 

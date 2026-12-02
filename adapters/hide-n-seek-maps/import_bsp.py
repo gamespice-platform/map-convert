@@ -493,6 +493,7 @@ def main(argv):
     m.doc["author"] = author
     m.doc.update(fields)
     m.doc["source"] = url
+    m.doc["look"] = "pbr"  # photographic gs-map surfaces (HsMaterials.PBR_KINDS), never the pastel prototype grid
 
     sliced = skipped = 0
     for bi, (ox, oy, oz) in docboxes.world_brushes(bsp):

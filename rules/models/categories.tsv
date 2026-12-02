@@ -551,3 +551,10 @@ pillow|cushion|plush|teddy	pillow|cushion|teddy|toy	0.4	0.15	0.4	box	a07080
 # gm_york (2026-11-17): the rail pieces use the CC0 rail track model; the two fast-food props are plain generated blocks.
 ^railway_\d+$	^dm_railtrack$	4.97	0.23	1.98	box	6a6660
 ^cluckinbell1?$	NONE	2.0	3.0	2.0	box	b03a2a
+# airdrift surf_greensway (2026-12-01, airdrift-maps-unmapped-art-1): the candy and mine props are generated CC0 blocks at their measured size; the ring collision proxies are in dropped.tsv
+^bisquit_\d+$	NONE	1.0	0.3	1.0	box	b88a50
+^waffle_\d+$	NONE	1.0	0.2	1.0	box	c89a58
+^waffle_crumble_[a-g]$	NONE	0.5	0.2	0.5	box	c89a58
+^rail_(right|straight|straight_double)$	NONE	0.3	0.2	2.0	box	5a4a3a
+^ramp\d+$	NONE	2.0	1.0	2.0	box	7a8a90
+^star$	NONE	0.5	0.5	0.2	cyl	e8c830

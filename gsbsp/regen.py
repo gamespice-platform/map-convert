@@ -111,6 +111,8 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
     skins = _models.skin_materials(bsp.read_pak([], only=(".mdl", ".vvd", ".vtx", ".vmt")), placed_mdl)
     if tier_manifest:
         skins = sorted(set(skins) | {t["material"] for t in _json(tier_manifest).get("surfaces", []) if t.get("material")})
+    # a skin the map's own texture rules name is already mapped there; the nearest-photo lookup would call it flat
+    skins = [k for k in skins if not any(t.textures.lookup(k) for t in rs.tiers)]
     licence.annotate(doc, outdir, table=rs.free_table(), models=placed_mdl, skins=skins,
                      free_models=rs.models_view(), free_sounds=rs.sounds_view(), shaped=shaped,
                      pbr_store=os.path.abspath(pbr_store or os.path.join(outdir, os.pardir, "pbr-library")),

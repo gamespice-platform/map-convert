@@ -1,7 +1,7 @@
 """Fences, CC0, for `rules/models/categories.tsv`: a chain-link panel, a wooden picket panel and a concrete road barrier, then the long low variants (a rail fence, a split-rail fence, a stacked-log barrier) and a picket corner and end post.
 
 blender -b --factory-startup --python fences.py -- outdir
-Writes dm_chainlinkfence, dm_woodfence, dm_jerseybarrier, dm_fencelongrail, dm_fencesplitrail, dm_fencelogstack, dm_fencecorner and dm_fenceendpost (.glb) into outdir. Origin on the floor, centred, the length along X.
+Writes dm_chainlinkfence, dm_securityfence (and 64, 32), dm_woodfence, dm_jerseybarrier, dm_fencelongrail, dm_fencesplitrail, dm_fencelogstack, dm_fencecorner and dm_fenceendpost (.glb) into outdir. Origin on the floor, centred, the length along X.
 Plain colour materials only, under 400 triangles each.
 """
 import math
@@ -59,31 +59,40 @@ def fresh():
     return []
 
 
-# Chain-link: two posts, top rail, and a diamond lattice of thin bars (a flat wire mesh would be see-through noise at this size).
-parts = fresh()
-steel, wire = mat("fence_post", (0.45, 0.47, 0.5), 0.5, 0.8), mat("fence_wire", (0.62, 0.64, 0.66), 0.5, 0.7)
-L, H = 3.0, 1.9
-for x in (-L / 2 + 0.04, L / 2 - 0.04):
-    cyl(parts, x, 0, H / 2, 0.04, H, steel)
-box(parts, 0, 0, H - 0.03, L, 0.04, 0.04, steel)
-box(parts, 0, 0, 0.1, L, 0.03, 0.03, steel)
-# Diagonals are clipped to the frame so no wire pokes out; the pitch of the diamonds is about 0.3 m.
-x0, x1, z0, z1 = -L / 2 + 0.08, L / 2 - 0.08, 0.13, H - 0.05
-pitch = 0.3
-for s in (1, -1):
-    c = x0 - (z1 - z0) - pitch
-    while c < x1 + (z1 - z0):
-        # line x = c + s*(z - z0); clip against the four sides
-        za, zb = z0, z1
-        za = max(za, z0 + (x0 - c) * s) if s > 0 else max(za, z0 - (x1 - c))
-        zb = min(zb, z0 + (x1 - c) * s) if s > 0 else min(zb, z0 - (x0 - c))
-        if zb - za > 0.05:
-            xa, xb = c + s * (za - z0), c + s * (zb - z0)
-            ln = math.hypot(xb - xa, zb - za)
-            ang = math.atan2(xb - xa, zb - za)
-            box(parts, (xa + xb) / 2, 0, (za + zb) / 2, 0.012, 0.012, ln, wire, ry=ang)
-        c += pitch
-finish(parts, "FenceChainlink", f"{outdir}/dm_chainlinkfence.glb")
+def chainlink(name, L, H, pitch, post_r, outfile, tilt_top=0.0):
+    """Two posts, top and bottom rails and a clipped diamond lattice; tilt_top adds an outward arm (security fence)."""
+    parts = fresh()
+    steel, wire = mat("fence_post", (0.45, 0.47, 0.5), 0.5, 0.8), mat("fence_wire", (0.62, 0.64, 0.66), 0.5, 0.7)
+    for x in (-L / 2 + post_r, L / 2 - post_r):
+        cyl(parts, x, 0, H / 2, post_r, H, steel)
+    box(parts, 0, 0, H - 0.03, L, 0.04, 0.04, steel)
+    box(parts, 0, 0, 0.1, L, 0.03, 0.03, steel)
+    if tilt_top:
+        # Cross arm along the top, where the original carries barbed wire.
+        box(parts, 0, 0, H - 0.03, L, tilt_top, 0.04, steel)
+    # Diagonals are clipped to the frame so no wire pokes out.
+    x0, x1, z0, z1 = -L / 2 + 0.08, L / 2 - 0.08, 0.13, H - 0.05
+    for s in (1, -1):
+        c = x0 - (z1 - z0) - pitch
+        while c < x1 + (z1 - z0):
+            # line x = c + s*(z - z0); clip against the four sides
+            za, zb = z0, z1
+            za = max(za, z0 + (x0 - c) * s) if s > 0 else max(za, z0 - (x1 - c))
+            zb = min(zb, z0 + (x1 - c) * s) if s > 0 else min(zb, z0 - (x0 - c))
+            if zb - za > 0.05:
+                xa, xb = c + s * (za - z0), c + s * (zb - z0)
+                ln = math.hypot(xb - xa, zb - za)
+                ang = math.atan2(xb - xa, zb - za)
+                box(parts, (xa + xb) / 2, 0, (za + zb) / 2, 0.012, 0.012, ln, wire, ry=ang)
+            c += pitch
+    finish(parts, name, outfile)
+
+
+chainlink("FenceChainlink", 3.0, 1.9, 0.3, 0.04, f"{outdir}/dm_chainlinkfence.glb")
+# The tall security panels (5.8 m high, 0.7 m deep; 5.0, 1.25 and 0.64 m wide) cp_orange and other TF2 maps use; the lattice is coarse to stay under 400 triangles.
+chainlink("FenceSecurity", 5.0, 5.8, 0.9, 0.06, f"{outdir}/dm_securityfence.glb", tilt_top=0.6)
+chainlink("FenceSecurity64", 1.25, 5.8, 0.9, 0.06, f"{outdir}/dm_securityfence64.glb", tilt_top=0.6)
+chainlink("FenceSecurity32", 0.64, 5.8, 0.9, 0.05, f"{outdir}/dm_securityfence32.glb", tilt_top=0.6)
 
 # Wooden picket panel with two rails.
 parts = fresh()

@@ -46,9 +46,10 @@ class Manifest(unittest.TestCase):
                      "props": [{"solid": True, "size": 2.0, "at": [0.0, 0.0, -2.0]}]}
             (d / "w.json").write_text(json.dumps(world))
             (d / "w.bin.gz").write_bytes(gzip.compress(b""))
-            (d / "m.json").write_text(json.dumps({"spawns": [{"origin": [0, 0, 0], "yaw": 0.0}]}))
+            (d / "m.json").write_text(json.dumps({"kind": "arena", "spawns": [{"origin": [0, 0, 0], "yaw": 0.0}]}, indent=1))
             self.assertEqual(face_world_spawns.main([str(d / "w.json"), "--manifest", str(d / "m.json")]), 0)
             w, m = json.loads((d / "w.json").read_text()), json.loads((d / "m.json").read_text())
+            self.assertIn('"kind": "arena"', (d / "m.json").read_text())  # the game finds a manifest by this text
             self.assertNotEqual(m["spawns"][0]["yaw"], 0.0)
             self.assertEqual(m["spawns"][0]["yaw"], w["spawns"][0]["yaw"])
 

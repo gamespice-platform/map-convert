@@ -94,7 +94,7 @@ def main(argv=None):
     if turned and not a.check:
         path.write_text(json.dumps(doc, sort_keys=True, separators=(",", ":")))
         if man:
-            Path(a.manifest).write_text(json.dumps(man, sort_keys=True, separators=(",", ":")))
+            Path(a.manifest).write_text(json.dumps(man, indent=1))  # the importer's layout: the game finds `"kind": "arena"` as text
     return 1 if (turned and a.check) else 0
 
 

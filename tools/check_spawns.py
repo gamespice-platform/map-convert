@@ -13,7 +13,8 @@ decides where a round starts. Per map it fails when:
     high           the floor under a spawn is more than --max-drop units down (default 96)
     facing_wall    solid within --wall units (default 32) straight ahead at eye height
     sealed         the spawn's room closes within --flood cells and holds no pit or teleport: a jail
-                   (a coarse 32-unit flood; a wall thinner than that leaks, so it can miss one, never invent one)
+                   (a coarse 32-unit flood; a wall thinner than that leaks, so it can miss one, never invent one;
+                   a func_door's volume counts as passable: its slide door opens when a player walks up)
     untagged       the source gives both sides spawns and the manifest tags none: the game splits by position
     wrong_team     a spawn's tag is not its source class's side (terrorist red, counter-terrorist blue)
     disabled_kept  a spawn the source switches off (StartDisabled / enabled 0, no logic_auto turning it on) was kept
@@ -126,8 +127,8 @@ def facing_wall(m, p, yaw, reach):
 class Flood:
     """Air cells (STEP units, probed at chest height) reachable from a spawn; one pass per map."""
 
-    def __init__(self, m, limit):
-        self.m, self.limit, self.seen = m, limit, {}
+    def __init__(self, m, limit, doors=()):
+        self.m, self.limit, self.seen, self.doors = m, limit, {}, list(doors)
 
     def open_from(self, p):
         """True when the room around p leaks past `limit` cells, the bounds or a pit or teleport."""
@@ -152,7 +153,8 @@ class Flood:
                     if n in self.seen:
                         opened = opened or self.seen[n]
                         continue
-                    if self.m.in_solid([(n[b] + 0.5) * STEP for b in range(3)]):
+                    nq = [(n[b] + 0.5) * STEP for b in range(3)]
+                    if self.m.in_solid(nq) and not any(_inside(nq, d) for d in self.doors):
                         continue
                     mine.add(n)
                     todo.append(n)
@@ -161,6 +163,28 @@ class Flood:
         for c in mine:
             self.seen[c] = opened
         return opened
+
+
+def door_boxes(bsp):
+    """[{"min", "max"}] in Godot map units for every func_door* the source has.
+
+    The importer keeps a door as solid, shut; a slide door opens when a player walks up
+    (trigger_multiple, a button), so the flood fill reads its volume as passable.
+    """
+    out = []
+    for e in bsp.entities:
+        mdl = e.get("model", "")
+        if not e.get("classname", "").startswith("func_door") or not mdl.startswith("*"):
+            continue
+        try:
+            lo, hi = bsp.model_bounds(int(mdl[1:]))
+            org = [float(v) for v in e.get("origin", "0 0 0").split()[:3]]
+        except (ValueError, IndexError):
+            continue
+        lo, hi = [lo[k] + org[k] for k in range(3)], [hi[k] + org[k] for k in range(3)]  # origin-brush doors sit at 0
+        a, b = bi.to_godot(lo), bi.to_godot(hi)
+        out.append({"min": [min(a[k], b[k]) for k in range(3)], "max": [max(a[k], b[k]) for k in range(3)]})
+    return out
 
 
 def source_spawns(bsp):
@@ -191,7 +215,7 @@ def check(m, bsp, a):
     for t, n in sorted(teams.items()):
         if n < a.min_team:
             problems.append(("team_short", "%s %d" % (t, n), None))
-    flood = Flood(m, a.flood)
+    flood = Flood(m, a.flood, door_boxes(bsp) if bsp is not None else ())
     for i, s in enumerate(spawns):
         p, what = list(s["origin"]), "spawns[%d]" % i
         feet = [p[0], p[UP] + cp.PROBES[0], p[2]]

@@ -22,6 +22,7 @@ DEFAULT_CAPTURE_RADIUS = 192.0  # map units, when a point has no capture area
 SNAP_RADIUS = 384.0             # a point with no floor under it moves to the nearest standable floor within this many map units sideways
 SNAP_DOWN = 96.0                # a floor this far below the point (or less) counts as the point's own floor
 SNAP_UP = 24.0                  # ... and one this far above it (a marker sunk into the floor)
+HIDDEN_KINDS = ("nodraw", "invisible")   # tool-brush tops the snap never lands on
 MIN_CAPTURE_RADIUS = 96.0       # a capture trigger's own box can be a post (some maps measure 6 to 40): too small to stand in
 
 
@@ -146,7 +147,22 @@ def snap_to_floor(bsp, found):
     # the importer drops a hidden brush entity (a disabled func_brush, rendermode 10): its top is no floor to move a point onto
     tops = audit.floors(bsp, skip_entity=mesh.hidden)
     cells = {}
-    for (x, y, z), *_ in tops:
+    tops = list(tops)
+    # displacement terrain is a floor too (the brush audit never sees it): without it a point standing over a hill looks floating
+    # and snaps onto the first brush top it finds, often a sealed void under the ground (dod_sturm)
+    if hasattr(bsp, "dispinfo"):
+        from . import terrain
+        for a, b, c in terrain.terrain_tris(bsp):
+            u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+            cross = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            length = math.sqrt(sum(q * q for q in cross))
+            if length > 1e-9 and abs(cross[2]) / length >= 0.7071:
+                tops.append((tuple(sum(p[k] for p in (a, b, c)) / 3 for k in range(3)), "displacement", "terrain", ""))
+    # a nodraw/invisible top is no floor to move a point onto: nothing is drawn there and it is often a sealed void under the
+    # real ground (dod_sturm: a point moved 70 units down into a pocket under the plaza, inside solid by the collision)
+    for (x, y, z), *rest in tops:
+        if len(rest) > 1 and rest[1] in HIDDEN_KINDS:
+            continue
         cells.setdefault((int(x // 64), int(y // 64)), []).append((x, y, z))
 
     def near(x, y, r):

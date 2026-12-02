@@ -2660,7 +2660,7 @@ def settle_spawns(bsp, spawns):
 
     if 0 < len(spawns) < SPAWN_MIN_COUNT:
         base, added = list(spawns), 0
-        ring = [(dx, dy) for r in (64.0, 96.0, 128.0) for dx, dy in
+        ring = [(dx, dy) for r in (64.0, 96.0, 128.0, 160.0, 192.0, 224.0, 256.0) for dx, dy in
                 ((r, 0), (-r, 0), (0, r), (0, -r), (r, r), (-r, r), (r, -r), (-r, -r))]
         for step in range(len(ring)):
             for sp in base:

@@ -1,0 +1,29 @@
+"""check_spawns: a func_door's volume is passable for the sealed flood. Run: python3 -P tests/test_check_spawns_doors.py"""
+import os
+import sys
+import types
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [os.path.join(ROOT, "tools"), ROOT]
+
+import check_spawns  # noqa: E402
+
+
+def bsp(ents, bounds):
+    return types.SimpleNamespace(entities=ents, model_bounds=lambda i: bounds[i])
+
+
+class Door(unittest.TestCase):
+    def test_origin_brush_door_box_in_godot_axes(self):
+        e = {"classname": "func_door", "model": "*1", "origin": "0 2064 64"}
+        box = check_spawns.door_boxes(bsp([e], {1: ((-96, -64, -16), (96, 64, 16))}))[0]
+        self.assertEqual((box["min"], box["max"]), ([-96.0, 48.0, -2128.0], [96.0, 80.0, -2000.0]))
+
+    def test_other_brush_entities_are_not_doors(self):
+        e = {"classname": "func_wall", "model": "*1"}
+        self.assertEqual(check_spawns.door_boxes(bsp([e], {1: ((0, 0, 0), (1, 1, 1))})), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

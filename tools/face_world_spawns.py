@@ -26,7 +26,7 @@ class Solids:
     def __init__(self, doc, blob):
         self.hulls = []
         for h in doc.get("hulls", []):
-            if h.get("kind") != "solid" or h.get("entity") is not None:
+            if h.get("kind") not in ("solid", "glass", "sky") or h.get("entity") is not None:
                 continue
             pts = struct.unpack_from("<%df" % (3 * h["point_count"]), blob, h["point_offset"])
             xs, ys, zs = pts[0::3], pts[1::3], pts[2::3]

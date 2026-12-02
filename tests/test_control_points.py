@@ -134,6 +134,16 @@ class SnapToFloor(unittest.TestCase):
     def test_no_floor_in_radius_stays(self):
         self.assertEqual(self.snap([100, 100, 500], [(5000, 100, 0)]), [100, 100, 500])
 
+    def test_nodraw_tops_are_no_floor(self):
+        from gsbsp import audit
+        real = audit.floors
+        audit.floors = lambda b, skip_entity=None: [((100, 100, 0), "worldspawn", "nodraw", "TOOLS/TOOLSNODRAW"), ((300, 100, 480), "worldspawn", "solid", "x")]
+        try:
+            got = controlpoints.snap_to_floor(None, [("t", 1, "", "", [100, 100, 500])])[0][4]
+        finally:
+            audit.floors = real
+        self.assertEqual(got, [300, 100, 480])
+
     def test_floors_skip_hidden_brush_entities(self):
         # a disabled func_brush is dropped by the importer, so a point snapped onto its top would float over nothing
         from gsbsp import audit, mesh

@@ -104,6 +104,8 @@ VOLUME_KEYS_READ = {
           "spawnflags_", "damagefilter", "speed", "pushdir", "damage", "gravity", "landmark", "damagetype"},
     # GSMapHurt._configure: rate, cap, doubling model, one-shot damage and knockback.
     "trigger_hurt": {"hurtrate", "damagecap", "damagemodel", "damageonce", "damageforce", "nodmgforce"},
+    # The recorded regenerate volume: its side and the cabinet prop it opens.
+    "func_regenerate": {"teamnum", "associatedmodel"},
 }
 
 

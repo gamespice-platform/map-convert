@@ -397,7 +397,7 @@ def chain(bsp, first, named, g, scale=_units.VISUAL, limit=512):
 
 VOLUME_KINDS = {"trigger_multiple": "multiple", "trigger_once": "once", "trigger_teleport": "teleport", "trigger_push": "push", "trigger_hurt": "hurt",
                 "trigger_gravity": "gravity", "func_water_analog": "water", "func_water": "water",
-                "func_ladder": "ladder", "trigger_soundscape": "soundscape"}
+                "func_ladder": "ladder", "trigger_soundscape": "soundscape", "func_regenerate": "regenerate"}
 
 
 def volumes(bsp, scale=_units.VISUAL, y0=0.0, owners=None, release=False):
@@ -447,6 +447,10 @@ def volumes(bsp, scale=_units.VISUAL, y0=0.0, owners=None, release=False):
             rec["damage"] = _f(e, "damage", 10.0)
         elif kind == "gravity":
             rec["gravity"] = _f(e, "gravity", 1.0)
+        elif kind == "regenerate":
+            # The resupply locker: TF TeamNum 2 red, 3 blue, 0 either; the cabinet prop is its `associatedmodel`.
+            rec["team"] = _i(e, "TeamNum")
+            rec["associatedmodel"] = e.get("associatedmodel", "")
         out.append(rec)
     # World brushes compiled with water or ladder contents (most water is these).
     for bi in sorted(bsp.model_brushes(0)):

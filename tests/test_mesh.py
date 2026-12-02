@@ -267,6 +267,12 @@ class Movers(unittest.TestCase):
         self.assertEqual(len(v["brushes"][0]), 6)
 
 
+    def test_func_regenerate_is_a_regenerate_volume_with_its_team(self):
+        bsp = load(entity_box=(0, 0, 0, 64, 64, 64), entity_class="func_regenerate",
+                   entity_keys={"TeamNum": "3", "associatedmodel": "prop_resupply_blue_&i"})
+        v = [x for x in movers.volumes(bsp) if x["kind"] == "regenerate"][0]
+        self.assertEqual((v["team"], v["associatedmodel"], len(v["brushes"][0])), (3, "prop_resupply_blue_&i", 6))
+
     def test_trigger_push_has_direction_speed_and_flags(self):
         bsp = load(entity_box=(0, 0, 0, 64, 64, 64), entity_class="trigger_push",
                    entity_keys={"pushdir": "-90 0 0", "speed": "5000", "spawnflags": "65", "StartDisabled": "1"})

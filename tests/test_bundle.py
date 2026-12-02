@@ -46,6 +46,14 @@ class BundleTest(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(t, "out", "w", "models", "p", "car", "car.bin")))
             self.assertTrue(os.path.isfile(os.path.join(t, "out", "w", "models", "p", "car", "textures", "d.jpg")))
 
+    def test_glb_brings_the_textures_folder_beside_it(self):
+        with tempfile.TemporaryDirectory() as t:
+            w = make(t, ["k/kit/m.glb"])
+            os.makedirs(os.path.join(t, "store", "k", "kit", "Textures"))
+            open(os.path.join(t, "store", "k", "kit", "Textures", "colormap.png"), "wb").write(b"p")
+            bundle.bundle_world(w, os.path.join(t, "out", "w"))
+            self.assertTrue(os.path.isfile(os.path.join(t, "out", "w", "models", "k", "kit", "Textures", "colormap.png")))
+
     def test_missing_file_is_reported_not_hidden(self):
         with tempfile.TemporaryDirectory() as t:
             w = make(t, ["a/m.glb", "gone/n.glb"])

@@ -39,6 +39,10 @@ def bundle_world(folder, out, store=None):
             shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
         else:
             shutil.copyfile(src, dst)
+            # A Kenney glb names `Textures/<map>.png` beside it by uri; without the folder the model draws untextured (white).
+            tex = os.path.join(os.path.dirname(src), "Textures")
+            if os.path.isdir(tex):
+                shutil.copytree(tex, os.path.join(os.path.dirname(dst), "Textures"), dirs_exist_ok=True)
         copied.append(rel)
     if files:
         lic["model_store"] = "models"

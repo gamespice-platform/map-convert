@@ -8,9 +8,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 os.environ.setdefault("GSBSP_PATH", ROOT)
 sys.path.insert(0, ROOT)
-GAME_TOOLS = os.path.join(os.path.expanduser("~"), "godot", "mg-deathrun-maps", "tools")  # bsp_read lives in the game repo
-if not os.path.isdir(GAME_TOOLS):
-    raise unittest.SkipTest("mg-deathrun-maps checkout not found")
+# bsp_read lives in the game repo: $MG_DEATHRUN_MAPS, the sibling checkout, or the shared one (never through ~, which is another
+# folder for each user and on each box). A missing checkout is a clean skip, exit 0, not a traceback.
+CANDIDATES = [os.environ.get("MG_DEATHRUN_MAPS", ""), os.path.join(os.path.dirname(ROOT), "mg-deathrun-maps"),
+              "/home/gamedev/projects/godot/mg-deathrun-maps"]
+GAME_TOOLS = next((os.path.join(c, "tools") for c in CANDIDATES if c and os.path.isfile(os.path.join(c, "tools", "bsp_read.py"))), "")
+if not GAME_TOOLS:
+    print("skipped: no mg-deathrun-maps checkout (set MG_DEATHRUN_MAPS)")
+    sys.exit(0)
 sys.path.insert(0, GAME_TOOLS)
 spec_ = importlib.util.spec_from_file_location("bsp_to_course", os.path.join(ROOT, "adapters", "mg-deathrun-maps", "bsp_to_course.py"))
 M = importlib.util.module_from_spec(spec_)

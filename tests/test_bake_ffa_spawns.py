@@ -34,10 +34,14 @@ def spawn(x, z):
     return {"origin": [x / bake.SCALE, 0.0, z / bake.SCALE], "yaw": 0.0}
 
 
+# eight own spawns on the slab, the least bake_ffa_spawns trusts as proof the hulls carry the floor (MIN_SEATED)
+SEATED = [spawn(x, z) for x in (2, 5, 8) for z in (2, 5, 8)][:bake.MIN_SEATED]
+
+
 class Bake(unittest.TestCase):
     def test_sites_stand_on_the_floor_clear_of_the_wall_and_apart(self):
         world, blob = box_world(SLAB)
-        rows, wrows, cells = bake.bake({"spawns": [spawn(3, 3)]}, world, blob, 12)
+        rows, wrows, cells = bake.bake({"spawns": SEATED}, world, blob, len(SEATED) + 11)
         self.assertGreater(cells, 100)
         self.assertEqual(len(rows), 11)
         self.assertEqual(len(wrows), 11)
@@ -49,6 +53,11 @@ class Bake(unittest.TestCase):
             for b in pts[i + 1:]:
                 self.assertGreater(math.dist(a, b), bake.MIN_GAP)
         self.assertEqual(rows[0]["origin"][1], round(wrows[0]["at"][1] / bake.SCALE, 1))
+
+    def test_too_few_spawns_on_the_hulls_bake_none(self):
+        # one seated spawn proves nothing about the rest of the map: the game's runtime search stays right for it
+        world, blob = box_world(SLAB)
+        self.assertEqual(bake.bake({"spawns": [spawn(3, 3)]}, world, blob, 12)[0], [])
 
     def test_a_map_with_enough_spawns_bakes_none(self):
         world, blob = box_world(SLAB)

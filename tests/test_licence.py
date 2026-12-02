@@ -58,6 +58,7 @@ class Free(unittest.TestCase):
         self.assertEqual(sorted(i for i in ids if i not in table), [])
         for g, r in table.items():
             self.assertIn(r["licence"], licence.ALLOWED, g)
+            self.assertTrue(r["url"].startswith(("http://", "https://")), "%s: url %r is not a link" % (g, r["url"]))
             if r["kind"] != "generated":
                 self.assertTrue(os.path.isdir(os.path.join(paths.addon_dir(), "surfaces", r["kind"])), g)
 

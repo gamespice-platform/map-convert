@@ -268,6 +268,8 @@ def check(doc):
             bad.append("%s: licence %r is not free" % (t["key"], t.get("licence")))
         if not t.get("url") or not t.get("author"):
             bad.append("%s: no URL or author recorded" % t["key"])
+        elif not t["url"].startswith(("http://", "https://")):
+            bad.append("%s: url %r is not an http(s) link (the site refuses it on publish)" % (t["key"], t["url"]))
     for kind in ("model_stand_ins", "sounds"):
         for t in block.get(kind, []):
             if t.get("internal_only") and doc.get("original_models", {}).get("internal_only"):

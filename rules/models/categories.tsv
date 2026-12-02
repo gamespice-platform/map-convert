@@ -2,6 +2,9 @@
 # Final pass (2026-11-17): the last placeholder props of the FC, surf, hide-and-seek and wipeout maps get own CC0 models (tools/models/fc_final.py) or an existing CC0 model; a crane's LOD body is the dock crane, a kitchen vent is a cooker hood (own model)
 # Forest props (2026-11-28, review-dm-1): the oaks, woods bushes and river rocks of the nature maps were untextured Kenney stand-ins (grey in fog); Poly Haven CC0 models read as the same thing
 # Review batch (2026-11-28, fc-owner-maps-batch): the top unmapped TF2/CS:S props in the families pipes, lights, signs, doors, fences, vehicles and beams. Library ids are own CC0 (dm_*), Poly Haven CC0 (ph_*) or Kenney CC0; the generated box is CC0 too
+# cp-orange-x3 art pass (2026-12-01): the locker bank and gameplay sign are plain fixtures at the original's exact size (own CC0 boxes), the rest are hand picks in picks.tsv
+^uniform_locker$	NONE	0.83	1.93	3.75	box	5a6a7a
+^sign_gameplay01$	NONE	0.06	0.47	1.34	box	c8a020
 ^groundlight\d*$	^ph_portable_searchlight$|^dm_securitylight$	0.4	1.2	0.4	cyl	d0d0c8
 ^(construction_light|cap_?light|tracklight\d+)$	^dm_industriallamp$|^dm_shoplight$	0.5	0.5	0.5	cyl	d8d0a0
 ^(lightstick|breenlight|teleporter_light|dispenser_light|dispenser_lvl3_light)$	^dm_lighttroffer$|^dm_lightdisc$	0.3	0.1	0.3	box	e8e8d0

@@ -594,7 +594,7 @@ customtext/gc textures/carpet/gray_carpet02	pbr_Fabric029
 customtext/gc textures/carpet/red_carpet01	pbr_quatrefoil_jacquard_fabric	
 de_aztec/generic68a	pbr_Marble008	
 de_aztec/stairsfake01_s2a	pbr_mossy_cobblestone	
-de_aztec/stonework01g	pbr_PavingStones052	
+de_aztec/stonework01g	pbr_white_sandstone_blocks_02	
 de_aztec/stonework01mossc	pbr_Travertine001	
 de_aztec/stonework05	pbr_PavingStones065	
 de_aztec/stonework05a	pbr_gray_rocks	
@@ -2438,16 +2438,16 @@ de_aztec/azstatc	pbr_worn_plaster_wall
 de_aztec/carving03	pbr_brown_planks_09	
 de_aztec/road01	pbr_cobblestone_embedded_asphalt	
 de_aztec/stn01grm02_s1a	pbr_PavingStones134	
-de_aztec/stn01grm04_s1a	Concrete012	
+de_aztec/stn01grm04_s1a	pbr_white_sandstone_blocks_02	
 de_aztec/stn01mosscgrm03_s1	pbr_grass_path_3	
 de_aztec/stonework01c	pbr_aerial_ground_rock	
 de_aztec/stonework01mossa	pbr_PavingStones067	
 de_aztec/stonework01mossb	pbr_Rock049	
 de_aztec/stonework05d	pbr_rocks_ground_01	
 de_aztec/trim128	pbr_rough_plaster_brick_02	
-de_aztec/trim128b	Concrete012	
+de_aztec/trim128b	pbr_white_sandstone_blocks_02	
 de_aztec/trim64	pbr_rough_plaster_brick_02	
-de_aztec/trim64b	Concrete012	
+de_aztec/trim64b	pbr_white_sandstone_blocks_02	
 de_cbble/concrete02	pbr_Concrete023	
 de_cbble/cratebig01a	pbr_old_wood_floor	
 de_cbble/cratesm01a	pbr_rough_wood	

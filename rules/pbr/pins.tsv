@@ -108,3 +108,7 @@ dev/valuesand30	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 d
 dev/valuesand40	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
 dev/valuesand50	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
 building_template/courtyard_template005c	rough_plaster_brick_02	crackhouse courtyard walls: brown weathered plaster over brick, not aerial_ground_rock (rubble blotches read as noise on a wall)
+de_aztec/stonework01g	white_sandstone_blocks_02	aztec sandstone blocks: PavingStones052 fallback read as a flat untextured cream face on block sides
+de_aztec/trim128b	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides
+de_aztec/trim64b	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides
+de_aztec/stn01grm04_s1a	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides

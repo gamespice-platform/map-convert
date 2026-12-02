@@ -164,8 +164,12 @@ def skybox_of(bsp):
     return o, k, (lo, hi)
 
 
-def in_box(p, box):
-    return all(box[0][a] <= p[a] <= box[1][a] for a in range(3))
+def in_box(p, box, margin=0.0):
+    return all(box[0][a] - margin <= p[a] <= box[1][a] + margin for a in range(3))
+
+
+# The room's shell is a wall brush thick beyond the leaves the room is boxed from: its faces sit this far outside the box.
+SKY_SHELL = 24.0
 
 
 # How far from the world origin the 3D skybox may reach, in map units: inside a camera's
@@ -225,8 +229,16 @@ def _sky_setup(bsp, drawn_classes):
 def _sky_face(bsp, f, off, sky):
     if sky is None:
         return False
-    pts = bsp.face_points(f) if f[6] < 0 else [p for t in bsp.displacement_tris(f) for p in t]
-    return bool(pts) and all(in_box((p[0] + off[0], p[1] + off[1], p[2] + off[2]), sky[2]) for p in pts)
+    # A displacement is placed by the flat quad the mapper drew in the room: its terrain may bulge out of the box,
+    # and a bulge left at the room's own place floats over the map as a stray sliver.
+    if f[6] >= 0:
+        pts = [p[1] for t in bsp.displacement_tris(f, with_base=True) for p in t]
+        if not pts:
+            return False
+        c = [sum(p[i] for p in pts) / len(pts) + off[i] for i in range(3)]
+        return in_box(tuple(c), sky[2], SKY_SHELL)
+    pts = bsp.face_points(f)
+    return bool(pts) and all(in_box((p[0] + off[0], p[1] + off[1], p[2] + off[2]), sky[2], SKY_SHELL) for p in pts)
 
 
 class Surface:
@@ -508,7 +520,8 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                             cell.append(int(math.floor(c[1] / CHUNK_Y)))
                 _add_face(bsp, f, name, mi, ei, cls, e.get("targetname", ""), off, surfaces, tmap,
                           classify, g_sky if in_sky else g, gn, in_sky, cell,
-                          out.translucent_unmapped if flags & SURF_TRANS else None, out.atlas, res, flags)
+                          out.translucent_unmapped if flags & SURF_TRANS else None, out.atlas, res, flags,
+                          k if in_sky else 1.0)
         solid = mi == 0 or cls in solid_classes
         if not solid:
             continue
@@ -725,7 +738,7 @@ def _add_detail(bsp, out, surfaces, tmap, classify, gs, gn, chunk, keep, sky, sk
 
 
 def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classify, g, gn, sky3d=False,
-              chunk=None, trans=None, atlas=None, res=None, flags=0):
+              chunk=None, trans=None, atlas=None, res=None, flags=0, uv_scale=1.0):
     disp = f[6] >= 0
     ti = bsp.texinfo[f[5]]
     page = None
@@ -758,9 +771,12 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
     tw = th = 1
     if 0 <= td < len(bsp.texdata):
         tw, th = max(1, bsp.texdata[td][4]), max(1, bsp.texdata[td][5])
+        # The 3D skybox is drawn `uv_scale` times larger than it was built; its texture is repeated that often
+        # so it keeps the texel density of the room it was painted in (not a few huge blurred blocks).
         if s.colour is None:
             s.colour = srgb(bsp.texdata[td][0:3])
             s.texels = [tw, th]
+        tw, th = tw / uv_scale, th / uv_scale
 
     def uv(p):
         return ((p[0] * ti[0] + p[1] * ti[1] + p[2] * ti[2] + ti[3]) / tw,
@@ -786,11 +802,14 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
                     acc[k][i] += nn[i]
         for t in tris:
             ids = []
+            box = _stretched(t, ti, tw, th)
             for p, base, al in t:
                 nn = acc[(round(p[0], 2), round(p[1], 2), round(p[2], 2))]
                 ln = math.sqrt(sum(c * c for c in nn)) or 1.0
-                # A displacement's texture lies on the flat quad it was drawn from.
-                ids.append(s.vertex(g(p, off), gn([c / ln for c in nn]), uv(base), lm(base), al if blend else None))
+                # A displacement's texture lies on the flat quad it was drawn from, but where the surface
+                # rises steeply that stretches it into blocks; those triangles are box-projected instead,
+                # at the texture's own scale.
+                ids.append(s.vertex(g(p, off), gn([c / ln for c in nn]), box(p) if box else uv(base), lm(base), al if blend else None))
             if len(set(ids)) == 3:
                 s.index.extend(ids)
         return
@@ -803,6 +822,33 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         tri = (ring[a], ring[b], ring[c])
         if len(set(tri)) == 3:
             s.index.extend(tri)
+
+
+STRETCH = 1.8   # a displaced triangle this many times the area of its flat base triangle has its texture box-projected
+
+
+def _area(a, b, c):
+    u = [b[i] - a[i] for i in range(3)]
+    v = [c[i] - a[i] for i in range(3)]
+    return 0.5 * math.sqrt((u[1] * v[2] - u[2] * v[1]) ** 2 + (u[2] * v[0] - u[0] * v[2]) ** 2 + (u[0] * v[1] - u[1] * v[0]) ** 2)
+
+
+def _stretched(tri, ti, tw, th):
+    """None while a displaced triangle's flat-quad texture is not stretched; else a function mapping a
+    source-space point to a box-projected texture coordinate (dominant axis of the triangle, the texinfo's own scale)."""
+    p = [v[0] for v in tri]
+    base = _area(*[v[1] for v in tri])
+    cur = _area(*p)
+    if base <= 1e-6 or cur < STRETCH * base:
+        return None
+    u = [p[1][i] - p[0][i] for i in range(3)]
+    w = [p[2][i] - p[0][i] for i in range(3)]
+    n = [abs(u[1] * w[2] - u[2] * w[1]), abs(u[2] * w[0] - u[0] * w[2]), abs(u[0] * w[1] - u[1] * w[0])]
+    axis = n.index(max(n))
+    ia, ib = [(1, 2), (0, 2), (0, 1)][axis]
+    su = math.sqrt(ti[0] ** 2 + ti[1] ** 2 + ti[2] ** 2) / tw
+    sv = math.sqrt(ti[4] ** 2 + ti[5] ** 2 + ti[6] ** 2) / th
+    return lambda q: (q[ia] * su, q[ib] * sv)
 
 
 # --- writing ------------------------------------------------------------------------------
@@ -892,7 +938,7 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
             pages.append({"offset": len(blob), "width": _lightmap.PAGE, "height": height})
             blob += img.astype("<u4").tobytes()
         doc["lightmap"] = {"format": "rgbe9995", "page_width": _lightmap.PAGE, "pages": pages,
-                           "lit_faces": mesh.atlas.lit_faces, "texels": mesh.atlas.texels, "scale": 1.0,
+                           "lit_faces": mesh.atlas.lit_faces, "texels": mesh.atlas.texels, "scale": mesh.atlas.scale,
                            "burnt_fraction": round(mesh.atlas.burnt, 4)}
     if mesh.ambient:
         aoff = len(blob)

@@ -418,5 +418,30 @@ class RetainTests(unittest.TestCase):
         self.assertAlmostEqual(area, 7.0)
 
 
+class SkyAndDisplacement(unittest.TestCase):
+    TI = [1 / 4, 0, 0, 0, 0, 1 / 4, 0, 0]       # 4 units per texel on x and y
+
+    def tri(self, pts, base):
+        return [(p, b, 0.0) for p, b in zip(pts, base)]
+
+    def test_flat_displacement_keeps_the_quad_texture(self):
+        base = [(0, 0, 0), (8, 0, 0), (0, 8, 0)]
+        self.assertIsNone(mesh._stretched(self.tri(base, base), self.TI, 64, 64))
+
+    def test_steep_displacement_is_box_projected_at_the_texinfo_scale(self):
+        base = [(0, 0, 0), (8, 0, 0), (0, 8, 0)]
+        wall = [(0, 0, 0), (8, 0, 0), (0, 0, 40)]           # stood on its edge: five times the area
+        box = mesh._stretched(self.tri(wall, base), self.TI, 64, 64)
+        self.assertIsNotNone(box)
+        self.assertAlmostEqual(box((8, 0, 0))[0] - box((0, 0, 0))[0], 8 * 0.25 / 64, places=6)
+        self.assertAlmostEqual(box((0, 0, 40))[1] - box((0, 0, 0))[1], 40 * 0.25 / 64, places=6)
+
+    def test_sky_shell_is_inside_the_room(self):
+        box = ((100, 100, 100), (200, 200, 200))
+        self.assertFalse(mesh.in_box((90, 150, 150), box))
+        self.assertTrue(mesh.in_box((90, 150, 150), box, mesh.SKY_SHELL))
+        self.assertFalse(mesh.in_box((50, 150, 150), box, mesh.SKY_SHELL))
+
+
 if __name__ == "__main__":
     unittest.main()

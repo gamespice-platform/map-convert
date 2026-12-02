@@ -54,6 +54,7 @@ def ship_document(data, prefix, stored=None):
     their outputs) that `GSMapWorld` reads, so a shipped map needs no store. `stored` is the
     store entry's `doc.json` when there is one; otherwise it is built from `data`."""
     doc = _load(stored) if stored and os.path.isfile(stored) else document(data)
+    doc["format"] = FORMAT    # an entry stored before the Dot to GS rename still says dot-bsp-source, which gs-map refuses
     scripts.annotate(doc["entities"])
     with open(prefix + ".doc.json", "w") as f:
         json.dump(doc, f, sort_keys=True, separators=(",", ":"))

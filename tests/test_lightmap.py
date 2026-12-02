@@ -88,6 +88,17 @@ class LightmapTest(unittest.TestCase):
         page, x, y = atlas.place[id(bsp.faces[0])]
         self.assertAlmostEqual(unpack(atlas.pages[page][y, x])[0], 200 * 2 / 255, delta=0.02)
 
+    def test_dim_bake_is_exposed_up(self):
+        bsp = FakeBsp()
+        bsp.light = bytes((20, 20, 20, 0)) * 6    # 0.078 at the brightest: a bake that sits under the renderer's floor
+        atlas = lightmap.pack(bsp, bsp.faces)
+        self.assertAlmostEqual(atlas.scale, 0.7 / (20 / 255), delta=0.05)
+
+    def test_ordinary_bake_keeps_scale_one(self):
+        bsp = FakeBsp()
+        bsp.light = bytes((200, 100, 50, 1)) * 6
+        self.assertEqual(lightmap.pack(bsp, bsp.faces).scale, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

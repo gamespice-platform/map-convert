@@ -23,6 +23,10 @@ WHITE = 4           # the unlit patch at the page-0 origin, in texels
 # `BURNT_FRACTION` of the texels are above `BURNT_PEAK` the whole bake is capped at `BURNT_CAP`, hue kept (a texel's channels
 # scale together), so a sunlit wall shows its texture. Ordinary bakes (a few percent above 1, machinery 31 % above 1.5) pass untouched.
 BURNT_PEAK, BURNT_FRACTION, BURNT_CAP = 3.0, 0.02, 1.0
+# A bake whose 95th-percentile texel peak is under DIM_PEAK (a -fast or lightless compile: bhop_aztec peaks at 0.08) is
+# exposed up so its brightest texels reach DIM_TARGET, by at most DIM_MAX_SCALE: the world keeps its shading instead of
+# sitting under the renderer's visibility floor as one flat grey.
+DIM_PEAK, DIM_TARGET, DIM_MAX_SCALE = 0.35, 0.7, 16.0
 
 
 def rgb9e5(rgb):
@@ -48,6 +52,7 @@ class Atlas:
         self.lit_faces = 0
         self.texels = 0
         self.burnt = 0.0    # the fraction of texels above BURNT_PEAK in the source bake
+        self.scale = 1.0    # the linear exposure the renderer applies to the pages (above 1 for a dim bake)
 
 
 def _light_lump(bsp):
@@ -97,6 +102,9 @@ def pack(bsp, faces):
     atlas = Atlas()
     peaks = np.concatenate([lx.reshape(-1, 3).max(axis=1) for _, lx in jobs])
     atlas.burnt = float((peaks > BURNT_PEAK).mean())
+    p95 = float(np.percentile(peaks, 95))
+    if 0.0 < p95 < DIM_PEAK:
+        atlas.scale = round(min(DIM_MAX_SCALE, DIM_TARGET / p95), 3)
     if atlas.burnt >= BURNT_FRACTION:
         capped = []
         for f, lx in jobs:

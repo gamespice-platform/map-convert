@@ -97,6 +97,13 @@ class RegenKeepsSettledFields(unittest.TestCase):
         self.assertEqual(new, {"licence": {"models": [1], "textures": ["old"]}, "surfaces": ["o"]})
         self.assertEqual(sorted(done), ["licence.textures", "surfaces"])
 
+    def test_empty_old_field_does_not_wipe_regenerated(self):
+        from importlib.machinery import SourceFileLoader
+        mod = SourceFileLoader("kwf2", os.path.join(os.path.dirname(HERE), "tools", "keep_world_fields.py")).load_module()
+        new = {"volumes": [{"kind": "regenerate"}]}
+        self.assertEqual(mod.keep({"volumes": []}, new), [])
+        self.assertEqual(new, {"volumes": [{"kind": "regenerate"}]})
+
 
 class StoreAlias(unittest.TestCase):
     GOOD = b"VBSP" + b"\0" * 2000

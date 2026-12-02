@@ -6,7 +6,7 @@
 Default fields: name volumes spawns skin_materials surfaces licence.textures licence.pbr_store licence.model_store licence.sounds (dotted = inside a section),
 so a regen changes only props and the model licence rows. `bsp.py regen` rebuilds both from the raw BSP, so a world whose settled spawns
 (yaw, floor height, team padding) or tuned skin materials came from elsewhere drifted on every regen. Only fields present
-in the old manifest are restored; a field it lacks is left as regenerated. Prints the names it restored.
+in the old manifest and not empty are restored; a field it lacks is left as regenerated. Prints the names it restored.
 """
 import json
 import sys
@@ -33,7 +33,8 @@ def keep(old_doc, new_doc, fields=DEFAULT):
     done = []
     for f in fields:
         old, there = _get(old_doc, f)
-        if there and _get(new_doc, f)[0] != old:
+        # An empty old field (a world converted before the converter recorded it) is no tuning; keep the regenerated one.
+        if there and old not in ([], {}, None) and _get(new_doc, f)[0] != old:
             _set(new_doc, f, old)
             done.append(f)
     return done

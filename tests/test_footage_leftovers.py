@@ -34,11 +34,24 @@ class Leftovers(unittest.TestCase):
 
     def test_plain_fixtures_are_generated_not_props(self):
         p = picks()
-        for key in ("models/props_lights/flood_light_right001.mdl", "models/props_gameplay/security_fence512.mdl",
+        for key in ("models/props_lights/flood_light_right001.mdl",
                     "models/props_hydro/3pipe_turn_in.mdl", "models/blackclops/basketball.mdl",
                     "models/props_2fort/window002.mdl", "models/props/cs_italy/it_wnda.mdl"):
             self.assertIn(key, p, key)
             self.assertTrue(p[key][1].startswith("own_"), (key, p[key][1]))
+
+    def test_security_fences_are_see_through_lattices(self):
+        # An opaque box for a chain-link fence blocks every sightline (cp-orange-superfort-tbr: 24 grey 10 m walls).
+        p = picks()
+        n = 0
+        for key, row in p.items():
+            if "/security_fence" in key and not any(w in key for w in ("_light", "_pole", "_section", "_skybox")):
+                self.assertFalse(row[1].startswith("own_"), (key, row[1]))
+                self.assertTrue(row[1].startswith(("dm_securityfence", "sf_", "ph_")), (key, row[1]))
+                n += 1
+        self.assertGreaterEqual(n, 18)
+        # the 512 panel keeps the original's 9.95 m length (scale ~1), not a squashed or inflated stand-in
+        self.assertAlmostEqual(float(p["models/props_gameplay/security_fence512.mdl"][2]), 9.95, delta=0.3)
 
     def test_scale_is_the_measured_one(self):
         p = picks()

@@ -18,7 +18,19 @@
 
 ^(it_wnda|wnd\w*|bathroomwallhole\w*|window\d+\w?|window_industrial01|medieval_tall_window|blue_window001|external_window_\w+|du_window_\w+|sawmill_window\w*|de_train_windowframe_\d+|combine_window001|window1)$	NONE	1.0	1.2	0.1	box	8a8a88
 ^(flood_light_\w+|spotlight001a(_bracket)?|lamp00[12]|light_lightbare01_on|light_fluorescent_farm(_\d+)?|light_cone_farm(_\d+)?|industrial_ceiling_lamp|store_display_lamp|light_fixture_\w+|clamshell_light_01|st_light_\w+|lantern001_off|wall_torch|wall_candelabra_\d+|candelabra_01|jackolantern_\d+|light_shop|lightswitch(_bulb)?|fence_toplamp)$	NONE	0.4	0.4	0.4	box	d8d8c8
-^(handrail\d+(_[a-z]\d)?|railing_post|spytech_railing\w+|railing\d+|mill_railing_\d+|sniper_fence\d+|security_fence\w*|fence\d*_reference|barbfence\d+_reference|fence_metal01a|fence_00?1(_post)?|fence02a|gothic_fence_01|barricade_\w+|combine_barricade_\w+|sign_barricade001a|bridge_railing|police_barrier001_128_reference|traffic_barrier001|siloroom_scaffolding_sm)$	NONE	1.0	1.0	0.1	box	7a7a78
+# Security fences (2026-12-05, fc-map-fence512-opaque-1): a see-through chain-link panel, never an opaque box that blocks sightlines; own CC0 lattice panels at the original lengths (tools/models/fences.py)
+^security_fence512$	dm_securityfence512	9.9	5.8	0.6	box	707878
+^security_fence256(_gate01)?$	dm_securityfence$	5.0	5.8	0.6	box	707878
+^security_fence(128|256_gate02)$	dm_securityfence128	2.45	5.8	0.6	box	707878
+^security_fence80$	dm_securityfence80	1.5	5.8	0.6	box	707878
+^security_fence64$	dm_securityfence64	1.25	5.8	0.6	box	707878
+^security_fence32$	dm_securityfence32	0.64	5.8	0.6	box	707878
+^security_fence64_lower$	dm_securityfencelow64	1.3	7.4	0.6	box	707878
+^security_fence128_lower$	dm_securityfencelow128	2.5	7.4	0.6	box	707878
+^security_fence256_lower$	dm_securityfencelow256	4.9	7.4	0.6	box	707878
+^security_fence512_lower$	dm_securityfencelow512	9.85	7.4	0.6	box	707878
+^security_fence_big02$	dm_securityfencebig	25.0	12.6	0.6	box	707878
+^(handrail\d+(_[a-z]\d)?|railing_post|spytech_railing\w+|railing\d+|mill_railing_\d+|sniper_fence\d+|security_fence_(light|pole)\w*|fence\d*_reference|barbfence\d+_reference|fence_metal01a|fence_00?1(_post)?|fence02a|gothic_fence_01|barricade_\w+|combine_barricade_\w+|sign_barricade001a|bridge_railing|police_barrier001_128_reference|traffic_barrier001|siloroom_scaffolding_sm)$	NONE	1.0	1.0	0.1	box	7a7a78
 ^(\w*pipe\w*|operative_tube_\w+|duct_fan|concrete_pipe\d+|hvac_duct\w+|3pipe_\w+|2pipe_\w+|spawn_room_pipes|utilitypolemount01a)$	NONE	0.3	0.3	1.0	cyl	6a6a68
 ^(basketball|apple2|pumpkin_\d+|pumpkin_explode|orange_cone001|can_crushed\d+|wagonwheel001|water_barrel_cluster)$	NONE	0.3	0.3	0.3	cyl	b0703a
 ^(door_slide_\w+|door_grate\d+_\w+|spawnroom_door_\w+|doorframe\w*|vault_door|door01a)$	NONE	1.0	2.0	0.1	box	6a6a68

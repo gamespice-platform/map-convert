@@ -1,7 +1,7 @@
 """Fences, CC0, for `rules/models/categories.tsv`: a chain-link panel, a wooden picket panel and a concrete road barrier, then the long low variants (a rail fence, a split-rail fence, a stacked-log barrier) and a picket corner and end post.
 
 blender -b --factory-startup --python fences.py -- outdir
-Writes dm_chainlinkfence, dm_securityfence (and 64, 32), dm_woodfence, dm_jerseybarrier, dm_fencelongrail, dm_fencesplitrail, dm_fencelogstack, dm_fencecorner and dm_fenceendpost (.glb) into outdir. Origin on the floor, centred, the length along X.
+Writes dm_chainlinkfence, dm_securityfence (and 512, 128, 80, 64, 32, the low 64/128/256/512 and big), dm_woodfence, dm_jerseybarrier, dm_fencelongrail, dm_fencesplitrail, dm_fencelogstack, dm_fencecorner and dm_fenceendpost (.glb) into outdir. Origin on the floor, centred, the length along X.
 Plain colour materials only, under 400 triangles each.
 """
 import math
@@ -63,8 +63,10 @@ def chainlink(name, L, H, pitch, post_r, outfile, tilt_top=0.0):
     """Two posts, top and bottom rails and a clipped diamond lattice; tilt_top adds an outward arm (security fence)."""
     parts = fresh()
     steel, wire = mat("fence_post", (0.45, 0.47, 0.5), 0.5, 0.8), mat("fence_wire", (0.62, 0.64, 0.66), 0.5, 0.7)
-    for x in (-L / 2 + post_r, L / 2 - post_r):
-        cyl(parts, x, 0, H / 2, post_r, H, steel)
+    # A post at each end and one at least every 5 m between (the long panels).
+    n = max(1, math.ceil(L / 5.0 - 1e-6))
+    for i in range(n + 1):
+        cyl(parts, -L / 2 + post_r + i * (L - 2 * post_r) / n, 0, H / 2, post_r, H, steel)
     box(parts, 0, 0, H - 0.03, L, 0.04, 0.04, steel)
     box(parts, 0, 0, 0.1, L, 0.03, 0.03, steel)
     if tilt_top:
@@ -93,6 +95,11 @@ chainlink("FenceChainlink", 3.0, 1.9, 0.3, 0.04, f"{outdir}/dm_chainlinkfence.gl
 chainlink("FenceSecurity", 5.0, 5.8, 0.9, 0.06, f"{outdir}/dm_securityfence.glb", tilt_top=0.6)
 chainlink("FenceSecurity64", 1.25, 5.8, 0.9, 0.06, f"{outdir}/dm_securityfence64.glb", tilt_top=0.6)
 chainlink("FenceSecurity32", 0.64, 5.8, 0.9, 0.05, f"{outdir}/dm_securityfence32.glb", tilt_top=0.6)
+# The rest of the security-fence family at the originals' measured box (length x height x depth, m), so the scaled pick keeps its size: 512, 128 and 80 tall panels, the "lower" panels that hang 7.4 m down a cliff (64, 128, 256, 512) and the 25 m, 12.6 m high big panel. All see-through lattice, never a box.
+for name, ln, h, dp, pitch in (("512", 9.95, 5.9, 1.03, 0.9), ("128", 2.5, 5.78, 0.66, 0.9), ("80", 1.52, 5.78, 0.68, 0.9),
+                               ("low64", 1.3, 7.32, 0.25, 1.1), ("low128", 2.5, 7.34, 0.45, 1.1), ("low256", 4.95, 7.34, 0.45, 1.1),
+                               ("low512", 9.85, 7.44, 0.43, 1.1), ("big", 25.48, 12.61, 1.03, 1.8)):
+    chainlink("FenceSecurity" + name.capitalize(), ln, h, pitch, 0.1 if name == "big" else 0.06, f"{outdir}/dm_securityfence{name}.glb", tilt_top=dp)
 
 # Wooden picket panel with two rails.
 parts = fresh()

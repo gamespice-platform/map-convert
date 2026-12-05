@@ -44,13 +44,17 @@
 ^sign_gameplay01$	NONE	0.06	0.47	1.34	box	c8a020
 # FC footage pass (2026-12-05, fc-footage-fix-converter): the shape-only library pick put a pie on a ceiling light, toilet paper on a rocket, a pine tree on a barrel and traffic cones on signs; these are plain fixtures at the original's measured size instead (own CC0 boxes), or the matching own model
 ^sign_gameplay01_(witharrow_[lr](_sm)?|sm|hanging01)$	NONE	0.06	0.47	1.34	box	c8a020
-^arrow_art$	NONE	1.2	1.4	3.7	box	c85a7a
-^(cubes_art|saxton_stand)$	NONE	2.0	2.0	2.0	box	8a8a88
+# cp-gallery-b1 props (2026-12-05, fc-footage-fix-converter #15520): the flat own boxes for the arrow, cubes, stand, globe, lights, rocket tube and diagonal beams are own CC0 models (tools/models/gallery_props.py) in the original's proportions
+^arrow_art$	dm_galleryarrow	1.2	1.4	3.7	box	c85a7a
+^cubes_art$	dm_gallerycubes	2.7	1.6	1.8	box	8a8a88
+^saxton_stand$	dm_gallerystand	2.5	1.3	2.5	box	8a8a88
+^globe$	dm_galleryglobe	2.1	2.1	2.1	cyl	4a6a8a
+^light1_ceiling$	dm_ceilinglightpanel	1.22	0.15	1.22	box	e8e8e0
+^light4_ceiling$	dm_ceilinglightpendant	1.68	1.52	1.68	cyl	e8e8e0
+^rocket_tube$	dm_rockettube	2.7	2.4	2.7	cyl	8a8a88
+^steel_beam$	dm_steelbeamtall	2.4	9.6	0.3	box	6a6a68
+^steel_beam_(med|sml)$	dm_steelbeamdiag	3.0	3.0	0.4	box	6a6a68
 ^australium$	NONE	0.2	0.1	0.1	box	c8a030
-^globe$	NONE	2.0	2.0	2.0	cyl	4a6a8a
-^light1_ceiling$	NONE	1.22	0.15	1.22	box	e8e8e0
-^light4_ceiling$	NONE	1.68	1.52	1.68	cyl	e8e8e0
-^rocket_tube$	NONE	1.0	2.8	1.0	cyl	8a8a88
 ^tanker$	NONE	3.0	3.0	10.0	cyl	9a9a98
 ^(bedframe_single|inn_frontdesk1)$	NONE	1.0	0.6	2.0	box	6a4a30
 ^fireplace2$	NONE	1.6	1.4	0.6	box	7a6a5a

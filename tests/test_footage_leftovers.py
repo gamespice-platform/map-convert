@@ -53,6 +53,14 @@ class Leftovers(unittest.TestCase):
         # the 512 panel keeps the original's 9.95 m length (scale ~1), not a squashed or inflated stand-in
         self.assertAlmostEqual(float(p["models/props_gameplay/security_fence512.mdl"][2]), 9.95, delta=0.3)
 
+    def test_gallery_props_are_modelled_not_boxes(self):
+        # cp-gallery-b1 showed flat own boxes for the arrow, cubes, stand, globe, lights, rocket tube and beams
+        p = picks()
+        for name in ("arrow_art", "cubes_art", "saxton_stand", "globe", "light1_ceiling", "light4_ceiling",
+                     "rocket_tube", "steel_beam", "steel_beam_med", "steel_beam_sml"):
+            row = p["models/cp_gallery/%s.mdl" % name]
+            self.assertTrue(row[1].startswith("dm_"), (name, row[1]))
+
     def test_scale_is_the_measured_one(self):
         p = picks()
         dims = {}

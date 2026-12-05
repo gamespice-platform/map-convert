@@ -16,7 +16,9 @@ what the mapper drew instead, game-neutral, in game metres and Godot axes:
 - Every player-solid brush of the world and of the solid brush entities becomes a convex hull
   (points and planes), which is the exact solid the mapper drew. Convex per brush, never one
   trimesh: a body sliding along a concave triangle soup catches on every interior edge.
-  Displacements collide as their triangles (terrain is not convex), flagged `collide`.
+  Displacements collide as their triangles (terrain is not convex), flagged `collide`; a
+  displacement under a TOOLS/ texture Source never draws (toolsinvisibledisplacement, clips) is
+  kept only for that collision and flagged `hidden`: a game must not draw it.
 - `write(mesh, prefix)` writes `<prefix>.json` (the manifest) and `<prefix>.bin` (the data);
   `coverage(bsp, mesh)` point-samples the source's drawn faces and solids against what was
   written, and `silhouette` compares the two from above.
@@ -81,6 +83,19 @@ ALPHA_RENDER_MODES = {"1", "2", "3", "4", "5", "7", "8", "9"}
 # block straight into a typed array (Godot's PackedByteArray.to_vector3_array) instead of
 # de-interleaving in a script loop, and it is gzip'd: float planes compress well apart.
 LAYOUT = "per surface: vertex_count float32 xyz positions, then normals, then float32 uv pairs, then index_count uint32"
+
+
+# The tool textures Source never draws (source_textures.tsv maps them `invisible`): the source's drawn area leaves their
+# brush faces out, as `build` does.
+UNSEEN_TOOLS = re.compile(r"TOOLS/TOOLS(?:INVISIBLE|CLIP|PLAYERCLIP|NPCCLIP|BLOCK)")
+
+
+def _hidden_collider(name, f, hit):
+    """Whether an `invisible` face is still a collider: a displacement under a TOOLS/ texture
+    (toolsinvisibledisplacement, a clip). Its brush is no hull, so its triangles are its collision;
+    the surface is kept, flagged `hidden` (not drawn) and `collide`. A brush face is left out: its hull collides."""
+    return hit is not None and hit[0] == "invisible" and f[6] >= 0 and \
+        reader.clean_material(name).upper().replace("\\", "/").startswith("TOOLS/")
 
 
 def hidden(e):
@@ -244,7 +259,7 @@ def _sky_face(bsp, f, off, sky):
 class Surface:
     __slots__ = ("model", "entity", "classname", "targetname", "material", "generic", "tint",
                  "colour", "texels", "water", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
-                 "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal")
+                 "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden")
 
     def __init__(self, model, entity, classname, targetname, material):
         self.model, self.entity, self.classname, self.targetname = model, entity, classname, targetname
@@ -254,6 +269,7 @@ class Surface:
         self.glass = self.decal = None
         self.chunk = self.clusters = None
         self.page, self.emissive = None, False
+        self.hidden = False
         self.props, self.two_sided = None, False
         self.verts, self.index, self._dedupe, self.uv2, self.alpha = [], [], {}, [], []
 
@@ -502,8 +518,9 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                     continue
                 hit = tmap.lookup(classify(name))
                 if hit is not None and hit[0] == "invisible":
-                    out.skipped["face:invisible"] += 1         # a decal or fog card drawn opaque is a slab
-                    continue
+                    if not _hidden_collider(name, f, hit):
+                        out.skipped["face:invisible"] += 1     # a decal or fog card drawn opaque is a slab
+                        continue
                 if _water_underside(bsp, f, name, hit):
                     out.skipped["face:water_beneath"] += 1     # the liquid shader draws both sides of the top sheet
                     continue
@@ -761,6 +778,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
             _surface_props(s, res, name, flags)
         s.displacement = disp
         s.collide = disp and not sky3d
+        s.hidden = _hidden_collider(name, f, hit)
         s.sky3d = sky3d
         s.chunk = chunk
         s.page, s.emissive = page, emissive
@@ -907,7 +925,7 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
             v = getattr(s, k)
             if v:
                 rec[k] = v
-        for k in ("water", "displacement", "collide", "sky3d"):
+        for k in ("water", "displacement", "collide", "sky3d", "hidden"):
             if getattr(s, k):
                 rec[k] = True
         if s.glass:
@@ -984,6 +1002,7 @@ def read(prefix):
         s.glass, s.decal = rec.get("glass"), rec.get("decal")
         s.collide, s.sky3d, s.tint, s.colour = rec.get("collide", False), rec.get("sky3d", False), rec.get("tint"), rec.get("colour")
         s.texels, s.chunk = rec.get("texels"), rec.get("chunk")
+        s.hidden = rec.get("hidden", False)
         n = rec["vertex_count"]
         pos = struct.unpack_from("<%df" % (3 * n), blob, rec["position_offset"])
         nor = struct.unpack_from("<%df" % (3 * n), blob, rec["normal_offset"])
@@ -1096,7 +1115,7 @@ def source_drawn(bsp, scale=_units.VISUAL, y0=0.0, drawn_classes=DRAWN_BRUSH_ENT
     for mi, _ei, _e, off in _drawn_models(bsp, drawn_classes):
         for f in bsp.model_faces(mi):
             name, flags = bsp.face_material(f)
-            if flags & reader.SKIP_MASK:
+            if flags & reader.SKIP_MASK or (f[6] < 0 and UNSEEN_TOOLS.match(reader.clean_material(name).upper())):
                 continue
             if _sky_face(bsp, f, off, sky):
                 def g(p, off=off):

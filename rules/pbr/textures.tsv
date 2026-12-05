@@ -31,7 +31,7 @@ blockfort/grass2	pbr_Moss002
 blockfort/greenfloor	pbr_Paint003	
 blockfort/greenwall	pbr_Paint003	
 blockfort/ground	pbr_Ground061	
-blockfort/noentry	pbr_Fabric054	
+blockfort/noentry	pbr_rusty_corrugated_iron	
 blockfort/qblock	pbr_Metal042A	
 blockfort/rainbow	pbr_Fabric044	
 blockfort/redfloor	pbr_PaintedPlaster001	
@@ -41,7 +41,7 @@ blockfort/yellowfloor	pbr_PaintedPlaster004
 blockfort/yellowwall	pbr_PaintedPlaster004	
 bobpoblo/airport/restrooms	pbr_PaintedMetal002	
 boharox/lego/dafloor_05	pbr_PaintedBricks001	
-boharox/lego/dawall_01	pbr_curly_teddy_checkered	
+boharox/lego/dawall_01	pbr_Ground022	
 boharox/lego/dawall_03	pbr_Bricks053	
 boharox/lego/dawall_05	pbr_CorrugatedSteel008C	
 boharox/lego/dawall_07	pbr_Wood069	
@@ -54,7 +54,7 @@ boharox/lego/dawall_09midbot	pbr_MetalPlates003
 boharox/lego/dawall_09midtop	pbr_Concrete011	
 boharox/lego/dawall_middle	pbr_Gravel014	
 boharox/lego/thatwayshiny	pbr_Bricks080C	
-boharox/lego/thatwayshiny2	pbr_Tiles019	
+boharox/lego/thatwayshiny2	pbr_Concrete011	
 brick/brickfloor001a	pbr_Bricks030	
 brick/brickwall001a	pbr_pavement_06	
 brick/brickwall003a	pbr_Bricks082B	
@@ -283,15 +283,15 @@ concrete/concretewall008a	pbr_Concrete032
 concrete/concretewall008b	pbr_granular_concrete	
 concrete/concretewall008c	pbr_concrete_wall_005	
 concrete/concretewall009a	pbr_gravel_embedded_concrete	
-concrete/concretewall010a	pbr_Terrazzo010	
+concrete/concretewall010a	pbr_Concrete008	
 concrete/concretewall010b	pbr_concrete_slab_wall	
 concrete/concretewall010c	pbr_Concrete036	
 concrete/concretewall011c	pbr_worn_mossy_plasterwall	
 concrete/concretewall011h	pbr_concrete_wall_008	
-concrete/concretewall013a	pbr_Terrazzo013	
+concrete/concretewall013a	pbr_Concrete034	
 concrete/concretewall013f	pbr_concrete_wall_004	
-concrete/concretewall015a	pbr_Terrazzo013	
-concrete/concretewall015b	pbr_Terrazzo017	
+concrete/concretewall015a	pbr_Concrete034	
+concrete/concretewall015b	pbr_Concrete034	
 concrete/concretewall016c	pbr_concrete_wall_009	
 concrete/concretewall018a	pbr_concrete_wall_004	
 concrete/concretewall019a	pbr_climbing_wall_base	
@@ -303,13 +303,13 @@ concrete/concretewall023a	pbr_Concrete008
 concrete/concretewall023b	pbr_Concrete036	
 concrete/concretewall023c	pbr_Concrete005	
 concrete/concretewall024a	pbr_Concrete013	
-concrete/concretewall026a	pbr_Terrazzo002	
+concrete/concretewall026a	pbr_Concrete013	
 concrete/concretewall032a	pbr_Concrete009	
 concrete/concretewall032b	pbr_Concrete036	
 concrete/concretewall032d	pbr_concrete_wall_001	
 concrete/concretewall032d_c17	pbr_concrete_wall_001	
 concrete/concretewall034a	pbr_Concrete002	
-concrete/concretewall035a	pbr_Terrazzo010	
+concrete/concretewall035a	pbr_Concrete013	
 concrete/concretewall036a	pbr_Concrete042B	
 concrete/concretewall037c	pbr_Concrete028	
 concrete/concretewall038d	pbr_Concrete007	
@@ -317,15 +317,15 @@ concrete/concretewall040a	pbr_Concrete035
 concrete/concretewall040d	pbr_Concrete029	
 concrete/concretewall041a	pbr_Concrete034	
 concrete/concretewall041c	pbr_Concrete013	
-concrete/concretewall041d	pbr_Terrazzo010	
-concrete/concretewall041d_dry	pbr_Terrazzo010	
+concrete/concretewall041d	pbr_Concrete013	
+concrete/concretewall041d_dry	pbr_Concrete013	
 concrete/concretewall041g	pbr_Concrete025	
 concrete/concretewall043a	pbr_concrete	
 concrete/concretewall044a	pbr_concrete_wall_001	
 concrete/concretewall044b	pbr_Concrete005	
 concrete/concretewall046c	pbr_plastered_wall_04	
 concrete/concretewall047a	pbr_Concrete025	
-concrete/concretewall047c	pbr_Terrazzo010	
+concrete/concretewall047c	pbr_Concrete013	
 concrete/concretewall049b	pbr_granular_concrete	
 concrete/concretewall051a	pbr_embedded_plank_flooring	
 concrete/concretewall054a	pbr_gravel_concrete_04	
@@ -402,7 +402,7 @@ cs_havana/ceiling02	pbr_PaintedPlaster016
 cs_havana/concrete01	pbr_concrete_block_wall	
 cs_havana/concrete02a	pbr_concrete_wall_009	
 cs_havana/concrete02b	pbr_Concrete005	
-cs_havana/concrete03	pbr_Terrazzo010	
+cs_havana/concrete03	pbr_Concrete013	
 cs_havana/concrete03a	pbr_exterior_wall_cladding_03	
 cs_havana/concrete03b	pbr_Concrete002	
 cs_havana/door03	pbr_Wood002	
@@ -479,7 +479,7 @@ cs_italy/plasterwall01	pbr_plastered_wall_02
 cs_italy/plasterwall01a	pbr_plastered_wall_02	
 cs_italy/pwood1	pbr_WoodFloor056	
 cs_italy/steel	pbr_DiamondPlate001	
-cs_italy/stonewall01	pbr_old_mosaic_floor	
+cs_italy/stonewall01	pbr_stone_pavers	
 cs_italy/stonewall01a	pbr_patterned_cobblestone_02	
 cs_italy/stonewall02	pbr_volcanic_herringbone_01	
 cs_italy/t_bench2	pbr_Planks006	
@@ -524,17 +524,17 @@ custom/chickenmahharsmdonalds	pbr_Chipboard006
 custom/d1	pbr_Metal004	
 custom/d2	pbr_painted_metal_shutter	
 custom/d3	pbr_Road012B	
-custom/dayofthedead	pbr_checkered_pavement_tiles	
+custom/dayofthedead	pbr_WoodSiding010	
 custom/doom3	pbr_wood_inlaid_stone_wall	
 custom/fg2	pbr_Tiles003	
 custom/fg4	pbr_Asphalt029B	
 custom/fg_black	pbr_Ground014	
 custom/fg_cp	pbr_Fabric017	
 custom/fg_doorbold	pbr_Wood069	
-custom/fg_gargepave	pbr_Terrazzo001	
+custom/fg_gargepave	pbr_Metal061B	
 custom/fg_grass	pbr_Grass005	
-custom/fg_sidewalk	pbr_Terrazzo006	
-custom/fifa12	pbr_Terrazzo002	
+custom/fg_sidewalk	pbr_concrete_wall_003	
+custom/fifa12	pbr_Metal053B	
 custom/gamestoplogo	pbr_OfficeCeiling005	
 custom/gapad1	pbr_Carpet013	
 custom/gaplogo	pbr_MetalPlates016B	
@@ -580,18 +580,18 @@ custom/tacbobellmenu	pbr_aerial_ground_rock
 custom/tacobellcombo	pbr_beige_wall_001	
 custom/tbell	pbr_PaintedPlaster006	
 custom/teamworkreminder	pbr_Concrete040	
-custom/transporter3	pbr_Terrazzo001	
+custom/transporter3	pbr_Metal004	
 custom/wachovia	pbr_Plaster003	
 custom/wall_01	pbr_Wallpaper001A	
 custom/wanted	pbr_Clay001	
 custom/white	pbr_Tiles011	
 custom/whitecastle	pbr_Granite005A	
 custom/zombieemegency	pbr_Wallpaper001A	
-custom/zombietauntposter	pbr_Tiles071	
+custom/zombietauntposter	pbr_OfficeCeiling005	
 custom_nature/animatedlava	pbr_rusty_metal	
 customtext/gc textures/carpet/blue_carpet08_darker	pbr_Fabric023	
 customtext/gc textures/carpet/gray_carpet02	pbr_Fabric029	
-customtext/gc textures/carpet/red_carpet01	pbr_quatrefoil_jacquard_fabric	
+customtext/gc textures/carpet/red_carpet01	pbr_Carpet015	
 de_aztec/generic68a	pbr_Marble008	
 de_aztec/stairsfake01_s2a	pbr_mossy_cobblestone	
 de_aztec/stonework01g	pbr_white_sandstone_blocks_02	
@@ -612,7 +612,7 @@ de_cbble/door011	pbr_Wood045
 de_cbble/grounddirt	pbr_Gravel021	
 de_cbble/outwall01	pbr_rough_block_wall	
 de_cbble/outwall02	pbr_PavingStones070	
-de_cbble/outwall04b	pbr_Rock062	
+de_cbble/outwall04b	pbr_stone_wall	
 de_cbble/pi_wood3	pbr_WoodSiding003	
 de_cbble/telepole01	pbr_Planks023B	
 de_cbble/trim01	pbr_plastered_wall_04	
@@ -698,8 +698,8 @@ de_dust/pi_rust	pbr_rusty_corrugated_iron
 de_dust/picrate1	pbr_grey_cartago_03	
 de_dust/residbwall04	pbr_marble_01	
 de_dust/residwall03	pbr_Marble018	
-de_dust/rockwall01	pbr_slate_floor_03	
-de_dust/rockwall_blend	pbr_slate_floor_03	
+de_dust/rockwall01	pbr_rock_tile_floor_02	
+de_dust/rockwall_blend	pbr_rock_tile_floor_02	
 de_dust/sitebwall05a	pbr_PavingStones134	
 de_dust/sitebwall14a	pbr_Travertine009	
 de_dust/stonewall02	pbr_marble_01	
@@ -752,9 +752,9 @@ de_piranesi/pi_htrim32	pbr_Rock038
 de_piranesi/pi_intrimb1	pbr_gray_rocks	
 de_piranesi/pi_intrimt2	pbr_broken_wall	
 de_piranesi/pi_road	pbr_Asphalt020L	
-de_piranesi/pi_rug1	pbr_Fabric053	
-de_piranesi/pi_rug4	pbr_Fabric053	
-de_piranesi/pi_rug5	pbr_Fabric053	
+de_piranesi/pi_rug1	pbr_Fabric063	
+de_piranesi/pi_rug4	pbr_Fabric063	
+de_piranesi/pi_rug5	pbr_Fabric013	
 de_piranesi/pi_smdoor	pbr_Travertine005	
 de_piranesi/pi_steptop1	pbr_broken_wall	
 de_piranesi/pi_steptop1d	pbr_cobblestone_floor_03	
@@ -864,7 +864,7 @@ environment maps/pipeset_metal	pbr_CorrugatedSteel007C
 fda/brick/brick_02	pbr_brick_pavement_02	
 fda/concrete/concrete_01	pbr_concrete_wall_008	
 fda/concrete/concrete_02	pbr_gravel_concrete_04	
-fda/steve/swall_02	pbr_Tiles019	
+fda/steve/swall_02	pbr_CorrugatedSteel007B	
 fda/steve/swall_03	pbr_white_plaster_rough_02	
 fda/steve/swall_04	pbr_PaintedPlaster001	
 fda/steve/swall_05	pbr_Tiles029	
@@ -894,7 +894,7 @@ goth_house/goth_painting05	pbr_wood_peeling_paint_weathered
 goth_house/goth_painting06	pbr_red_brick_plaster_patch_02	
 goth_house/goth_painting_frame	pbr_wood_peeling_paint_weathered	
 goth_house/goth_welcome_banner00	pbr_RoofingTiles014B	
-goth_house/goth_welcome_banner01	pbr_Tiles072	
+goth_house/goth_welcome_banner01	pbr_Tiles106	
 ground/blendsnow_asphault	pbr_Snow007C	
 ground/blendsnow_tracks_wvt_patch	pbr_Snow007C	
 ground_season	pbr_Ground022	
@@ -906,7 +906,7 @@ halflife/steel	pbr_Metal010
 halflife/trrm_pan6	pbr_Metal035	
 halflife/{ladder2	pbr_rusted_shutter	
 halo_texture_pack/halo_textures/halo_floor011	pbr_Metal033	
-hawahi/donky_coin	pbr_Tiles070	
+hawahi/donky_coin	pbr_Fabric023	
 hawahi/donky_controls	pbr_MetalPlates017A	
 hawahi/donky_screen	pbr_Tiles088	
 hawahi/donky_side	pbr_Metal013	
@@ -1227,7 +1227,7 @@ nature/trash01a	pbr_Gravel013
 new/black	pbr_Ground014	
 new/galaga_control	pbr_blue_plaster_wall	
 new/galaga_side	pbr_MetalWalkway003	
-nippertextures/clue/clue_redcarp	pbr_Fabric054	
+nippertextures/clue/clue_redcarp	pbr_rough_pine_door	
 odysseus/artwork/big_fish	pbr_CorrugatedSteel007B	
 odysseus/artwork/swim	pbr_Fabric082B	
 office/tan_wall	pbr_PaintedPlaster016	
@@ -1254,7 +1254,7 @@ plaster/offwllh	pbr_grey_plaster_03
 plaster/offwndwa	pbr_white_rough_plaster	
 plaster/plasterceiling002b	pbr_pavement_02	
 plaster/plasterceiling005a	pbr_pavement_02	
-plaster/plasterceiling005b	pbr_old_mosaic_floor	
+plaster/plasterceiling005b	pbr_rough_plaster_brick	
 plaster/plasterceiling005d	pbr_grey_plaster_03	
 plaster/plasterceiling006a	pbr_grey_plaster_02	
 plaster/plasterceiling008a	pbr_plastered_wall_03	
@@ -1341,7 +1341,7 @@ props/carpetfloor001a	pbr_Fabric009
 props/carpetfloor004a	pbr_Fabric028	
 props/carpetfloor006a	pbr_Fabric029	
 props/carpetfloor007a	pbr_Fabric063	
-props/carpetfloor008a	pbr_Fabric054	
+props/carpetfloor008a	pbr_Carpet015	
 props/controlroom_tables001	pbr_MetalWalkway009	
 props/doorbutton002a	pbr_WoodSiding001	
 props/elevatorbutton003b	pbr_Metal047B	
@@ -1384,7 +1384,7 @@ props/metalsign001o	pbr_SheetMetal003
 props/metalstainless01	pbr_DiamondPlate008D	
 props/plasticceiling001a	pbr_Concrete002	
 props/plasticceiling002a	pbr_concrete_slab_wall	
-props/plasticceiling003a	pbr_Terrazzo008	
+props/plasticceiling003a	pbr_Metal062A	
 props/plasticpopmachine001a	pbr_Tiles088	
 props/rubberfloor004a	pbr_pebble_embedded_concrete_02	
 props/rubberfloor009a	pbr_Concrete015	
@@ -1409,7 +1409,7 @@ realworldtextures/floor/floor_1_02	pbr_floor_tiles_04
 realworldtextures/floor/floor_1_14	pbr_Tiles125	
 realworldtextures/floor/floor_1_16	pbr_rock_tile_floor_02	
 realworldtextures/floor/floor_1_22	pbr_Tiles142	
-realworldtextures/floor/floor_5	pbr_Tiles012	
+realworldtextures/floor/floor_5	pbr_Rocks023	
 realworldtextures/floor/floor_7	pbr_roof_3	
 realworldtextures/floor/mixtile/solid/yellow	pbr_Tiles143	
 realworldtextures/floor/wood_floor_5	pbr_WoodFloor066A	
@@ -1499,7 +1499,7 @@ starwars/yavin/rope	pbr_Metal028
 starwars/yavin/stonepanel01	pbr_Rock049	
 stone/infdrb	pbr_PavingStones109	
 stone/infflra	pbr_Marble024	
-stone/infflrb	pbr_PavingStones151	
+stone/infflrb	pbr_Rocks004	
 stone/infflrc	pbr_PavingStones025	
 stone/infflrd	pbr_Rocks003	
 stone/infwllftop	pbr_Rock021	
@@ -1531,7 +1531,7 @@ stone/stonewall050b	pbr_stone_wall
 stone/stonewall050c	pbr_rock_wall_06	
 stone/stonewall050d	pbr_floor_pattern_02	
 stone/stonewall050j	pbr_Rocks014	
-stone/tidstairsafrnt	pbr_multicolored_pebble_floor	
+stone/tidstairsafrnt	pbr_Rocks012	
 stone/tidstairsatp	pbr_PavingStones025	
 storefront_template/storefront_template001a	pbr_PaintedPlaster016	
 storefront_template/storefront_template001c	pbr_plastered_wall_04	
@@ -1571,7 +1571,7 @@ tile/tilefloor019a	pbr_stone_tiles
 tile/tilefloor020a	pbr_Tiles091	
 tile/tilefloor020a_cheap	pbr_Tiles091	
 tile/tilefloor021a	pbr_rock_tile_floor	
-tile/tileroof002a	pbr_volcanic_rock_tiles	
+tile/tileroof002a	pbr_worn_tile_floor	
 tile/tileroof003a	pbr_granite_tile_02	
 tile/tileroof003b	pbr_rock_tile_floor_02	
 tile/tileroof004a	pbr_clay_roof_tiles_03	
@@ -1579,7 +1579,6 @@ tile/tileroof004b	pbr_granite_tile_02
 tile/tilewall006a	pbr_Tiles136B	
 tile/tilewall009b	pbr_Tiles079	
 tile/tilewall009d	pbr_Tiles136C	
-tools/toolsblack	pbr_Ground014	
 vegas/pa-pacman_bottom	pbr_PaintedPlaster004	
 vegas/pa-pacman_feild	pbr_PavingStones004	
 vegas/pa-pacman_side	pbr_PaintedWood004	
@@ -1734,7 +1733,7 @@ plastic/plasticwall004a	pbr_PaintedPlaster006
 signage/clock/clock_dots	pbr_OfficeCeiling005	
 signage/clock/clock_milliseconds	pbr_Plaster003	
 signage/hazard_orange_03b	pbr_Bricks001	
-signage/signage_arrow	pbr_Terrazzo001	
+signage/signage_arrow	pbr_Metal004	
 signage/signage_exit	pbr_PaintedPlaster006	
 less/neondarkgray	pbr_kenney_prototype_dark_01	
 models/combine_advisor/mask	pbr_PaintedMetal009	
@@ -1838,7 +1837,7 @@ amstaff/bonus	pbr_Fabric079
 amstaff/dog	pbr_Fabric039	
 amstaff/gh1	pbr_Tiles011	
 amstaff/halloffame	pbr_Rock031	
-amstaff/timer	pbr_Tiles071	
+amstaff/timer	pbr_OfficeCeiling005	
 amstaff/wuff	pbr_RoofingTiles003	
 animals/01	pbr_Fabric079	
 animals/custom_instruction_animals	pbr_Fabric039	
@@ -1867,11 +1866,11 @@ aoki/aokimashimaroscroll	pbr_Metal058B
 aoki/aokimiu_bland	pbr_concrete_wall_003	
 aoki/aokinagi_bland	pbr_PaintedMetal013	
 aoki/aokinyancute2	pbr_Ground094A	
-aoki/aokinyoro_dx3	pbr_Terrazzo010	
+aoki/aokinyoro_dx3	pbr_Granite002A	
 aoki/aokitoho	pbr_CorrugatedSteel003	
 aoki/aokitoho_bland	pbr_CorrugatedSteel003	
-aoki/aokiyotsuba	pbr_Terrazzo006	
-aoki/aokiyotsuba_bland	pbr_Terrazzo006	
+aoki/aokiyotsuba	pbr_Gravel023	
+aoki/aokiyotsuba_bland	pbr_Gravel023	
 aoki/light_emit_cool	pbr_PaintedPlaster017	
 aoki/lvl/lev1	pbr_Rock021	
 aoki/lvl/lev10	pbr_Metal011	
@@ -1903,7 +1902,7 @@ badges/fuckedtile1x2	pbr_Wood033
 badges/fuckedtile2	pbr_Concrete023	
 badges/fuckedtile2x2	pbr_Concrete023	
 badges/gifbaything	pbr_Rocks004	
-badges/gifbeach	pbr_Tiles012	
+badges/gifbeach	pbr_Ground032	
 badges/gifcitytop	pbr_Wood038	
 badges/gifclouds	pbr_DiamondPlate008D	
 badges/gifearth	Concrete034	
@@ -1921,7 +1920,7 @@ bhwc2020/bhwc1	pbr_MetalPlates016B
 bhwc2020/bhwc2	pbr_Metal013	
 bioshock/arcadia/grass	pbr_Grass001	
 bioshock/arcadia/stairs_stone_wall_diffuse	pbr_cobblestone_floor_03	
-bioshock/burgandy_carpet_diffuse	pbr_Fabric054	
+bioshock/burgandy_carpet_diffuse	pbr_Carpet015	
 bioshock/concrete_02	pbr_Concrete042B	
 bioshock/floor_carpet02_diffuse	pbr_Carpet015	
 bioshock/granitecolor_dif	pbr_PavingStones004	
@@ -1955,7 +1954,7 @@ blend_reef_sand_n_slide	pbr_Gravel023
 blockworld-base/nonsolid4	pbr_rusty_metal_03	
 blockworld-base/nonsolid6	pbr_Wood013	
 blockworld-base/nonsolid9	pbr_Tiles108	
-blockworld-base/oldstone1	pbr_Fabric054	
+blockworld-base/oldstone1	pbr_rusty_corrugated_iron	
 blockworld-base/oldstone10	pbr_Wood013	
 blockworld-base/oldstone11	pbr_Grate001	
 blockworld-base/oldstone2	pbr_rusty_metal_03	
@@ -2015,7 +2014,7 @@ brick/morwllg	pbr_whitewashed_brick
 brick/offwlla	pbr_Bricks108B	
 brick/offwlld	pbr_Bricks065	
 bucknasty/buckaj	pbr_Metal037	
-bucknasty/bucknasty	pbr_Tiles071	
+bucknasty/bucknasty	pbr_OfficeCeiling005	
 bucknasty/gaj	pbr_white_rough_plaster	
 bucknasty/ripadam	pbr_Tiles106	
 bucknasty/ssdecal	pbr_Ground014	
@@ -2087,8 +2086,8 @@ cgtp/dev_nyro/dev_gray-11	pbr_CorrugatedSteel009
 cgtp/dev_nyro/dev_gray-13	pbr_PavingStones046	
 cgtp/dev_nyro/dev_green_a-01	pbr_CorrugatedSteel006A	
 cgtp/dev_nyro/dev_green_a-03	pbr_Paint003	
-cgtp/dev_nyro/dev_red_a-01	pbr_Fabric054	
-cgtp/dev_nyro/dev_red_a-02	pbr_quatrefoil_jacquard_fabric	
+cgtp/dev_nyro/dev_red_a-01	pbr_rusty_corrugated_iron	
+cgtp/dev_nyro/dev_red_a-02	pbr_PaintedWood003	
 cgtp/dev_nyro/dev_red_a-03	pbr_PaintedWood003	
 cgtp/dev_nyro/dev_red_a-05	pbr_Paint001	
 cncr04s/concretetypes/garagefloor	pbr_Concrete035	
@@ -2113,7 +2112,7 @@ cncr04sp2/concretetypes/concretetest_b	pbr_Concrete042B
 cncr04sp2/concretetypes/concretetest_d	pbr_Concrete042C	
 cncr04sp2/concretetypes/concretetest_s	pbr_hangar_concrete_floor	
 cncr04sp2/concretetypes/hhconcrete	pbr_hangar_concrete_floor	
-cncr04sp2/concretetypes/hhconcrete_h	pbr_Terrazzo017	
+cncr04sp2/concretetypes/hhconcrete_h	pbr_Concrete034	
 cncr04sp2/concretetypes/hose01	pbr_Concrete043A	
 cncr04sp2/concretetypes/recycfloor1_1_fin	pbr_stone_embedded_concrete	
 cncr04sp2/concretetypes/recycfloor1_b1_fin	pbr_Concrete043B	
@@ -2172,10 +2171,10 @@ concrete/c1a4_silo4_dome_b_infested	pbr_Concrete002
 concrete/c2a1_w1	pbr_concrete_wall_004	
 concrete/c3a2e_cfloor	pbr_Concrete022	
 concrete/ceiling03	pbr_PaintedPlaster011	
-concrete/cinderblock1	pbr_Terrazzo010	
+concrete/cinderblock1	pbr_Concrete013	
 concrete/cinderblock1_dirt_2k	pbr_Concrete028	
 concrete/cinderblock1_stripes	pbr_concrete_slab_wall	
-concrete/concrete1	pbr_Terrazzo013	
+concrete/concrete1	pbr_Concrete034	
 concrete/concrete_bts_wall001a	pbr_concrete_wall_001	
 concrete/concrete_ceiling_wetceil01	pbr_hangar_concrete_floor	
 concrete/concrete_crossfire_bunker	pbr_Concrete035	
@@ -2193,7 +2192,7 @@ concrete/concretefloor_bts_002a	pbr_Concrete041A
 concrete/concretestair003a	pbr_Concrete043B	
 concrete/concretewall004a_c17	pbr_Concrete036	
 concrete/concretewall011b	pbr_concrete_slab_wall_02	
-concrete/concretewall015c	pbr_Terrazzo017	
+concrete/concretewall015c	pbr_Concrete034	
 concrete/concretewall025a	pbr_concrete_wall_001	
 concrete/concretewall037a	pbr_Concrete028	
 concrete/concretewall037b	pbr_Concrete044D	
@@ -2203,14 +2202,14 @@ concrete/concretewall041f	pbr_Concrete002
 concrete/concretewall055c	pbr_Concrete028	
 concrete/concretewall056b	pbr_concrete_pavement	
 concrete/concretewall065b	pbr_Concrete042B	
-concrete/concretewall070a	pbr_Terrazzo001	
+concrete/concretewall070a	pbr_Concrete034	
 concrete/concretewall071b	pbr_concrete_wall_005	
 concrete/concretewall071d	pbr_concrete_layers_02	
 concrete/concretewall071e	pbr_concrete_slab_wall_02	
 concrete/concretewall071f	pbr_concrete_layers	
 concrete/concretewall073b	pbr_Concrete043D	
 concrete/concretewall074c	pbr_Concrete043B	
-concrete/concwsnow01	pbr_Terrazzo010	
+concrete/concwsnow01	pbr_Concrete013	
 concrete/csrev_concretewall011c	pbr_concrete_layers_02	
 concrete/csrev_concretewall011h_plain	pbr_concrete_slab_wall_02	
 concrete/csrev_train_cement_floor_01	pbr_concrete_layers_02	
@@ -2223,7 +2222,7 @@ concrete/observationwall_001a	pbr_concrete_slab_wall
 concrete/offceilinga	pbr_Concrete043A	
 concrete/offflra	pbr_Concrete030	
 concrete/offflrc	pbr_concrete_pavers	
-concrete/offwllatpsnow	pbr_Terrazzo008	
+concrete/offwllatpsnow	pbr_Concrete034	
 concrete/portflr001	pbr_concrete_pavers	
 concrete/prodflrd	pbr_concrete_pavers	
 concrete/prodwlla	pbr_gravel_concrete_04	
@@ -2291,7 +2290,7 @@ crash bandicoot 3/egypt/save_location	pbr_Metal008
 crash bandicoot 3/egypt/stairs1	pbr_Ground077	
 crash bandicoot 3/egypt/stairs2	pbr_Ground026	
 crash bandicoot 3/egypt/tile1	pbr_Tiles143	
-crash bandicoot 3/egypt/tile2	pbr_Tiles066	
+crash bandicoot 3/egypt/tile2	pbr_granite_tile_04	
 crash bandicoot 3/egypt/vase1	pbr_Wood085A	
 crash bandicoot 3/egypt/wall1	pbr_patterned_plaster_wall	
 crash bandicoot 3/egypt/wall10	pbr_plaster_stone_wall_01	
@@ -2319,7 +2318,7 @@ crash bandicoot 3/snow/box3	pbr_snow_02
 credits	pbr_Tiles029	
 crm_q1/cnt_wallc01	pbr_PaintedPlaster014	
 crux/decor	pbr_Rock046L	
-crux/decor1	pbr_Terrazzo010	
+crux/decor1	pbr_Granite002A	
 crux/decor2	pbr_PavingStones144	
 cs_assault/assault_brick1	pbr_Bricks035	
 cs_assault/assault_brick2a	pbr_brick_wall_02	
@@ -2354,7 +2353,7 @@ cs_italy/boxsides_t01	pbr_patterned_cobblestone_02
 cs_italy/ceiling01	pbr_plaster_grey_04	
 cs_italy/cellarwall01c	pbr_herringbone_concrete_tile_03	
 cs_italy/cobble02	pbr_granite_tile	
-cs_italy/cobble03	pbr_Rock062	
+cs_italy/cobble03	pbr_stone_tiles	
 cs_italy/cuiceila	pbr_Rocks004	
 cs_italy/cxbrickj	pbr_concrete_tiles_02	
 cs_italy/pipe_wall5_1	pbr_metal_plate	
@@ -2363,7 +2362,7 @@ cs_italy/plasterwall04	pbr_patterned_clay_plaster
 cs_italy/ptilefloor1	pbr_decrepit_wallpaper	
 cs_italy/rv_brickwall	pbr_brick_pavement_02	
 cs_italy/stonewall01b	pbr_Rock049	
-cubes/blue	pbr_Tiles019	
+cubes/blue	pbr_Concrete011	
 cubes/green	pbr_container_side	
 cubes/purple	pbr_PavingStones030	
 custom/crystal tiles	pbr_stone_tile_wall	
@@ -2392,7 +2391,7 @@ customs/surf_vegetables/cabwall	pbr_Grass005
 customs/surf_vegetables/cabwallpurple	pbr_Fabric009	
 customs/surf_vegetables/coley/cucumberslice	pbr_white_maple_veneer	
 customs/surf_vegetables/coley/cucumbertexture	pbr_WoodFloor039	
-customs/surf_vegetables/coley/greenplastictiles	pbr_Terrazzo010	
+customs/surf_vegetables/coley/greenplastictiles	pbr_Granite002A	
 customs/surf_vegetables/coley/marbletiles	pbr_Travertine009	
 customs/surf_vegetables/coley/stagecucumber	pbr_Ground059	
 customs/surf_vegetables/color/orange color wheel	pbr_DiamondPlate006A	
@@ -2405,13 +2404,13 @@ customs/surf_vegetables/dark spring green	pbr_Fabric024
 customs/surf_vegetables/icecreamlock/colormoss	pbr_Snow012	
 customs/surf_vegetables/international orange	pbr_Paint001	
 customs/surf_vegetables/metalstair	pbr_Metal036	
-customs/surf_vegetables/mushrooms/mushroom	pbr_Tiles071	
+customs/surf_vegetables/mushrooms/mushroom	pbr_OfficeCeiling005	
 customs/surf_vegetables/mushrooms/veg_mush_wall	pbr_patterned_plaster_wall	
 customs/surf_vegetables/peagreen	pbr_Grass005	
 customs/surf_vegetables/peastageboard	pbr_Moss002	
 customs/surf_vegetables/radishes_logo	pbr_oak_veneer_01	
-customs/surf_vegetables/silverlolpumpkin2	pbr_Tiles071	
-customs/surf_vegetables/spinachsilverlol	pbr_Tiles071	
+customs/surf_vegetables/silverlolpumpkin2	pbr_OfficeCeiling005	
+customs/surf_vegetables/spinachsilverlol	pbr_OfficeCeiling005	
 customs/surf_vegetables/stage end	pbr_Wood013	
 customs/surf_vegetables/stage_leek	pbr_Grass001	
 customs/surf_vegetables/tides_floor_grainy_2	pbr_patterned_slate_tiles	
@@ -2455,7 +2454,7 @@ de_cbble/grassdirt_blend	pbr_Grass004
 de_cbble/grassfloor01	pbr_Grass004	
 de_cbble/outwall02b	pbr_worn_mossy_plasterwall	
 de_cbble/outwall02d	pbr_PavingStones032	
-de_cbble/outwall04a	pbr_Rock062	
+de_cbble/outwall04a	pbr_stone_wall	
 de_cbble/trim03	Concrete012	
 de_cbble/wallinterior01	pbr_PaintedPlaster011	
 de_cbble/wallinterior01b	pbr_PaintedPlaster011	
@@ -2523,7 +2522,7 @@ de_nuke/dev_nyro/dev_orange_a-03	pbr_DiamondPlate006B
 de_nuke/dev_nyro/dev_orange_a-04	pbr_DiamondPlate006A	
 de_nuke/nukblenddirtgrass	pbr_pebble_embedded_concrete_02	
 de_nuke/nukcemwalla	pbr_Bricks019	
-de_nuke/nukconcretewalla	pbr_Terrazzo010	
+de_nuke/nukconcretewalla	pbr_corrugated_iron	
 de_nuke/nukconcretewallc	pbr_Rock026	
 de_nuke/nuke_ceiling_02	OfficeCeiling001	
 de_nuke/nukfloora	pbr_climbing_wall_base	
@@ -2563,7 +2562,7 @@ de_piranesi/pi_ground_blend	pbr_Gravel029
 de_piranesi/pi_groundw	pbr_Ground045	
 de_piranesi/pi_rug2	pbr_Fabric063	
 de_piranesi/pi_rug3	pbr_Fabric025	
-de_piranesi/pi_rug6	pbr_Fabric053	
+de_piranesi/pi_rug6	pbr_Fabric013	
 de_piranesi/walltrim01	Concrete012	
 de_prodigy/ceiling02	pbr_PaintedPlaster016	
 de_prodigy/concrete02b	pbr_Concrete005	
@@ -2581,7 +2580,7 @@ de_tides/tides_brick_wall_d	pbr_patterned_brick_wall_03
 de_tides/tides_brick_wall_g	pbr_brick_wall_08	
 de_tides/tides_brick_wall_h	pbr_patterned_brick_wall_03	
 de_tides/tides_ceiling_a	OfficeCeiling001	
-de_tides/tides_cobble03	pbr_Rock062	
+de_tides/tides_cobble03	pbr_cobblestone_embedded_asphalt	
 de_tides/tides_dirtstonepath	pbr_Ground023	
 de_tides/tides_roof_1	pbr_RoofingTiles004	
 de_tides/tides_wooden_arc_door	pbr_Wood042	
@@ -2649,7 +2648,7 @@ dev/dev_measurewall01d	Concrete034
 dev/dev_pipes	pbr_Metal036	
 dev/dev_prisontvoverlay002	pbr_Fabric023	
 dev/dev_prisontvoverlay003	pbr_Fabric023	
-dev/dev_prisontvoverlay004	pbr_Tiles019	
+dev/dev_prisontvoverlay004	pbr_Concrete011	
 dev/dev_slime	pbr_Paint003	
 dev/dev_tvmonitor2a	pbr_Ground014	
 dev/dev_westwall	pbr_Fabric049	
@@ -2661,13 +2660,13 @@ dev/reflectivity_50b	pbr_Tiles039
 dev/reflectivity_60b	pbr_Fabric081C	
 dev/reflectivity_70	pbr_Wallpaper002B	
 dev/reflectivity_70b	pbr_Wallpaper002B	
-dev/reflectivity_80	pbr_Tiles071	
-dev/reflectivity_80b	pbr_Tiles071	
+dev/reflectivity_80	pbr_OfficeCeiling005	
+dev/reflectivity_80b	pbr_OfficeCeiling005	
 dev/value10	pbr_beige_wall_002	
 dev/value20	pbr_grey_plaster_02	
 dev/value30	pbr_stone_wall	
 dev/value60	pbr_Ground061	
-dev/value70	pbr_Terrazzo006	
+dev/value70	pbr_Gravel023	
 dev/valuesand10	pbr_sand_01	
 dev/valuesand20	pbr_sand_01	
 dev/valuesand30	pbr_sand_01	
@@ -2678,7 +2677,7 @@ dev_glow/glow_gray-01	pbr_Ground014
 dev_glow/glow_gray-21	pbr_Tiles011	
 dev_glow/glow_green_a-02	pbr_Fabric024	
 dev_glow/glow_orange_b-03	pbr_Paint001	
-dev_glow/glow_red_a-02	pbr_quatrefoil_jacquard_fabric	
+dev_glow/glow_red_a-02	pbr_PaintedWood003	
 dev_glow/glow_yellow_b-04	pbr_CorrugatedSteel008A	
 dev_nyro/dev_blue_a-06	pbr_Fabric046	
 dev_nyro/dev_blue_b-05	pbr_Paint002	
@@ -2700,14 +2699,14 @@ dev_nyro/dev_gray-15	pbr_Concrete013
 dev_nyro/dev_gray-16	pbr_Tiles010	
 dev_nyro/dev_gray-17	pbr_CorrugatedSteel003	
 dev_nyro/dev_gray-18	pbr_Wallpaper002B	
-dev_nyro/dev_gray-19	pbr_Tiles071	
+dev_nyro/dev_gray-19	pbr_OfficeCeiling005	
 dev_nyro/dev_gray-20	pbr_Fabric048	
 dev_nyro/dev_magenta_a-01	pbr_Fabric009	
 dev_nyro/dev_magenta_a-02	pbr_velour_velvet	
 dev_nyro/dev_magenta_a-03	pbr_velour_velvet	
 dev_nyro/dev_magenta_a-04	pbr_Bricks077	
 dev_nyro/dev_magenta_a-05	pbr_Pipe001	
-dev_nyro/dev_magenta_b-02	pbr_quatrefoil_jacquard_fabric	
+dev_nyro/dev_magenta_b-02	pbr_PaintedWood003	
 dev_nyro/dev_magenta_b-03	pbr_velour_velvet	
 dev_nyro/dev_magenta_b-04	pbr_Tiles037	
 dev_nyro/dev_magenta_b-05	pbr_Tiles037	
@@ -2715,10 +2714,10 @@ dev_nyro/dev_magenta_b-07	pbr_DiamondPlate007B
 dev_nyro/dev_magenta_c-02	pbr_Fabric009	
 dev_nyro/dev_magenta_c-03	pbr_Metal013	
 dev_nyro/dev_magenta_d-06	pbr_Fabric044	
-dev_nyro/dev_magenta_d-07	pbr_Terrazzo008	
+dev_nyro/dev_magenta_d-07	pbr_Metal062A	
 dev_nyro/dev_magenta_d-08	pbr_Fabric032	
-dev_nyro/dev_red_a-01	pbr_Fabric054	
-dev_nyro/dev_red_a-02	pbr_quatrefoil_jacquard_fabric	
+dev_nyro/dev_red_a-01	pbr_rusty_corrugated_iron	
+dev_nyro/dev_red_a-02	pbr_PaintedWood003	
 dev_nyro/dev_red_a-03	pbr_PaintedWood003	
 dev_nyro/dev_red_a-05	pbr_PaintedWood003	
 dev_nyro/dev_red_a-06	pbr_Wood034	
@@ -2765,12 +2764,12 @@ egypt/base_stone2	pbr_PavingStones098
 egypt/base_stone3	pbr_Rock031	
 egypt/block02a	pbr_WoodFloor035	
 egypt/block08c	pbr_WoodSiding010	
-egypt/block08d	pbr_slate_floor_03	
+egypt/block08d	pbr_yellow_flower_mulch	
 egypt/block10c	pbr_Marble016	
 egypt/floor_fossiltiles	pbr_wood_planks_grey	
 egypt/floor_mosaictiles	pbr_Fabric039	
 egypt/lig_b064-01b	pbr_DiamondPlate008A	
-egypt/s128-04b	pbr_slate_floor_03	
+egypt/s128-04b	pbr_yellow_flower_mulch	
 egypt/stone11b	pbr_Marble008	
 egypt/v064-01a	pbr_Bricks003	
 egypt/wall_stone1_plain	Concrete012	
@@ -2823,7 +2822,7 @@ filter/therush	pbr_volcanic_herringbone_01
 filter/tuerkis	pbr_Paint002	
 filter/warehouse	pbr_Concrete041A	
 flash/crystal/ms_fade_ora01	pbr_Wood069	
-floor/bathroom_tile_floor_lg	pbr_Tiles071	
+floor/bathroom_tile_floor_lg	pbr_OfficeCeiling005	
 fof/+abutton2	pbr_Wood016	
 fof/c_pv_18y	pbr_natural_walnut_veneer	
 fof/eastcarpet3b	pbr_wooden_garage_door	
@@ -2831,7 +2830,7 @@ fof/stonegrey	pbr_Rock022
 fool/killingfloor/evacuationpoint/cobblestone	pbr_Rock008	
 fool/killingfloor/evacuationpoint/cobblestone_dmg	pbr_PavingStones087	
 frostie/ballspinha	pbr_MetalPlates005	
-frostie/bluespinha	pbr_Tiles070	
+frostie/bluespinha	pbr_MetalWalkway012	
 frostie/chill	pbr_Rock031	
 frostie/goodmorning	pbr_Rock006	
 frostie/lattta5	pbr_Fabric032	
@@ -2861,7 +2860,7 @@ grids/grid_teal	pbr_Tiles029
 grids/grid_white	pbr_Marble013	
 grids/grid_yellow	pbr_Wood084A	
 ground/alex_grass_05	pbr_Grass001	
-ground/blendsnow_conc	pbr_Terrazzo006	
+ground/blendsnow_conc	pbr_Concrete034	
 ground/blendsnow_tracks	pbr_Gravel023	
 ground/snow01	pbr_Snow007C	
 gum/mappby	pbr_Grate001	
@@ -2876,8 +2875,8 @@ hammer textures/bhop_eazy/31_e_brick_white	pbr_Bricks024
 hammer textures/bhop_eazy/31_e_brick_yellow	pbr_Bricks093	
 hammer textures/bhop_eazy/31_e_mapby_blue_2	pbr_PaintedWood001	
 hammer textures/bhop_eazy/31_e_tile_1	pbr_Tiles136D	
-hammer textures/bhop_eazy/31_e_tile_2	pbr_Tiles012	
-hammer textures/bhop_eazy/31_e_tile_3	pbr_Tiles012	
+hammer textures/bhop_eazy/31_e_tile_2	pbr_rock_tile_floor	
+hammer textures/bhop_eazy/31_e_tile_3	pbr_rock_tile_floor	
 hammer textures/bhop_eazy/31_e_tile_4	pbr_blue_floor_tiles_01	
 hammer textures/bhop_eazy/31_e_tile_5	pbr_marble_tiles	
 hammer textures/eazy2/31_eazy2_floor_black_1	pbr_RoofingTiles009	
@@ -2887,7 +2886,7 @@ hammer textures/eazy2/31_eazy2_floor_clean_dark_1	pbr_Asphalt018
 hammer textures/eazy2/31_eazy2_floor_clean_fade_1	pbr_white_rough_plaster	
 hammer textures/eazy2/31_eazy2_floor_green_1	pbr_Tiles133D	
 hammer textures/eazy2/31_eazy2_floor_lines_1	pbr_Fabric001	
-hammer textures/eazy2/31_eazy2_floor_multi_1	pbr_Terrazzo002	
+hammer textures/eazy2/31_eazy2_floor_multi_1	pbr_Metal053B	
 hammer textures/eazy2/31_eazy2_floor_purple_1	pbr_Snow014	
 hammer textures/eazy2/31_eazy2_floor_red_1	pbr_Fabric044	
 hammer textures/eazy2/31_eazy2_floor_yellow_1	pbr_Ground061	
@@ -2897,7 +2896,7 @@ hammer textures/eazy2/31_eazy2_jumpblock_purple_1	pbr_Snow014
 hammer textures/eazy2/31_eazy2_jumpblock_red_1	pbr_Fabric044	
 hammer textures/eazy2/31_eazy2_jumpblock_yellow_1	pbr_Metal045A	
 hammer textures/eazy2/31_eazy2_jumpsides_blue_1	pbr_Pipe001	
-hammer textures/eazy2/31_eazy2_jumpsides_green_1	pbr_Terrazzo010	
+hammer textures/eazy2/31_eazy2_jumpsides_green_1	pbr_Granite002A	
 hammer textures/eazy2/31_eazy2_jumpsides_purple_1	pbr_Pipe001	
 hammer textures/eazy2/31_eazy2_jumpsides_red_1	pbr_Fabric044	
 hammer textures/eazy2/31_eazy2_jumpsides_yellow_1	pbr_Ground061	
@@ -2970,7 +2969,7 @@ kz_communityjump/concrete_bts_wall001a	pbr_concrete_wall_001
 kz_shrubhop/shrbhp_blend_grassdirtwall001a	pbr_Grass001	
 lambda_bunker/lb_xen_debris	pbr_concrete_layers_02	
 lava/lava1	pbr_Wood013	
-lava/lava2	pbr_Fabric054	
+lava/lava2	pbr_rusty_corrugated_iron	
 lava/lava3	pbr_Metal041C	
 lava/lava5neon	pbr_rusty_corrugated_iron	
 lava/lava7	pbr_RoofingTiles009	
@@ -3007,7 +3006,7 @@ lego3/lego_grey_underside_d2	pbr_DiamondPlate008D
 lego3/lego_greyd_side_d	pbr_Asphalt018	
 lego3/lego_greyd_tiling_d	pbr_Road009B	
 lego3/lego_greyd_underside_d2	pbr_MetalWalkway007	
-lego3/lego_greyl_slide_d	pbr_Terrazzo010	
+lego3/lego_greyl_slide_d	pbr_Granite002A	
 lego3/lego_greyl_tiling_d	pbr_Concrete008	
 lego3/lego_greyl_underside_d2	pbr_Rock026	
 lego3/lego_orange_side_d	pbr_DiamondPlate006B	
@@ -3019,7 +3018,7 @@ lego3/lego_purp_tiling_d	pbr_Fabric046
 lego3/lego_red_side_d	pbr_PaintedWood003	
 lego3/lego_red_tiling_d	pbr_PaintedWood003	
 lego3/lego_red_underside_d2	pbr_PaintedWood003	
-lego3/lego_side_d	pbr_Tiles071	
+lego3/lego_side_d	pbr_OfficeCeiling005	
 lego3/lego_side_light	pbr_Tiles037	
 lego3/lego_side_light_unlit	pbr_Tiles037	
 lego3/lego_tiling_d	pbr_Wallpaper002B	
@@ -3062,7 +3061,7 @@ materials/unreal/floordmflor1c_0	pbr_Tiles011
 materials/xen/xen_c1a4a_obsidian_001a	pbr_Tiles015	
 materials/xen/xen_metal_vent_02a	pbr_Metal036	
 materials/xen/xen_rock_wall09b_d_glow	pbr_Rock008	
-medge/plain/whitebrick	pbr_Tiles071	
+medge/plain/whitebrick	pbr_OfficeCeiling005	
 metal/bridge_beam01a	pbr_Grate001	
 metal/citadel_metalwall063a	pbr_MetalWalkway006	
 metal/drainage_floor_02	pbr_Metal036	
@@ -3175,8 +3174,8 @@ nature/mudfloor002a	pbr_brown_mud
 nature/mudfloor005a	pbr_Gravel021	
 nature/portcliff001	pbr_Bricks001	
 nature/proddirta	pbr_marble_tiles	
-nature/rocks_red_grass	pbr_Rock062	
-nature/rocks_red_grass_wvt_patch	pbr_Rock062	
+nature/rocks_red_grass	pbr_rock_tile_floor_02	
+nature/rocks_red_grass_wvt_patch	pbr_rock_tile_floor_02	
 nature/rockwall003a_c17	pbr_cobblestone_pavement	
 nature/rockwall009b	pbr_mossy_cobblestone	
 nature/rockwall010c	pbr_PavingStones013	
@@ -3196,7 +3195,7 @@ neon/orange	pbr_CorrugatedSteel008A
 neon/purplebrick	pbr_wooden_garage_door	
 neon/purplegrid	pbr_MetalWalkway010	
 neon/red	pbr_PaintedWood003	
-neon/redbrick	pbr_Fabric054	
+neon/redbrick	pbr_rusty_corrugated_iron	
 neon/redgrid	pbr_Wood013	
 neon/redtogreen	pbr_Wood013	
 neon/yellow	pbr_CorrugatedSteel008A	
@@ -3224,8 +3223,8 @@ neons/neon_yellow_noglow	pbr_CorrugatedSteel008A
 newtures/frogsign	pbr_clay_plaster	
 newtures/hamsterss	pbr_Chipboard006	
 newtures/psign	pbr_Snow014	
-niks/nikshel2l	pbr_curly_teddy_checkered	
-niks/nikshell	pbr_curly_teddy_checkered	
+niks/nikshel2l	pbr_PavingStones035	
+niks/nikshell	pbr_PavingStones035	
 niks/pas	pbr_Fabric074	
 nothing/blacknofog	pbr_Ground014	
 nothing/blue_sky	pbr_Metal014	
@@ -3273,7 +3272,7 @@ pb_textures/xc	Concrete034
 pb_textures/zahlen	pbr_Tiles129A	
 penguin/metalic	pbr_Pipe001	
 penguin/ramp	pbr_Tiles134B	
-penguin/ramp3	pbr_Tiles019	
+penguin/ramp3	pbr_Concrete011	
 penguin/thesign	pbr_Tiles003	
 penguin/whatorson	pbr_Planks022	
 perftest/blendrockdirt001a	pbr_Asphalt020L	
@@ -3325,7 +3324,7 @@ proxychains/sjcontest/makedem_blue0	pbr_Snow007C
 proxychains/sjcontest/makedem_tile00	pbr_granite_tile	
 proxychains/sjcontest/makedem_tile03	pbr_long_white_tiles	
 proxychains/sjcontest/paper_3	pbr_Snow009C	
-proxychains/sjcontest/red_gradient	pbr_quatrefoil_jacquard_fabric	
+proxychains/sjcontest/red_gradient	pbr_PaintedWood003	
 proxychains/sjcontest/start_lines	pbr_Grass005	
 proxychains/sjcontest/t_fx_smoke_cloud	pbr_PavingStones019	
 proxychains/sjcontest/vol_light001_proxy	pbr_Ground014	
@@ -3352,8 +3351,8 @@ real_dev/dev_gray2	pbr_rusted_shutter
 real_dev/dev_gray3	pbr_Asphalt018	
 real_dev/dev_gray4	pbr_DiamondPlate008D	
 real_dev/dev_gray7	pbr_Concrete013	
-real_dev/dev_gray8	pbr_Tiles071	
-real_dev/dev_red2	pbr_quatrefoil_jacquard_fabric	
+real_dev/dev_gray8	pbr_OfficeCeiling005	
+real_dev/dev_red2	pbr_PaintedWood003	
 real_dev/dev_white	pbr_Tiles011	
 real_lego/lego_bla_f	pbr_Tiles108	
 real_lego/lego_bla_t	pbr_RoofingTiles009	
@@ -3387,7 +3386,7 @@ real_lego/lego_pur_f	pbr_Fabric046
 real_lego/lego_pur_t	pbr_Fabric046	
 real_lego/lego_pur_t1	pbr_Fabric046	
 real_lego/lego_red_b	pbr_PaintedWood003	
-real_lego/lego_red_b1	pbr_quatrefoil_jacquard_fabric	
+real_lego/lego_red_b1	pbr_PaintedWood003	
 real_lego/lego_red_f	pbr_PaintedWood003	
 real_lego/lego_red_t	pbr_PaintedWood003	
 real_lego/lego_tur_b1	pbr_Fabric017	
@@ -3418,7 +3417,7 @@ realworldtextures/new/tiles_blue	pbr_Tiles029
 realworldtextures/newer/0/bricks_0_09	pbr_patterned_brick_floor	
 realworldtextures/newer/0/grass_0_03	pbr_grass_path_3	
 realworldtextures/newer/1/brick_1_06	pbr_brick_wall_02	
-realworldtextures/newer/1/concrete_1_05	pbr_Terrazzo001	
+realworldtextures/newer/1/concrete_1_05	pbr_Concrete034	
 realworldtextures/newer/1/grass_1_09	pbr_grass_concrete_pavement	
 realworldtextures/newer/1/grass_1_10	pbr_grass_path_3	
 realworldtextures/newer/1/orangewireframe	pbr_Concrete007	
@@ -3453,7 +3452,7 @@ realworldtextures2/concrete/ground/concrete_01	pbr_concrete_tiles_02
 realworldtextures2/concrete/ground/concrete_02	pbr_Concrete044C	
 realworldtextures2/concrete/ground/concrete_18	pbr_concrete_slab_wall	
 realworldtextures2/concrete/wall/concrete_29	pbr_concrete_wall_009	
-realworldtextures2/concrete/wall/concrete_35	pbr_Terrazzo002	
+realworldtextures2/concrete/wall/concrete_35	pbr_Concrete025	
 realworldtextures2/concrete/wall/concrete_wall_04	pbr_Concrete035	
 realworldtextures2/concrete/wall/concrete_wall_13	pbr_concrete_pavement	
 realworldtextures2/ground/carpet_05	pbr_Fabric028	
@@ -3510,7 +3509,7 @@ realworldtextures2/wood/wood_crate_02	pbr_Wood044
 realworldtextures2/wood/wood_crate_03	pbr_Wood071	
 realworldtextures2/wood/wood_crate_04	pbr_Wood044	
 rgb_117_colors/01_red_330000	pbr_dark_paneled_wood	
-rgb_117_colors/01_red_660000	pbr_Fabric054	
+rgb_117_colors/01_red_660000	pbr_rusty_corrugated_iron	
 rgb_117_colors/01_red_ff6666	pbr_Wood034	
 rgb_117_colors/01_red_ff9999	pbr_Tiles142	
 rgb_117_colors/02_orange_ff8000_orange	pbr_DiamondPlate006A	
@@ -3526,7 +3525,7 @@ rgb_117_colors/07_cyan_00ffff_cyan	pbr_Paint002
 rgb_117_colors/10_blue_magenta_7f00ff_blue_magenta	pbr_Fabric046	
 rgb_117_colors/10_blue_magenta_9933ff	pbr_Fabric046	
 rgb_117_colors/10_blue_magenta_cc99ff	pbr_Metal014	
-rgb_117_colors/12_red_magenta_660033	pbr_Fabric054	
+rgb_117_colors/12_red_magenta_660033	pbr_rusty_corrugated_iron	
 rgb_117_colors/12_red_magenta_cc0066	pbr_velour_velvet	
 rgb_117_colors/12_red_magenta_ff007f_red_magenta	pbr_Tiles037	
 rgb_117_colors/12_red_magenta_ff99cc	pbr_DiamondPlate007B	
@@ -3537,7 +3536,7 @@ rgb_117_colors/13_black_grey_white_a0a0a0	pbr_Concrete008
 rgb_117_colors/13_black_grey_white_c0c0c0	pbr_Metal061B	
 roady/pitcredits	pbr_Road012B	
 rocksand_blend	pbr_marble_rock_02	
-ryan_dev/10	pbr_Tiles071	
+ryan_dev/10	pbr_OfficeCeiling005	
 ryan_dev/15	pbr_Wallpaper001C	
 ryan_dev/20	pbr_SheetMetal002	
 ryan_dev/25	pbr_Fabric045	
@@ -3590,7 +3589,7 @@ silkroad/china/c_jin_wall_soldier	Concrete012
 silkroad/china/china_wall_blackroof01	Concrete012	
 silkroad/china/china_wall_tile	pbr_wood_peeling_paint_weathered	
 silkroad/china/cj_thiefvill_18	pbr_jolcham_oak_bark_01	
-silkroad/china/cj_thiefvill_25	pbr_Fabric053	
+silkroad/china/cj_thiefvill_25	pbr_Planks018	
 silkroad/china/jinsi_floor1_h_deck01	pbr_dark_planks	
 silkroad/fgworld/ceiling1	OfficeCeiling001	
 silkroad/fgworld/ice2	pbr_Snow006	
@@ -3632,10 +3631,10 @@ sprites/blend/oje	pbr_Tiles045
 sprites/blend/ramme	pbr_Ground014	
 sprites/blend/strengthgrey	pbr_Metal041A	
 sprites/blend/tre	pbr_Snow009C	
-sprites/blend/tre10	pbr_Tiles071	
+sprites/blend/tre10	pbr_OfficeCeiling005	
 sprites/blend/tre11	pbr_Rock008	
 sprites/blend/tre12	pbr_Snow004	
-sprites/blend/tre13	pbr_Tiles071	
+sprites/blend/tre13	pbr_OfficeCeiling005	
 sprites/blend/tre15	pbr_MetalPlates016A	
 sprites/blend/tre16	pbr_Snow004	
 sprites/blend/tre17	pbr_Metal013	
@@ -3678,7 +3677,7 @@ stone/stonewall006b	pbr_stone_wall_04
 stone/stonewall013a	pbr_Marble018	
 stone/stonewall014a	pbr_PavingStones046	
 stone/stonewall017b	pbr_Rocks004	
-stone/stonewall020c	pbr_volcanic_rock_tiles	
+stone/stonewall020c	pbr_stone_block_wall	
 stone/stonewall024a	pbr_Rock026	
 stone/stonewall025a	pbr_PavingStones032	
 stone/stonewall031j	pbr_rocks_ground_01	
@@ -3698,8 +3697,8 @@ stonework4/stone_brick_dark	pbr_Rock006
 stonework4/stone_brick_wall	pbr_granite_tile	
 stonework4/stone_floor2	pbr_PavingStones058	
 storefront_template/storefront_template001d	pbr_worn_plaster_wall	
-strafe/floor1	pbr_Tiles019	
-strafe/floornoise	pbr_Tiles019	
+strafe/floor1	pbr_Concrete011	
+strafe/floornoise	pbr_Concrete011	
 strafe/no_jump_zone1	pbr_Metal042A	
 strafe/pad	pbr_Wood069	
 strafe/stars_move	pbr_Ground014	
@@ -3765,11 +3764,11 @@ texture/texture_rouge3	pbr_WoodFloor039
 texture/texture_rouge4	pbr_Wood034	
 texture/texture_rouge5	pbr_Tiles037	
 texture/texture_rouge6	pbr_Paint001	
-texture/texture_rouge7	pbr_quatrefoil_jacquard_fabric	
-texture/texture_rouge8	pbr_Fabric054	
-texture/texture_rouge9	pbr_Fabric054	
+texture/texture_rouge7	pbr_PaintedWood003	
+texture/texture_rouge8	pbr_rusty_corrugated_iron	
+texture/texture_rouge9	pbr_rusty_corrugated_iron	
 tile	pbr_Tiles045	
-tile/infroofbtrim	pbr_volcanic_rock_tiles	
+tile/infroofbtrim	pbr_RoofingTiles003	
 tile/tilestair002a	pbr_Tiles136C	
 tile/tilewall006d	pbr_Tiles039	
 tile/tilewall007e	pbr_stone_tile_wall	
@@ -3778,10 +3777,10 @@ tony/blend_concrete_dirt_shrooms	pbr_concrete_pavers
 tony/blend_concrete_dirt_shroomsg	pbr_concrete_pavers	
 tony/blendrockdirt008c_detail	pbr_pebble_embedded_concrete_02	
 tony/blendrockgrass_detail	pbr_moon_footprints_01	
-tony/brushes/endboost	pbr_Tiles071	
+tony/brushes/endboost	pbr_OfficeCeiling005	
 tony/forest_texture4	pbr_pebble_embedded_concrete_02	
 tony/pls	pbr_Asphalt009	
-tony/redw00d	pbr_Fabric054	
+tony/redw00d	pbr_rusty_corrugated_iron	
 totally_not_encoded_map_maker_info	pbr_Tiles010	
 tp/block01	Concrete012	
 tp/block02	pbr_PavingStones036	
@@ -3871,13 +3870,13 @@ z-o-m-b-i-e/stalker/crete/crete_walls8b	pbr_PaintedPlaster015
 z-o-m-b-i-e/stalker/crete/crete_walls_j3a	pbr_wood_peeling_paint_weathered	
 z-o-m-b-i-e/stalker/floor/floor_tile_05	pbr_Tiles056	
 z-o-m-b-i-e/stalker/grnd/grnd_dirt_dark	pbr_Ground045	
-z-o-m-b-i-e/stalker/grnd/grnd_rocks_02	pbr_volcanic_rock_tiles	
+z-o-m-b-i-e/stalker/grnd/grnd_rocks_02	pbr_Rock006	
 z-o-m-b-i-e/stalker/mtl/mtl_rope2-1	pbr_Concrete044D	
 z-o-m-b-i-e/stalker/ston/ston_beton_ch_09_d	Concrete012	
 z-o-m-b-i-e/stalker/ston/ston_big_iov	pbr_Ground020	
 z-o-m-b-i-e/stalker/ston/ston_bricks10	pbr_PaintedBricks005	
 z-o-m-b-i-e/stalker/ston/ston_rocks1	pbr_cobblestone_embedded_asphalt	
-z-o-m-b-i-e/stalker/ston/ston_rocks1_1	pbr_volcanic_rock_tiles	
+z-o-m-b-i-e/stalker/ston/ston_rocks1_1	pbr_Rock006	
 z-o-m-b-i-e/stalker/ston/ston_stena_marbl_m_03	pbr_aerial_ground_rock	
 z-o-m-b-i-e/stalker/ston/ston_stuccowall2_iov	pbr_Plaster005	
 z-o-m-b-i-e/stalker/ston/ston_tr_iov	pbr_Wood080	

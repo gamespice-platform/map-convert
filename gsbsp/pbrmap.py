@@ -41,6 +41,17 @@ NOT_A_WALL = frozenset(("coral_fort_wall_01", "coral_fort_wall_02"))
 # invisible on the original and prints the lettering upside-down or mirrored on these: never a stand-in.
 TEXT_SETS = frozenset(("PaintedMetal015", "PaintedMetal017"))
 
+# A loud pattern a plain source wall never has: a set whose id or tags carry one of these words is picked only for a
+# source name holding the word's stem (`terrazzo` for terrazzo, `hex` for hexagon tile). Picked by colour alone they printed
+# a coarse terrazzo over cp-lost's plain computer walls and an oversized hex mosaic on plain tile (owner footage 2026-12-05).
+PATTERNED = {"terrazzo": "terrazzo", "hexagon": "hex", "hexagonal": "hex", "mosaic": "mosaic", "checker": "checker",
+             "checkered": "checker", "checkerboard": "checker", "tartan": "tartan", "plaid": "plaid", "quatrefoil": "quatrefoil",
+             "jacquard": "jacquard", "damask": "damask", "paisley": "paisley", "argyle": "argyle"}
+
+# Sets whose photo reads as something else at map scale, never picked by colour (a pin still takes them): Rock062's bright
+# veins read as water caustics on harrington's and map D's hills (owner footage 2026-12-05).
+MISREAD = frozenset(("Rock062",))
+
 # Library category -> id tokens (and, for Poly Haven, tags) that put a set in it.
 LIBRARY = {
     "brick": "brick bricks paintedbricks",
@@ -122,10 +133,11 @@ def load_library(root=None):
                 tt = _tokens(tags.replace(",", " "))
                 cats = {c for c, words in LIBRARY.items() if tt & set(words.split())}
             pin_only = source.lower() in PIN_ONLY
+            pattern = {PATTERNED[w] for w in (toks | _tokens(tags.replace(",", " "))) if w in PATTERNED}
             out[sid] = {"id": sid, "source": source, "url": url, "author": author, "licence": lic, "toks": toks,
                         "idcats": set() if pin_only else {c for c, words in LIBRARY.items() if toks & set(words.split())},
                         "colour": (float(row[6]), float(row[7]), float(row[8])), "cats": set() if pin_only else cats,
-                        "dir": os.path.join(root, source.lower(), sid), "files": row[9].split(",")}
+                        "dir": os.path.join(root, source.lower(), sid), "files": row[9].split(","), "pattern": pattern}
             if any(_find(out[sid], suff) is None for suff in REQUIRED):
                 del out[sid]
     return out
@@ -179,9 +191,20 @@ def layers(material):
     return out[:2]
 
 
-def pick(lib, cat, colour, word=None):
+def pickable(e, name=None):
+    """Whether colour may pick the set `e` for the source `name`: never a MISREAD set, and a PATTERNED one
+    only for a name that holds its pattern's word."""
+    if e["id"] in MISREAD:
+        return False
+    low = str(name or "").lower()
+    return all(w in low for w in e.get("pattern", ()))
+
+
+def pick(lib, cat, colour, word=None, name=None):
     """The set of category `cat` nearest `colour` (sRGB, Euclidean); any category when `cat` has none.
-    A set the library's id puts in `cat` beats one only a tag does (a tree bark is tagged grass), and one whose id holds `word` beats the rest."""
+    A set the library's id puts in `cat` beats one only a tag does (a tree bark is tagged grass), and one whose id holds `word` beats the rest.
+    Sets `pickable` refuses for the source `name` are left out."""
+    lib = {k: e for k, e in lib.items() if pickable(e, name)}
     pool = [e for e in lib.values() if cat in e["cats"]]
     pool = [e for e in pool if cat in e["idcats"]] or pool
     if word:
@@ -252,7 +275,9 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
         sid = pins.get(name.lower())
         if sid is not None and sid not in lib:
             raise ValueError("pins.tsv: %s -> %s, a set the library %s lacks" % (name, sid, library or library_root()))
-        picks[name] = lib[sid] if sid is not None else pick(lib, category(name, kind), colour)
+        if sid is None and not wants_set(name):
+            continue
+        picks[name] = lib[sid] if sid is not None else pick(lib, category(name, kind), colour, name=name)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "textures.tsv"), "w", encoding="utf-8") as f:
         f.write("# Source texture name -> PBR library set (bsp.py pbrmap). A pins.tsv row first, then name words, then the nearest average colour in that category.\n")
@@ -375,16 +400,21 @@ def library():
     return lib or None
 
 
+def wants_set(material):
+    """False for a Source tool texture (`tools/toolsblack`, a clip): it is drawn flat or not at all, never as a photo."""
+    return not str(material or "").lower().replace("\\", "/").startswith("tools/")
+
+
 def choose(material, colour, kind_hint=None):
-    """The library entry for a source texture, or None without a library or for a flat black one."""
+    """The library entry for a source texture, or None without a library, for a tool texture or for a flat black one."""
     lib = library()
-    if lib is None:
+    if lib is None or not wants_set(material):
         return None
     cat = category(material, kind_hint)
     # A flat black dev tile has no material to find: the nearest dark set is a speckled photo.
     if cat is None and colour and max(colour) <= FLAT_BLACK:
         return None
-    return pick(lib, cat, colour, _keyword(material, cat))
+    return pick(lib, cat, colour, _keyword(material, cat), material)
 
 
 def choose_layers(material):
@@ -393,7 +423,7 @@ def choose_layers(material):
     lib = library()
     if lib is None:
         return []
-    return [pick(lib, c, (0.45, 0.42, 0.36) if c != "grass" else (0.25, 0.33, 0.15), w) for c, w in layers(material)]
+    return [pick(lib, c, (0.45, 0.42, 0.36) if c != "grass" else (0.25, 0.33, 0.15), w, material) for c, w in layers(material)]
 
 
 def cmd(args):

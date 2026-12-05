@@ -12,6 +12,16 @@
 # `decal_*` (lines, graffiti, sign, fade, radial, patch) are decals: drawn alpha-blended over the face under them, a little
 # toward the camera, from a pattern drawn in code (GSMapBspMesh.DECAL_LOOKS) or the map's own texture in an internal pack.
 TOOLS/*	flat
+# Tool textures Source never draws (clips, invisible walls and displacements): a brush face is left out (its brush hull
+# still collides) and a displacement is kept for its collision, flagged `hidden` (cp-orange-horizon drew 34% of its area
+# as a white tile set from these, 2026-12-05). TOOLSBLACK is drawn: flat black, never a photo set (a dark ground photo
+# covered the backdrop walls of 43 FC maps).
+TOOLS/TOOLSINVISIBLE*	invisible
+TOOLS/TOOLSCLIP*	invisible
+TOOLS/TOOLSPLAYERCLIP*	invisible
+TOOLS/TOOLSNPCCLIP*	invisible
+TOOLS/TOOLSBLOCK*	invisible
+TOOLS/TOOLSBLACK*	flat	0.02,0.02,0.02
 DEV/*	flat	0.8,0.8,0.82
 EFFECTS/*	flat
 DECALS/*	invisible

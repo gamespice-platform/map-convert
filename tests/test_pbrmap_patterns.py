@@ -91,6 +91,35 @@ class ShippedTier(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+class SetMetres(unittest.TestCase):
+    """Every pbr licence row carries the world width of one repeat of its set, so the runtime tiles it at
+    the set's real size (footage: stretched brick, oversized tile and terrazzo at the fixed 2 m)."""
+
+    def test_measured_family_and_clamped(self):
+        self.assertEqual(pbrmap.set_metres("stone_tile_wall"), 2.0)       # Polyhaven dimensions
+        self.assertEqual(pbrmap.set_metres("aerial_ground_rock"), 8.0)    # 20 m, clamped
+        self.assertEqual(pbrmap.set_metres("Terrazzo010"), 0.75)           # ambientCG family
+        self.assertEqual(pbrmap.set_metres("Bricks113A"), 1.5)
+        self.assertEqual(pbrmap.set_metres("Fabric086"), 0.5)
+        self.assertEqual(pbrmap.set_metres("Zz9"), pbrmap.DEFAULT_METRES)
+
+    def test_every_shipped_polyhaven_set_is_measured(self):
+        pbrmap.set_metres("x")
+        missing = []
+        with open(os.path.join(ROOT, "rules", "pbr", "free_textures.tsv")) as f:
+            for line in f:
+                c = line.rstrip("\n").split("\t")
+                if len(c) > 2 and c[2] == "polyhaven" and c[0][4:] not in pbrmap._metres:
+                    missing.append(c[0])
+        self.assertEqual(missing, [])
+
+    def test_licence_rows_carry_metres(self):
+        from gsbsp import licence
+        table = {"pbr_Terrazzo010": {"kind": "pbr", "source": "ambientCG", "url": "u", "author": "A", "licence": "CC0-1.0"}}
+        r = licence.replacement("pbr_Terrazzo010", (0.5, 0.5, 0.5), table)
+        self.assertEqual((r["file"], r["metres"]), ("pbr/Terrazzo010", 0.75))
+
+
 class ToolFaces(unittest.TestCase):
     def test_texturemap_rows(self):
         tm = texturemap.load()

@@ -93,6 +93,7 @@ def replacement(generic, colour, table, material=None):
         r["file"] = "textures/gen_%s_%s.png" % (r["generic"], "".join("%02x" % round(c * 255) for c in r["colour"]))
     elif r["kind"] == "pbr":
         r["file"] = "pbr/%s" % r["generic"][len(pbrmap.GENERIC):]
+        r["metres"] = pbrmap.set_metres(r["generic"][len(pbrmap.GENERIC):])
     else:
         r["file"] = "surfaces/%s" % r["kind"]
     return r
@@ -103,7 +104,8 @@ def _blend_records(s):
     out = []
     for e in pbrmap.choose_layers(s.get("material")) if pbrmap.ENABLED else []:
         r = {"generic": pbrmap.GENERIC + e["id"], "colour": _snap(s.get("colour") or [0.5, 0.5, 0.5]), "how": "blend", "kind": "pbr",
-             "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"], "file": "pbr/" + e["id"]}
+             "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"], "file": "pbr/" + e["id"],
+             "metres": pbrmap.set_metres(e["id"])}
         out.append(r)
     return out
 

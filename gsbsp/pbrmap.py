@@ -105,6 +105,40 @@ KIND_CATEGORY = {
 # Library sources a texture only gets through a pin, never by name or colour (a prototype grid is no photo).
 PIN_ONLY = frozenset(("kenney",))
 PINS = os.path.join(OUT_DIR, "pins.tsv")
+# The world width one repeat of a set covers. A Polyhaven set's is measured (`set_metres.tsv`, from its
+# published dimensions); an ambientCG set's is its family's, by the letters of its id (estimates: ambientCG
+# publishes none). The runtime tiles the set at that size, so brick, tile and terrazzo keep a real scale.
+METRES_PATH = os.path.join(OUT_DIR, "set_metres.tsv")
+FAMILY_METRES = {
+    "Metal": 2, "Tiles": 1.2, "PavingStones": 2, "Concrete": 2, "Wood": 1, "Bricks": 1.5, "Fabric": 0.5,
+    "Planks": 1.5, "Facade": 4, "MetalPlates": 2, "Ground": 2, "WoodFloor": 1.5, "Rock": 2, "MetalWalkway": 1,
+    "DiamondPlate": 0.5, "PaintedPlaster": 2, "CorrugatedSteel": 1.5, "Rocks": 2, "Gravel": 1.5, "Terrazzo": 0.75,
+    "Snow": 2, "PaintedWood": 1.5, "PaintedMetal": 1.5, "Asphalt": 2, "RoofingTiles": 2, "Plaster": 2,
+    "WoodSiding": 2, "Wallpaper": 1, "Travertine": 1.5, "Marble": 1.5, "SheetMetal": 1.5, "Paint": 2, "Road": 4,
+    "Grass": 2, "Carpet": 1, "PaintedBricks": 1.5, "OfficeCeiling": 2.4, "Grate": 0.5, "Granite": 1,
+    "WoodChips": 1, "ThatchedRoof": 2, "ScatteredLeaves": 2, "Rails": 2, "Pipe": 1, "Moss": 2, "Clay": 2,
+    "Chipboard": 1,
+}
+DEFAULT_METRES = 2.0
+METRES_RANGE = (0.25, 8.0)
+_metres = None
+
+
+def set_metres(sid):
+    """The world width in metres one repeat of library set `sid` covers, clamped to METRES_RANGE."""
+    global _metres
+    if _metres is None:
+        _metres = {}
+        if os.path.isfile(METRES_PATH):
+            with open(METRES_PATH, encoding="utf-8") as f:
+                for line in f:
+                    c = line.rstrip("\n").split("\t")
+                    if len(c) == 2 and not c[0].startswith("#"):
+                        _metres[c[0]] = float(c[1])
+    m = _metres.get(sid)
+    if m is None:
+        m = FAMILY_METRES.get(re.match(r"[A-Za-z]*", sid).group(0), DEFAULT_METRES)
+    return round(min(max(m, METRES_RANGE[0]), METRES_RANGE[1]), 3)
 _NAMES = [(c, re.compile(r"(?<![a-z])(?:%s)" % p)) for c, p in NAMES]
 
 

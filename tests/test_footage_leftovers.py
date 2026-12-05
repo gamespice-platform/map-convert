@@ -1,0 +1,67 @@
+"""Converter left-overs (fc-footage-fix-converter): windows and wall holes are categorised, and plain fixtures
+(fences, pipes, lights) never get an unrelated library prop. Run: python3 -P tests/test_footage_leftovers.py
+"""
+
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+from gsbsp import modelmap  # noqa: E402
+
+
+def picks():
+    out = {}
+    with open(os.path.join(ROOT, "rules", "models", "picks.tsv")) as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            c = line.rstrip("\n").split("\t")
+            out[c[0]] = c
+    return out
+
+
+class Leftovers(unittest.TestCase):
+    def test_windows_and_holes_have_a_category(self):
+        cats = modelmap.categories()
+        for key in ("models/props/cs_italy/it_wnda.mdl", "models/props/cs_militia/bathroomwallhole01_wood_broken.mdl",
+                    "models/props/cs_militia/bathroomwallhole01_wood_broken_04.mdl", "models/props_2fort/window002.mdl",
+                    "models/props_lights/flood_light_right001.mdl", "models/props/cs_assault/water_tower.mdl"):
+            self.assertIsNotNone(modelmap.category_of(key, cats), key)
+
+    def test_plain_fixtures_are_generated_not_props(self):
+        p = picks()
+        for key in ("models/props_lights/flood_light_right001.mdl", "models/props_gameplay/security_fence512.mdl",
+                    "models/props_hydro/3pipe_turn_in.mdl", "models/blackclops/basketball.mdl",
+                    "models/props_2fort/window002.mdl", "models/props/cs_italy/it_wnda.mdl"):
+            self.assertIn(key, p, key)
+            self.assertTrue(p[key][1].startswith("own_"), (key, p[key][1]))
+
+    def test_scale_is_the_measured_one(self):
+        p = picks()
+        dims = {}
+        with open(os.path.join(ROOT, "rules", "models", "model_dims.tsv")) as f:
+            for line in f:
+                c = line.rstrip("\n").split("\t")
+                if len(c) >= 7 and not line.startswith("#"):
+                    dims[c[0]] = max(float(c[4]) - float(c[1]), float(c[5]) - float(c[2]), float(c[6]) - float(c[3]))
+        n = 0
+        for key, row in p.items():
+            if row[1].startswith("own_") and key in dims and "flood_light" in key:
+                self.assertAlmostEqual(float(row[2]), dims[key], delta=0.05 + 0.02 * dims[key], msg=key)
+                n += 1
+        self.assertGreater(n, 0)
+
+    def test_no_absurd_pairs(self):
+        bad = [("pipe", "lamp"), ("pipe", "toilet"), ("fence", "toilet"), ("cone", "broccoli"), ("basketball", "duck"),
+               ("flood_light", "stool"), ("flood_light", "chair"), ("window", "door"), ("tube", "toilet")]
+        for key, row in picks().items():
+            for name, lib in bad:
+                self.assertFalse(name in key.lower().rsplit("/", 1)[-1] and lib in row[1].lower(), (key, row[1]))
+
+
+if __name__ == "__main__":
+    unittest.main()

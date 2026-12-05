@@ -3,7 +3,8 @@
 #   [SRC=dir] [GAME=arena] tools/regen_worlds.sh <maps repo> [map ids...]
 # Credit comes from <maps repo>/maps.json (id, author, source) or else maps/<id>/licence.json.
 # A map with a <maps repo>/rules/<id>/ directory (textures.tsv, free_textures.tsv ...) gets it as its map tier (--map-rules).
-# An existing world keeps its spawns, skin_materials, surfaces and texture licence; props and model rows are rebuilt (tools/keep_world_fields.py).
+# An existing world keeps its spawns, skin_materials and art-store licence rows (tools/keep_world_fields.py); surfaces, texture credit and props are rebuilt.
+# Every rebuilt world must pass tools/check_world_mesh.py (surface table fits its .bin) or the map exits 1.
 # Then applies worlds/<id>/<id>.edits.json, the in-game editor's patch, when the map has one (tools/apply_world_edits.py).
 # Then bakes `ffa_spawns` (tools/bake_ffa_spawns.py) into the manifest and the world.
 # Spawns that face a wall are turned toward open space (tools/face_world_spawns.py), in both documents.
@@ -42,13 +43,15 @@ print("unknown -")' "$ROOT" "$m")
     # The regen below names the entry by the file's hash, not <game>/<name>: a second, different file of the same name (a cut-off first extraction) keeps the name in the store and made a whole map convert empty.
     [ -n "$f" ] && python3 -P "$BSP" store "$f" --game "$GAME" --author "${author//_/ }" --page "${page//_/ }" --licence "none stated" --no-share-check "credited with removal on request" > /dev/null 2>&1
     mkdir -p "$ROOT/worlds/$m"
-    # A regen rebuilds spawns, skin materials, surfaces and texture credit from raw BSP and the current rules; an existing world keeps its own.
+    # A regen rebuilds spawns and skin materials from raw BSP; an existing world keeps its own. Never its surfaces: their offsets belong to the old .bin.
     keep=""; [ -f "$ROOT/worlds/$m/$m.json" ] && { keep="${TMPDIR:-/tmp}/keep-$m.json"; cp "$ROOT/worlds/$m/$m.json" "$keep"; }
     ${HEAVY-heavy --} timeout 1800 python3 -P "$BSP" regen "${entry:-$(sha256sum "$f" | cut -c1-16)}" --out "$ROOT/worlds/$m/$m" --pbr-store "$STORES/pbr-library" --model-store "$STORES/model-library" $([ -f "$ROOT/maps/$m/$m.json" ] && echo --tier-manifest "$ROOT/maps/$m/$m.json") $([ -d "$ROOT/rules/$m" ] && echo --map-rules "$ROOT/rules/$m") > "${TMPDIR:-/tmp}/regen-$m.log" 2>&1 < /dev/null
     r=$?; [ $r -ne 0 ] && rc=1
     # the world's spawns are the arena importer's settled ones (on the floor, facing open space, 16 a team), not the raw BSP entities
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/sync_world_spawns.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" > /dev/null
     [ -n "$keep" ] && { [ $r -eq 0 ] && python3 -P "$HERE/keep_world_fields.py" "$keep" "$ROOT/worlds/$m/$m.json" > /dev/null; rm -f "$keep"; }
+    # a surface table that does not fit its bin draws garbage (arches, holes); fail the map rather than ship it
+    [ $r -eq 0 ] && { python3 -P "$HERE/check_world_mesh.py" "$ROOT/worlds/$m/$m" || { r=1; rc=1; }; }
     # the in-game editor's committed patch goes over the kept world on every regen (tools/apply_world_edits.py; idempotent, fails on a set whose item is gone)
     edits="$ROOT/worlds/$m/$m.edits.json"
     [ $r -eq 0 ] && [ -f "$edits" ] && { python3 -P "$HERE/apply_world_edits.py" "$edits" "$ROOT/worlds/$m/$m.json" > /dev/null || { r=1; rc=1; }; }

@@ -3,15 +3,21 @@
 
     tools/keep_world_fields.py <old world.json> <new world.json> [field ...]
 
-Default fields: name volumes spawns skin_materials surfaces licence.textures licence.pbr_store licence.model_store licence.sounds (dotted = inside a section),
-so a regen changes only props and the model licence rows. `bsp.py regen` rebuilds both from the raw BSP, so a world whose settled spawns
-(yaw, floor height, team padding) or tuned skin materials came from elsewhere drifted on every regen. Only fields present
-in the old manifest and not empty are restored; a field it lacks is left as regenerated. Prints the names it restored.
+Default fields: name volumes spawns skin_materials licence.pbr_store licence.model_store licence.sounds (dotted = inside a section).
+`bsp.py regen` rebuilds them from the raw BSP, so a world whose settled spawns (yaw, floor height, team padding) or tuned skin
+materials came from elsewhere drifted on every regen. Only fields present in the old manifest and not empty are restored; a
+field it lacks is left as regenerated. Prints the names it restored.
+
+`surfaces` is never restored: each row holds byte offsets into the .bin the regen just rewrote, so the old table over a new bin
+drew garbage triangles (arches, holes, missing floors; dust-factory 2026-12-05) and also kept every material fix out.
+`licence.textures` goes with it, as its rows credit the regenerated surfaces' picks.
 """
 import json
 import sys
 
-DEFAULT = ("name", "volumes", "spawns", "skin_materials", "surfaces", "licence.textures", "licence.pbr_store", "licence.model_store", "licence.sounds")
+DEFAULT = ("name", "volumes", "spawns", "skin_materials", "licence.pbr_store", "licence.model_store", "licence.sounds")
+# Fields tied to the .bin (offsets) or to the surfaces' material picks; refused even when named on the command line.
+BIN_BOUND = ("surfaces", "licence.textures", "lightmap", "hulls", "vis", "bin")
 
 
 def _get(doc, path):
@@ -31,6 +37,9 @@ def _set(doc, path, value):
 
 def keep(old_doc, new_doc, fields=DEFAULT):
     done = []
+    bound = [f for f in fields if f in BIN_BOUND]
+    if bound:
+        raise ValueError("cannot keep %s across a regen: they belong to the new .bin" % " ".join(bound))
     for f in fields:
         old, there = _get(old_doc, f)
         # An empty old field (a world converted before the converter recorded it) is no tuning; keep the regenerated one.

@@ -3,8 +3,8 @@
 
     tools/relink_licence.py <worlds dir or world.json> ...
 
-A regen keeps a world's old licence.textures (keep_world_fields.py), so a world made before a table row's url was fixed (the
-generated rows once named a source file instead of an http(s) link, which the site refuses) keeps the old url. This rewrites only
+A world made before a table row's url was fixed (the generated rows once named a source file instead of an http(s) link, which
+the site refuses) keeps the old url until it is regenerated (a regen rebuilds licence.textures since 2026-12-05). This rewrites only
 the url of each row whose generic id the table knows and whose url differs, in the document's own compact form. Prints the count.
 """
 import json

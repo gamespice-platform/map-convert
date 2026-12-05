@@ -8,7 +8,8 @@ Everything that converts a map, a model, a texture or a sound lives in this repo
 | `gsbsp/*.tsv`, `rules/` | the mapping tables: original texture, model and sound to its free replacement (or kept), classes, materials, PBR and model picks |
 | `defs/` | entity definitions to `io/catalogue.json` |
 | `tools/models/` | Blender (headless) scripts for the hand-made fixture models |
-| `tools/relink_licence.py` | point a world's licence rows at the current `free_textures.tsv` url (a regen keeps the old rows) |
+| `tools/relink_licence.py` | point a world's licence rows at the current `free_textures.tsv` url, for a world not regenerated since the row changed |
+| `tools/check_world_mesh.py` | fails a world whose surface table does not fit its `.bin` (array past the end, index past `vertex_count`), which the loader's hash check misses; `regen_worlds.sh` runs it on every world, so a surface table is never carried over a regen |
 | `tools/bake_textures.gd`, `art_coverage.py` | texture bake (run with `godot --path ../gs-map --script`) and the art coverage report |
 | `tools/audit_maps.py`, `audit_passes.py` | the shared audit of a maps repository's documents against their source maps (lost brushes and floor; recorded per-map exemptions in the repository's `tools/audit_exempt.json`), and the attribution of that loss to the importer pass that removed the boxes (`gsbsp/passledger.py`; import with `GSBSP_PASS_LEDGER=1` to write `<document>.passes.json`) |
 | `tools/build_provides.py` | the one writer of a maps repository's `provides.json`; each repository's `tools/build_provides.py` is a config |

@@ -145,8 +145,12 @@ def _write_own(folder, ident, kind, w, h, d, colour):
 
 
 def own_model(root, kind, size, colour):
-    """Writes the generated model and returns its manifest record."""
-    w, h, d = (max(round(v, 2), 0.02) for v in size)
+    """Writes the generated model for the original's size (x, y, z) and returns its manifest record. It is picked at
+    no quarter turn, which `distance` pairs as x with the glb's depth: the runtime turns a stand-in's +Z onto the
+    original's +X. So the box's depth is the original's x and its width the original's z; written the other way
+    round, every generated box stood a quarter turn off (606 of 838 picks.tsv rows, #15430)."""
+    x, h, z = (max(round(v, 2), 0.02) for v in size)
+    w, d = z, x
     ident = "own_%s_%dx%dx%d_%s" % (kind, w * 100, h * 100, d * 100, colour)
     folder = os.path.join(root, "own", ident)
     if not os.path.isfile(os.path.join(folder, ident + ".glb")):
@@ -213,6 +217,50 @@ def category_of(key, cats):
     return cat
 
 
+def target(model, cats, dims):
+    """(category, size (x, y, z), centre, base) a pick for `model` is measured against: its measured box, else (a fixed
+    category, an unmeasured model or a sliver) the category's size. The category is None when nothing names it."""
+    key = model[len("models/"):] if model.startswith("models/") else model
+    cat = category_of(key, cats)
+    d = None if cat and cat.get("fixed") else dims.get(model)
+    if cat is None and d:
+        cat = GENERIC
+    if cat is None:
+        return None, None, None, None
+    if d:
+        lo, hi = d[0], d[1]
+        size = [hi[i] - lo[i] for i in range(3)]
+        # a measured size can be a thin sliver (a decal, a card): the category's size is the safer target
+        if not (min(size) <= 0.0 and max(size) <= 0.0):
+            return cat, size, [(lo[i] + hi[i]) / 2 for i in range(3)], lo[1]
+    return cat, list(cat["dims"]), [0.0, 0.0, 0.0], 0.0
+
+
+def refit(rows, cats, dims, lib, root):
+    """Keeps each row's model and redoes its size, quarter turns, centre and base against the current measurements: a
+    row picked before its model was measured kept the category's facing, and an own box from before the facing fix
+    stood a quarter turn off. A row whose model no category names is left as it is, and so is one turned 2 or 3
+    quarters, which the picker never writes (cp_orange_x3's portable stairs, turned by hand to meet their wall).
+    Returns (rows, changed)."""
+    by_id = {m["id"]: m for m in lib}
+    out, changed = [], 0
+    for r in rows:
+        if r[3] not in ("0", "1"):
+            out.append(r)
+            continue
+        cat, size, centre, base = target(r[0], cats, dims)
+        own = OWN_ID.match(r[1])
+        m = own_model(root, own.group(1), size, own.group(5)) if cat and own else by_id.get(r[1]) if cat else None
+        if m is None:
+            out.append(r)
+            continue
+        s, turns = (1.0, 0) if own else distance(size, m["dims"])[1:]
+        new = [r[0], m["id"], "%.4f" % (s * max(m["dims"])), str(turns), "%.4f" % centre[0], "%.4f" % centre[2], "%.4f" % base] + r[7:11] + [m["file"]]
+        changed += new != r[:12]
+        out.append(new + r[12:])
+    return out, changed
+
+
 _FIXED = {}
 
 
@@ -262,6 +310,8 @@ def cmd(args):
             if line and not line.startswith("#"):
                 c = line.split("\t")
                 rank.append((c[1], int(c[2])))
+    if getattr(args, "refit", False):
+        return cmd_refit(args, root, lib, cats, dims, {m for m, _n in rank})
     if getattr(args, "only", None):
         # pick these models only and keep every other picks.tsv row as it is: a map's leftovers are mapped without
         # moving any other map's pick. A listed model the ranking lacks counts once.
@@ -283,24 +333,12 @@ def cmd(args):
             stat["parts"] += 1
             instances["parts"] += n
             continue
-        cat = category_of(key, cats)
-        d = None if cat and cat.get("fixed") else dims.get(model)
-        if cat is None and d:
-            cat = GENERIC
+        cat, size, centre, base = target(model, cats, dims)
         if cat is None:
             stat["none"] += 1
             instances["none"] += n
             report.append(("none", n, model, ""))
             continue
-        if d:
-            lo, hi = d[0], d[1]
-            size = [hi[i] - lo[i] for i in range(3)]
-            centre, base = [(lo[i] + hi[i]) / 2 for i in range(3)], lo[1]
-            # a measured size can be a thin sliver (a decal, a card): the category's size is the safer target
-            if min(size) <= 0.0 and max(size) <= 0.0:
-                d = None
-        if not d:
-            size, centre, base = list(cat["dims"]), [0.0, 0.0, 0.0], 0.0
         hit = pick(model, size, cat, lib) if cat["lib"] is not None else None
         if hit:
             m, s, turns, _dist = hit
@@ -340,6 +378,23 @@ def cmd(args):
     print("by instance of %d: library %.1f%%, generated %.1f%% (plain fixtures %.1f%%, no library fit %.1f%%, no category %.1f%%), skipped %.1f%%, unmapped %.1f%%" % (
         total, *(100.0 * instances.get(k, 0) / total for k in ("library", "own", "plain", "nofit", "generic", "skipped", "none"))))
     print("measured parts: %.1f%% of instances" % (100.0 * instances["parts"] / total))
+    return 0
+
+
+def cmd_refit(args, root, lib, cats, dims, ranked):
+    """`modelmap --refit`: every ranked picks.tsv row keeps its model and is refitted (`refit`); rows set by hand stay."""
+    src = os.path.join(RULES, PICKS)
+    with open(src, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    head = [ln for ln in lines if ln.startswith("#")]
+    rows = [ln.split("\t") for ln in lines if ln and not ln.startswith("#")]
+    mine = [r for r in rows if r[0] in ranked and len(r) >= 12]
+    done, changed = refit(mine, cats, dims, lib, root)
+    fixed = iter(done)
+    out = [next(fixed) if r[0] in ranked and len(r) >= 12 else r for r in rows]
+    with open(os.path.join(args.out or RULES, PICKS), "w", encoding="utf-8") as f:
+        f.write("".join(ln + "\n" for ln in head) + "".join("\t".join(r) + "\n" for r in out))
+    print("refitted %d of %d ranked rows (%d rows set by hand kept)" % (changed, len(mine), len(rows) - len(mine)))
     return 0
 
 

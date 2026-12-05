@@ -134,6 +134,39 @@ class ModelMap(unittest.TestCase):
             self.assertEqual(doc["accessors"][1]["min"], [-0.21, 0.0, -0.215])
             self.assertTrue(os.path.isfile(os.path.join(root, "own", "own_box_42x14x43_303030", "model.json")))
 
+    def test_own_box_faces_the_original_at_no_turn(self):
+        # #15430: an own box is picked at 0 turns, which pairs the original's x with the glb's depth (the runtime turns
+        # a stand-in's +Z onto the original's +X). It was written with its width along x: every box a quarter off.
+        with tempfile.TemporaryDirectory() as root:
+            r = modelmap.own_model(root, "box", (2.0, 1.0, 0.5), "303030")
+            self.assertEqual(r["dims"], (0.5, 1.0, 2.0))
+            self.assertEqual(r["id"], "own_box_50x100x200_303030")
+            self.assertEqual(modelmap.distance((2.0, 1.0, 0.5), r["dims"])[2], 0)
+            g = open(os.path.join(root, r["file"]), "rb").read()
+            import json, struct
+            doc = json.loads(g[20:20 + struct.unpack("<I", g[12:16])[0]])
+            self.assertEqual(doc["accessors"][1]["max"], [0.25, 1.0, 1.0])
+
+    def test_refit_turns_a_pick_made_before_its_model_was_measured(self):
+        # A van picked against its category's size (long in z) kept turn 0 after model_dims measured it long in x.
+        cats = [{"name": modelmap.re.compile("van"), "lib": [modelmap.re.compile("van")], "dims": (1.8, 1.7, 4.4),
+                 "shape": "box", "colour": "7a6a58", "fixed": False}]
+        lib = [rec("dm_panelvan", (4.4, 1.7, 1.8), source="Gamespice generated model")]
+        dims = {"models/van.mdl": ((-2.2, 0.0, -0.9), (2.2, 1.7, 0.9)), "models/van_box.mdl": ((-2.0, 0.0, -0.5), (2.0, 1.0, 0.5))}
+        credit = ["S", "U", "A", "CC0-1.0"]
+        rows = [["models/van.mdl", "dm_panelvan", "4.4000", "0", "0.0000", "0.0000", "0.0000"] + credit + ["f.glb"],
+                ["models/van_box.mdl", "own_box_400x100x100_7a6a58", "4.0000", "0", "0.0000", "0.0000", "0.0000"] + credit + ["x"],
+                ["models/stairs.mdl", "kenney_stairs", "5.0000", "1", "0.0000", "0.0000", "0.0000"] + credit + ["k.glb"],
+                ["models/van.mdl", "dm_panelvan", "6.0000", "2", "0.0000", "0.0000", "0.0000"] + credit + ["f.glb"]]
+        with tempfile.TemporaryDirectory() as root:
+            out, changed = modelmap.refit(rows, cats, dims, lib, root)
+            self.assertEqual(changed, 2)
+            self.assertEqual(out[3], rows[3])     # turned two quarters by hand: kept
+            self.assertEqual(out[0][1:4], ["dm_panelvan", "4.4000", "1"])
+            self.assertEqual(out[1][1], "own_box_100x100x400_7a6a58")
+            self.assertEqual(out[1][11], "own/own_box_100x100x400_7a6a58/own_box_100x100x400_7a6a58.glb")
+            self.assertEqual(out[2], rows[2])     # no category names it: left as set
+
 
     def test_portable_stairs_are_a_staircase_not_a_table(self):
         # cp_orange_x3 (owner 2026-11-10): the trainyard's portable stairs are the climb to the wall top. The free

@@ -61,6 +61,12 @@ class Leftovers(unittest.TestCase):
             row = p["models/cp_gallery/%s.mdl" % name]
             self.assertTrue(row[1].startswith("dm_"), (name, row[1]))
 
+    def test_wall_windows_are_not_the_factory_wedge(self):
+        # harrington showed the Kenney factory window (a purple/yellow wedge) floating off the walls
+        p = picks()
+        for name in ("wndb", "wndb_interior", "wndc", "wndc_interior", "wndx1", "wndx1_interior", "wndx1open", "wndx2"):
+            self.assertEqual(p["models/props_windows/%s.mdl" % name][1], "dm_windowpane", name)
+
     def test_scale_is_the_measured_one(self):
         p = picks()
         dims = {}

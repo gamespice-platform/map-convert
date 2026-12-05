@@ -1,7 +1,7 @@
 """cp-gallery props, CC0, for `rules/models/categories.tsv`: the arrow block, the stacked-cubes art, the Saxton stand, the globe, the two ceiling lights, the rocket tube and the diagonal steel beams (the flat own boxes they replaced read as plain crates in the footage).
 
 blender -b --factory-startup --python gallery_props.py -- outdir
-Writes dm_galleryarrow, dm_gallerycubes, dm_gallerystand, dm_galleryglobe, dm_ceilinglightpanel, dm_ceilinglightpendant, dm_rockettube, dm_steelbeamtall and dm_steelbeamdiag (.glb) into outdir. Origin on the floor, centred, in the proportions of the originals so the contain fit is tight. Plain colour materials only, under 400 triangles each.
+Writes dm_windowpane, dm_galleryarrow, dm_gallerycubes, dm_gallerystand, dm_galleryglobe, dm_ceilinglightpanel, dm_ceilinglightpendant, dm_rockettube, dm_steelbeamtall and dm_steelbeamdiag (.glb) into outdir. Origin on the floor, centred, in the proportions of the originals so the contain fit is tight. Plain colour materials only, under 400 triangles each.
 """
 import math
 import sys
@@ -176,3 +176,15 @@ parts = fresh()
 steel = mat("beam", (0.42, 0.42, 0.4), 0.6, 0.7)
 ibeam(parts, -1.4, 0.1, 1.4, 2.95, 0.38, steel)
 finish(parts, "SteelBeamDiag", f"{outdir}/dm_steelbeamdiag.glb")
+
+# Window pane: a flat wall window 1.0 m wide, 1.2 m tall, 0.1 m deep, a grey frame round four panes with a cross bar (the Kenney factory window it replaces drew as a purple wedge sticking out of the wall).
+parts = fresh()
+frame, glass = mat("win_frame", (0.55, 0.54, 0.5), 0.7), mat("win_glass", (0.55, 0.7, 0.78), 0.2)
+box(parts, 0, 0, 0.6, 1.0, 0.04, 1.2, glass)
+for x in (-0.46, 0.46):
+    box(parts, x, 0, 0.6, 0.08, 0.1, 1.2, frame)
+for z in (0.04, 1.16):
+    box(parts, 0, 0, z, 1.0, 0.1, 0.08, frame)
+box(parts, 0, 0, 0.6, 0.05, 0.08, 1.2, frame)
+box(parts, 0, 0, 0.6, 1.0, 0.08, 0.05, frame)
+finish(parts, "WindowPane", f"{outdir}/dm_windowpane.glb")

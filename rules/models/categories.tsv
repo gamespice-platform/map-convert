@@ -5,6 +5,28 @@
 # cp-orange-x3 art pass (2026-12-01): the locker bank and gameplay sign are plain fixtures at the original's exact size (own CC0 boxes), the rest are hand picks in picks.tsv
 ^uniform_locker$	NONE	0.83	1.93	3.75	box	5a6a7a
 ^sign_gameplay01$	NONE	0.06	0.47	1.34	box	c8a020
+# FC footage pass (2026-12-05, fc-footage-fix-converter): the shape-only library pick put a pie on a ceiling light, toilet paper on a rocket, a pine tree on a barrel and traffic cones on signs; these are plain fixtures at the original's measured size instead (own CC0 boxes), or the matching own model
+^sign_gameplay01_(witharrow_[lr](_sm)?|sm|hanging01)$	NONE	0.06	0.47	1.34	box	c8a020
+^arrow_art$	NONE	1.2	1.4	3.7	box	c85a7a
+^(cubes_art|saxton_stand)$	NONE	2.0	2.0	2.0	box	8a8a88
+^australium$	NONE	0.2	0.1	0.1	box	c8a030
+^globe$	NONE	2.0	2.0	2.0	cyl	4a6a8a
+^light1_ceiling$	NONE	1.22	0.15	1.22	box	e8e8e0
+^light4_ceiling$	NONE	1.68	1.52	1.68	cyl	e8e8e0
+^rocket_tube$	NONE	1.0	2.8	1.0	cyl	8a8a88
+^tanker$	NONE	3.0	3.0	10.0	cyl	9a9a98
+^(bedframe_single|inn_frontdesk1)$	NONE	1.0	0.6	2.0	box	6a4a30
+^fireplace2$	NONE	1.6	1.4	0.6	box	7a6a5a
+^light_outsidewall$	NONE	0.3	0.3	0.3	box	3a3836
+^pumpkin_01$	NONE	0.6	0.5	0.6	cyl	d07020
+^computer_(industrial\d+|low|printer|wall\d*)$	NONE	0.9	1.2	0.9	box	7a8278
+^exit_sign01$	^dm_exitsign$	0.12	0.26	0.42	box	30b050
+^security_camera_bracket$	NONE	0.2	0.2	0.4	box	303030
+^(spytech_hanging_light_52|lightbulb001)$	^dm_ceilinglantern$	0.15	0.17	0.15	cyl	3a3836
+^(airboat|row_boat_ref)$	NONE	2.0	1.0	5.0	box	5a4a3a
+^(signpost001|normandy_sign_pole2)$	^dm_signpole$	0.05	2.1	0.05	cyl	707070
+^distillery_barrel001$	NONE	0.9	1.2	0.9	cyl	7a5a3a
+^(sign001|alert_sign|sign_wood_cap002|normandy_sign_\w+|signs_shops(_frame)?\d+)$	NONE	0.1	0.8	1.2	box	8a7a5a
 ^groundlight\d*$	^ph_portable_searchlight$|^dm_securitylight$	0.4	1.2	0.4	cyl	d0d0c8
 ^(construction_light|cap_?light|tracklight\d+)$	^dm_industriallamp$|^dm_shoplight$	0.5	0.5	0.5	cyl	d8d0a0
 ^(lightstick|breenlight|teleporter_light|dispenser_light|dispenser_lvl3_light)$	^dm_lighttroffer$|^dm_lightdisc$	0.3	0.1	0.3	box	e8e8d0

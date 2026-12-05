@@ -16,3 +16,7 @@
 (^|/)props_buildings/(row_res_\d+|row_upscale|long_building\d+a)\.mdl$	sky	distant houses standing only in a 3D sky room (hs_restaurant): sky dressing, drawn by our sky
 (^|/)ring_(circle2?|square)(_collision)?\.mdl$	editor	an invisible collision proxy for a ring: only its hull matters, nothing is drawn in the original
 (^|/)props/generated_prop\.mdl$	editor	a plain black generated placeholder block from the map maker script: no art of its own, and it is only a collision hull in the original
+(^|/)(police_car01_glass|cara_82hatchback_glass|taxi_city_glass|window\d+\w*_glass|window_industrial01_glass\d+)\.mdl$	glass	a see-through pane (a vehicle's glass shell, a window's glass) drawn beside its frame or body: any opaque stand-in hides what is behind it
+(^|/)christmas_lights_\w+\.mdl$	decoration	a string of bulbs measured as a whole room (up to 32 m): a box would wall off the room and a thin string has no free model
+(^|/)volume_light_\d+\.mdl$	effect	a light-shaft cone: the map's own lights and our engine's fog and glow draw it
+(^|/)(pigeon|police|advisor|alyx|breen)\.mdl$	character	a non-player figure: our games spawn their own players and NPCs

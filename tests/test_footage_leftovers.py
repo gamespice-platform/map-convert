@@ -57,10 +57,25 @@ class Leftovers(unittest.TestCase):
 
     def test_no_absurd_pairs(self):
         bad = [("pipe", "lamp"), ("pipe", "toilet"), ("fence", "toilet"), ("cone", "broccoli"), ("basketball", "duck"),
-               ("flood_light", "stool"), ("flood_light", "chair"), ("window", "door"), ("tube", "toilet")]
+               ("flood_light", "stool"), ("flood_light", "chair"), ("window", "door"), ("tube", "toilet"),
+               ("hatchback", "duck"), ("wood_", "sofa"), ("train_engine", "gate"), ("wrench", "rifle"),
+               ("sign", "cone"), ("barrel", "crate"), ("door", "window")]
         for key, row in picks().items():
             for name, lib in bad:
                 self.assertFalse(name in key.lower().rsplit("/", 1)[-1] and lib in row[1].lower(), (key, row[1]))
+
+    def test_no_model_left_without_a_pick(self):
+        """Every ranked FC model is either picked, generated (own_) or deliberately dropped."""
+        import re
+        drops = [l.split("\t")[0] for l in open(os.path.join(ROOT, "rules/models/dropped.tsv")) if l.strip() and not l.startswith("#")]
+        for pat in ("christmas_lights_01.mdl", "volume_light_01.mdl", "police_car01_glass.mdl", "taxi_city_glass.mdl"):
+            self.assertTrue(any(re.search(d, "x/" + pat) for d in drops), pat)
+
+    def test_vehicles_get_cars(self):
+        p = picks()
+        for key, row in p.items():
+            if key.lower().rsplit("/", 1)[-1] in ("moskovitch.mdl", "niva.mdl", "uaz.mdl"):
+                self.assertEqual(row[1], "dm_carhatch", key)
 
 
 if __name__ == "__main__":

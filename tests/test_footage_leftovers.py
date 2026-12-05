@@ -77,6 +77,17 @@ class Leftovers(unittest.TestCase):
             if key.lower().rsplit("/", 1)[-1] in ("moskovitch.mdl", "niva.mdl", "uaz.mdl"):
                 self.assertEqual(row[1], "dm_carhatch", key)
 
+    def test_footage_stock_models_have_a_measured_size(self):
+        """Stock models the footage maps place (crates, door frames, windows) have a header size, so the prop fit
+        measures them instead of leaving a 1 m stand-in (`unmeasured`)."""
+        from gsbsp import modeldims
+        dims = modeldims.load()
+        for key, lo_h, hi_h in (("models/props_c17/oildrum001_explosive.mdl", 0.7, 1.1), ("models/props_foliage/cattails.mdl", 1.5, 2.6),
+                                ("models/props_2fort/groundlight001.mdl", 0.01, 0.2)):
+            self.assertIn(key, dims, key)
+            lo, hi, _src = dims[key]
+            self.assertTrue(lo_h <= hi[1] - lo[1] <= hi_h, "%s height %.2f" % (key, hi[1] - lo[1]))
+
 
 if __name__ == "__main__":
     unittest.main()

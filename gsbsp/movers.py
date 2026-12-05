@@ -373,6 +373,38 @@ KINDS = {
 }
 
 
+# Parents that never move by themselves: the runtime walks through them to the mover above (GSMapVolumeNode._movers_above).
+STILL_PARENTS = frozenset({"info_target", "info_null", "func_brush", "func_wall", "func_illusionary", "func_wall_toggle",
+                           "func_lod", "info_teleport_destination", "point_template", "path_track", "path_corner"})
+
+
+def followers(entities):
+    """{entity index: mover entity index} for every entity whose `parentname` chain reaches a mover (a KINDS class)
+    through still parents. A prop parented to a func_door slides with it in the engine; drawn where it stands and
+    solid, it would stay behind and block the opened way (cp_lost's spawn doors)."""
+    named = {}
+    for i, e in enumerate(entities):
+        t = str(e.get("targetname") or "").lower()
+        if t:
+            named.setdefault(t, i)
+    out = {}
+    for i, e in enumerate(entities):
+        name, seen = str(e.get("parentname") or "").split(",")[0].strip().lower(), set()
+        while name and name not in seen:
+            seen.add(name)
+            j = named.get(name)
+            if j is None:
+                break
+            cls = entities[j].get("classname", "")
+            if cls in KINDS:
+                out[i] = j
+                break
+            if cls not in STILL_PARENTS and not cls.startswith("trigger_"):
+                break
+            name = str(entities[j].get("parentname") or "").split(",")[0].strip().lower()
+    return out
+
+
 def chain(bsp, first, named, g, scale=_units.VISUAL, limit=512):
     """The corners of a path from `path_track` named `first`, following `target`, as
     [{name, at, speed?, wait?}]; stops at a loop (marked `loop`) or a missing corner."""

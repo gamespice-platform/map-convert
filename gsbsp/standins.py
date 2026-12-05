@@ -15,6 +15,7 @@ import re
 from . import models as _models
 from . import props as _props
 from . import entities as _ent
+from . import movers as _movers
 from . import reader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -327,8 +328,12 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
     free = FreeProps(table)
     sizes = sizes or Sizes()
     packed = packed if packed is not None else _models_measure(bsp)
-    doc = {"entities": [{"classname": e.get("classname", ""), "keys": e} for e in bsp.entities],
-           "static_props": bsp.static_props()}
+    fol = _movers.followers(bsp.entities)
+    # A prop riding a mover keeps no solid of its own (the mover's brush collides) and names the mover it follows.
+    doc = {"entities": [{"classname": e.get("classname", ""), "keys": {**e, "solid": "0"} if i in fol else e}
+                        for i, e in enumerate(bsp.entities)], "static_props": bsp.static_props()}
+    follows = {(_props.norm_model(bsp.entities[i].get("model")), _spot_key(reader.entity_vec(bsp.entities[i]))): j
+               for i, j in fol.items()}
     FIT_STATS.clear()
     out = []
     for p in _props.placed_props(doc, free):
@@ -341,6 +346,8 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
         if p.get("solid"):
             rec["solid"] = p["solid"]
             _collide(rec, packed.get(p["model"]), p["origin"], p["yaw"], p.get("scale"), scale, y0)
+        if p["source"] == "entity" and (p["model"], _spot_key(o)) in follows:
+            rec["follows"] = follows[(p["model"], _spot_key(o))]
         if not NO_OMIT and p["id"] == "rock" and packed.get(p["model"]) is None and UNMEASURED_DEBRIS.search(p["model"].lower()):
             continue
         size = sizes.get(p["model"])
@@ -360,7 +367,10 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
         gone = {(b["model"], tuple(b["origin"])) for b in boxes}
         out = [r for r in out if (r["model"], tuple(r["at"])) not in gone]
     if shaped:
-        out += _shaped_placements(spots, shaped, scale, y0, {(b["model"], b["src"]) for b in boxes}, packed)
+        out += _shaped_placements(spots, shaped, scale, y0, {(b["model"], b["src"]) for b in boxes}, packed, follows)
+    for b in boxes:
+        if (b["model"], b["src"]) in follows:
+            b["follows"] = follows[(b["model"], b["src"])]
     out += [{k: v for k, v in b.items() if k not in ("origin", "src")} for b in boxes]
     return out
 
@@ -630,28 +640,35 @@ def _sky_moved(props, room, moved, scale, y0):
     return out
 
 
-def _shaped_placements(spots, shaped, scale, y0, boxed=frozenset(), packed=None):
+def _spot_key(o):
+    return tuple(round(v, 3) for v in o)
+
+
+def _shaped_placements(spots, shaped, scale, y0, boxed=frozenset(), packed=None, follows=None):
     """Placements of the models `shape_matches` stood in: put on the packed model's middle, turned to its long side,
-    drawn at its measured longest side (`size`, before the placement's own scale). A spot in `boxed` has a block instead."""
+    drawn at its measured longest side (`size`, before the placement's own scale). A spot in `boxed` has a block instead.
+    A spot in `follows` ({(model, origin): mover entity}) names the mover it rides."""
     out = []
     for model, o, ang, sc, sol in spots:
         s = shaped.get(_props.norm_model(model))
-        if s is None or (_props.norm_model(model), tuple(round(v, 3) for v in o)) in boxed:
+        if s is None or (_props.norm_model(model), _spot_key(o)) in boxed:
             continue
+        mover = (follows or {}).get((_props.norm_model(model), _spot_key(o)))
+        tag = {"follows": mover} if mover is not None else {}
         k = _props._num(sc, 1.0)
         a = math.radians(ang[1])
         if s.get("box"):
-            out.append(_box_record(model, o, ang, k, s, scale, y0, sol))
+            out.append({**_box_record(model, o, ang, k, s, scale, y0, sol), **tag})
             continue
         if s.get("parts"):
-            out += [_box_record(model, o, ang, k, {"centre": c, "dims": d}, scale, y0, sol) for c, d in s["parts"]]
+            out += [{**_box_record(model, o, ang, k, {"centre": c, "dims": d}, scale, y0, sol), **tag} for c, d in s["parts"]]
             continue
         cx, cz = s["centre"][0] * k, -s["centre"][2] * k
         gx = o[0] * scale + cx * math.cos(a) - cz * math.sin(a)
         gz = -o[1] * scale - (cx * math.sin(a) + cz * math.cos(a))
         rec = {"stand_in": s["stand_in"], "model": _props.norm_model(model), "shape": True,
                "at": [round(gx, 4), round(o[2] * scale - y0 + s["base"] * k, 4), round(gz, 4)],
-               "yaw": round(ang[1] + 90.0 * s["turns"], 2), "scale": round(k, 3), "size": s["size"]}
+               "yaw": round(ang[1] + 90.0 * s["turns"], 2), "scale": round(k, 3), "size": s["size"], **tag}
         measured = (packed or {}).get(_props.norm_model(model))
         if sol:
             rec["solid"] = sol

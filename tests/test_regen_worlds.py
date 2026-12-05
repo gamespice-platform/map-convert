@@ -184,5 +184,27 @@ class StoreAlias(unittest.TestCase):
         self.assertIsNone(self.pick(d, "arena/m"))
 
 
+class CheckWorldLicence(unittest.TestCase):
+    def check(self, rows):
+        import json
+        import struct
+        from importlib.machinery import SourceFileLoader
+        mod = SourceFileLoader("cwm", os.path.join(os.path.dirname(HERE), "tools", "check_world_mesh.py")).load_module()
+        out = os.path.join(tempfile.mkdtemp(), "w")
+        open(out + ".bin", "wb").write(struct.pack("<9f", *[0] * 9) + struct.pack("<3I", 0, 1, 2))
+        json.dump({"surfaces": [{"material": "m", "vertex_count": 3, "position_offset": 0, "index_offset": 36, "index_count": 3}],
+                   "licence": {"textures": rows}}, open(out + ".json", "w"))
+        return mod.problems(out)
+
+    def test_pbr_row_without_metres_is_stale(self):
+        # cp-lost 2026-12-05: a licence from before 6dd9870 drew Terrazzo010 at the fixed 2 m, huge on the walls
+        found = self.check([{"generic": "pbr_Terrazzo010", "kind": "pbr"}])
+        self.assertEqual(found, ["licence pbr_Terrazzo010: pbr row without metres (stale licence)"])
+
+    def test_current_rows_pass(self):
+        self.assertEqual(self.check([{"generic": "pbr_Concrete013", "kind": "pbr", "metres": 2.0},
+                                     {"generic": "flat", "kind": "generated"}]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -67,9 +67,7 @@ FINDINGS = {
 }
 SEVERE = ("lost", "changed", "unsupported")
 
-# Parents that never move by themselves: the runtime walks through them to the mover above (GSMapVolumeNode._movers_above).
-STILL_PARENTS = {"info_target", "info_null", "func_brush", "func_wall", "func_illusionary", "func_wall_toggle",
-                 "func_lod", "info_teleport_destination", "point_template", "path_track", "path_corner"}
+STILL_PARENTS = movers.STILL_PARENTS
 
 
 def _parent_chain(refs, resolve, mov_by, parentname):

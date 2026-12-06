@@ -99,6 +99,47 @@ class LightmapTest(unittest.TestCase):
         bsp.light = bytes((200, 100, 50, 1)) * 6
         self.assertEqual(lightmap.pack(bsp, bsp.faces).scale, 1.0)
 
+    def test_unlit_compile_drops_bake_and_ambient(self):
+        bsp = FakeBsp()
+        bsp.light = bytes((204, 204, 204, 256 - 11)) * 6    # vrad's floor with no light entity: 0.0004 everywhere
+        self.assertIsNone(lightmap.pack(bsp, bsp.faces))
+        bsp.leafs = [(0, 0, 0, 0, 0, 0, 10, 10, 10)]
+        bsp._lump = lambda i: bytes((1, 1, 1, 256 - 12)) * 6 if i == lightmap.LUMP_AMBIENT else b""    # 0.0002, as whitehouse
+        self.assertEqual(lightmap.ambient(bsp, 1.0, 0.0), [])
+        bsp._lump = lambda i: bytes((100, 100, 100, 256 - 8)) * 6 if i == lightmap.LUMP_AMBIENT else b""
+        self.assertEqual(len(lightmap.ambient(bsp, 1.0, 0.0)), 1)
+
+    def styled(self, style, entities=()):
+        """A face lit by style 0 (mantissa 50) and `style` (mantissa 100), exponent 0."""
+        bsp = FakeBsp()
+        bsp.light = bytes((50, 50, 50, 0)) * 6 + bytes((100, 100, 100, 0)) * 6
+        f = list(bsp.faces[0])
+        f[8] = bytes((0, style, 255, 255))
+        bsp.faces = [tuple(f)]
+        bsp.entities = list(entities)
+        atlas = lightmap.pack(bsp, bsp.faces)
+        page, x, y = atlas.place[id(bsp.faces[0])]
+        return unpack(atlas.pages[page][y, x])[0] * 255
+
+    def test_light_styles_are_summed_at_their_starting_level(self):
+        self.assertAlmostEqual(self.styled(9), 50 + 100 * lightmap.pattern_level("aaaaaaaazzzzzzzz"), delta=1)
+        self.assertAlmostEqual(self.styled(20), 150, delta=1)
+        named = {"classname": "light", "targetname": "lamp", "style": "32"}
+        self.assertAlmostEqual(self.styled(32, [named]), 150, delta=1)
+        self.assertAlmostEqual(self.styled(32, [dict(named, spawnflags="1")]), 50, delta=1)
+        self.assertAlmostEqual(self.styled(32, [dict(named, spawnflags="1"), dict(named)]), 150, delta=1)
+
+    def test_face_lit_only_by_a_style_is_not_unlit(self):
+        bsp = FakeBsp()
+        f = list(bsp.faces[0])
+        f[8] = bytes((5, 255, 255, 255))
+        bsp.faces = [tuple(f)]
+        self.assertIsNotNone(lightmap.luxels(bsp, bsp.faces[0], (bsp.light, bsp.faces), lightmap.style_levels([])))
+
+    def test_pattern_level(self):
+        self.assertEqual(lightmap.pattern_level("m"), 1.0)
+        self.assertEqual(lightmap.pattern_level("az"), 25 / 24)
+
 
 if __name__ == "__main__":
     unittest.main()

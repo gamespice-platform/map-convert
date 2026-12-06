@@ -2,8 +2,9 @@
 
 Source stores a face's lighting as `width x height` RGBE texels at `lightofs` in lump 8 (LDR) or
 53 (HDR): per light style, one base sample and, on a bumped face (`SURF_BUMPLIGHT`), three
-directional ones after it. Only the base sample of style 0 is read; the bump directions and the
-other styles (flicker, pulse) are not kept. A texel is `c * 2^e / 255` in linear light.
+directional ones after it. The base samples of a face's styles are summed, each at the level it
+shows when the map starts (`style_levels`); the bump directions are not kept. A texel is
+`c * 2^e / 255` in linear light.
 
 The atlas pages are `RGB9E5` (Godot's `Image.FORMAT_RGBE9995`): four bytes a texel, HDR, filterable.
 A face is placed with one texel of replicated border, and its vertices sample the texel centres.
@@ -27,6 +28,21 @@ BURNT_PEAK, BURNT_FRACTION, BURNT_CAP = 3.0, 0.02, 1.0
 # exposed up so its brightest texels reach DIM_TARGET, by at most DIM_MAX_SCALE: the world keeps its shading instead of
 # sitting under the renderer's visibility floor as one flat grey.
 DIM_PEAK, DIM_TARGET, DIM_MAX_SCALE = 0.35, 0.7, 16.0
+# A map compiled with no light entity at all (whitehouse, cartersville-highschool, chupong-mountain) still gets a lightmap:
+# vrad's floor, 204 * 2^-11 / 255 = 0.0004, on every texel and ambient cube. Exposure cannot bring back shading that was
+# never baked, it only drew the map as one flat level, so a bake whose 99th-percentile texel is under EMPTY_PEAK is dropped
+# (and its ambient cubes with it) and the map is drawn by the runtime's own light, as a map with no lighting lump is.
+EMPTY_PEAK = 0.002
+# The default patterns of styles 1-12 ('a' is dark, 'm' normal, 'z' double). A styled light is added at its pattern's mean,
+# what the eye averages a flicker or pulse to; a style with no pattern draws at 'm'.
+PATTERNS = {
+    1: "mmnmmommommnonmmonqnmmo", 2: "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba",
+    3: "mmmmmaaaaammmmmaaaaaabcdefgabcdefg", 4: "mamamamamama", 5: "jklmnopqrstuvwxyzyxwvutsrqponmlkj",
+    6: "nmonqnmomnmomomno", 7: "mmmaaaabcdefgmmmmaaaammmaamm", 8: "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa",
+    9: "aaaaaaaazzzzzzzz", 10: "mmamammmmammamamaaamammma", 11: "abcdefghijklmnopqrrqponmlkjihgfedcba",
+    12: "mmnnmmnnnmmnn",
+}
+FIRST_NAMED = 32    # vrad gives each named (switchable) light its own style from 32 up and writes it into the entity's `style`
 
 
 def rgb9e5(rgb):
@@ -67,23 +83,55 @@ def _light_lump(bsp):
     return b"", bsp.faces
 
 
-def luxels(bsp, face, lumps):
-    """The (h, w, 3) linear base-sample colours of one face, or None when it has no lighting."""
+def pattern_level(pattern):
+    """The mean brightness of a light style pattern, 'm' = 1."""
+    codes = [ord(c) - ord("a") for c in str(pattern).lower() if "a" <= c <= "z"]
+    return sum(codes) / (12.0 * len(codes)) if codes else 1.0
+
+
+def style_levels(entities):
+    """{style: level} for the styles a map does not start at 1: the patterned ones, and a named style at 0 when every
+    light carrying it starts off (spawnflags 1). A style missing from it draws at 1."""
+    levels = {k: pattern_level(v) for k, v in PATTERNS.items()}
+    named = {}
+    for e in entities or []:
+        if not str(e.get("classname", "")).startswith("light") or "style" not in e:
+            continue
+        try:
+            style = int(e.get("style"))
+            flags = int(e.get("spawnflags") or 0)
+        except ValueError:
+            continue
+        if style >= FIRST_NAMED:
+            on = not flags & 1
+            level = pattern_level(e["pattern"]) if on and e.get("pattern") else float(on)
+            named[style] = max(named.get(style, 0.0), level)
+    levels.update(named)
+    return levels
+
+
+def luxels(bsp, face, lumps, levels=None):
+    """The (h, w, 3) linear colours of one face, every style's base sample at its starting level (`style_levels`;
+    None = all at 1), or None when it has no lighting."""
     light, faces = lumps
     ti = bsp.texinfo[face[5]] if 0 <= face[5] < len(bsp.texinfo) else None
-    if ti is None or int(ti[16]) & SURF_NOLIGHT:
+    if ti is None or int(ti[16]) & SURF_NOLIGHT or face[9] < 0:
         return None
     w, h = face[13] + 1, face[14] + 1
-    slot = [s for s in face[8][:4]].index(0) if 0 in face[8][:4] else -1
-    if slot < 0 or face[9] < 0:
-        return None
     per = 4 if int(ti[16]) & SURF_BUMPLIGHT else 1
-    at = face[9] + slot * per * w * h * 4
-    if at + w * h * 4 > len(light):
-        return None
-    raw = np.frombuffer(light, dtype=np.uint8, count=w * h * 4, offset=at).reshape(h, w, 4)
-    e = raw[..., 3].astype(np.int8).astype(np.float64)
-    return raw[..., :3].astype(np.float64) * (2.0 ** e)[..., None] / 255.0
+    out = None
+    for slot, style in enumerate(face[8][:4]):
+        if style == 255:
+            break
+        at = face[9] + slot * per * w * h * 4
+        if at + w * h * 4 > len(light):
+            break
+        raw = np.frombuffer(light, dtype=np.uint8, count=w * h * 4, offset=at).reshape(h, w, 4)
+        e = raw[..., 3].astype(np.int8).astype(np.float64)
+        lx = raw[..., :3].astype(np.float64) * (2.0 ** e)[..., None] / 255.0
+        level = 1.0 if style == 0 or levels is None else levels.get(style, 1.0)
+        out = lx * level if out is None else out + lx * level
+    return out
 
 
 def pack(bsp, faces):
@@ -91,16 +139,19 @@ def pack(bsp, faces):
     lumps = _light_lump(bsp)
     if not len(lumps[0]):
         return None
+    levels = style_levels(getattr(bsp, "entities", None))
     jobs = []
     for f in faces:
-        lx = luxels(bsp, f, lumps)
+        lx = luxels(bsp, f, lumps, levels)
         if lx is not None:
             jobs.append((f, lx))
     if not jobs:
         return None
+    peaks = np.concatenate([lx.reshape(-1, 3).max(axis=1) for _, lx in jobs])
+    if float(np.percentile(peaks, 99)) < EMPTY_PEAK:
+        return None
     jobs.sort(key=lambda j: -j[1].shape[0])
     atlas = Atlas()
-    peaks = np.concatenate([lx.reshape(-1, 3).max(axis=1) for _, lx in jobs])
     atlas.burnt = float((peaks > BURNT_PEAK).mean())
     p95 = float(np.percentile(peaks, 95))
     if 0.0 < p95 < DIM_PEAK:
@@ -172,10 +223,16 @@ def ambient(bsp, scale, y0):
 
     The colours are +x, -x, +y, -y, +z, -z in Godot's axes (the source's +z is up, +y is -z).
     A leaf's sample sits at x/255 of the way across its bounds, or the leaf's centre when the map
-    stores one cube per leaf. Empty for a v19 map, whose leaves carry their cube inline. The colours are
+    stores one cube per leaf. Empty for a v19 map, whose leaves carry their cube inline, and for a map
+    compiled with no light, whose cubes are all under EMPTY_PEAK. The colours are
     `c * 2^e` with no /255: measured on three maps that lands at about a third of the lightmap's
     level, which a sphere average should; with /255 it is 300 times too dark.
     """
+    out = _cubes(bsp, scale, y0)
+    return out if any(c > EMPTY_PEAK for x in out for rgb in x[3] for c in rgb) else []
+
+
+def _cubes(bsp, scale, y0):
     import struct
     idx, amb = bsp._lump(LUMP_AMBIENT_INDEX), bsp._lump(LUMP_AMBIENT)
     leaves = len(bsp.leafs)

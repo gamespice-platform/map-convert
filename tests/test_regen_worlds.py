@@ -33,6 +33,7 @@ class RegenWorldsSource(unittest.TestCase):
         d = tempfile.mkdtemp()
         repo, fake = os.path.join(d, "repo"), os.path.join(d, "fake")
         os.makedirs(os.path.join(repo, "sources"))
+        os.makedirs(os.path.join(repo, "model-library"))
         os.makedirs(fake)
         with open(os.path.join(fake, "bsp.py"), "w") as f:
             f.write(FAKE_BSP)
@@ -56,6 +57,18 @@ class RegenWorldsSource(unittest.TestCase):
         # the regen names the stored entry by the file's hash (sha256 of the empty fake source), not <game>/<name>
         self.assertIn("store %s" % os.path.join(self.last_repo, "sources", "cp_orange_x3.bsp"), log)
         self.assertIn("regen e3b0c44298fc1c14", log)
+
+    def test_no_model_store_stops_the_run(self):
+        # a worktree without .stores named ../../model-library, which was not there, and every lib/ prop drew as missing
+        import shutil
+        d = tempfile.mkdtemp()
+        repo = os.path.join(d, "repo")
+        os.makedirs(os.path.join(repo, "sources"))
+        env = dict(os.environ, GSBSP_PATH=os.path.join(d, "fake"), HEAVY="", TMPDIR=d)
+        p = subprocess.run(["bash", SCRIPT, repo, "w"], env=env, capture_output=True, text=True)
+        shutil.rmtree(d)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("no model store", p.stderr)
 
     def test_hyphen_bsp_still_matches(self):
         p, _ = self.run_regen(["gg-woods.bsp"], ["gg-woods"])
@@ -93,6 +106,7 @@ class RegenKeepsSettledFields(unittest.TestCase):
         repo, fake = os.path.join(d, "repo"), os.path.join(d, "fake")
         os.makedirs(os.path.join(repo, "sources"))
         os.makedirs(os.path.join(repo, "worlds", "w"))
+        os.makedirs(os.path.join(repo, "model-library"))
         os.makedirs(fake)
         open(os.path.join(repo, "sources", "w.bsp"), "w").close()
         open(os.path.join(fake, "bsp.py"), "w").write(REGEN_BSP)

@@ -4,7 +4,7 @@
 # Credit comes from <maps repo>/maps.json (id, author, source) or else maps/<id>/licence.json.
 # A map with a <maps repo>/rules/<id>/ directory (textures.tsv, free_textures.tsv ...) gets it as its map tier (--map-rules).
 # An existing world keeps its spawns, skin_materials and art-store licence rows (tools/keep_world_fields.py); surfaces, texture credit and props are rebuilt.
-# Every rebuilt world must pass tools/check_world_mesh.py (surface table fits its .bin) or the map exits 1.
+# Every rebuilt world must pass tools/check_world_mesh.py (surface table fits its .bin) and tools/check_model_store.py (its lib/ props are in the model store it names) or the map exits 1; no model store at all stops the run.
 # Then applies worlds/<id>/<id>.edits.json, the in-game editor's patch, when the map has one (tools/apply_world_edits.py).
 # Then bakes `ffa_spawns` (tools/bake_ffa_spawns.py) into the manifest and the world.
 # Spawns that face a wall are turned toward open space (tools/face_world_spawns.py), in both documents.
@@ -18,6 +18,8 @@ BSP="${GSBSP_PATH:-$HERE/..}/bsp.py"
 ROOT="$(cd "${1:?usage: regen_worlds.sh <maps repo> [ids...]}" && pwd)"; shift
 SRC="${SRC:-$ROOT/sources}"; GAME="${GAME:-arena}"
 STORES="$ROOT"; [ -d "$ROOT/.stores" ] && STORES="$ROOT/.stores"
+# no model store here (a worktree without .stores): the regen would name a directory that does not exist and every lib/ prop would draw as missing
+[ -d "$STORES/model-library" ] || { echo "regen_worlds: no model store at $STORES/model-library (link the checkout's .stores first)" >&2; exit 1; }
 ids=("$@"); [ ${#ids[@]} -eq 0 ] && ids=($(ls "$ROOT/maps"))
 rc=0
 for m in "${ids[@]}"; do
@@ -55,6 +57,8 @@ print("unknown -")' "$ROOT" "$m")
     [ -n "$keep" ] && { [ $r -eq 0 ] && python3 -P "$HERE/keep_world_fields.py" "$keep" "$ROOT/worlds/$m/$m.json" > /dev/null; rm -f "$keep"; }
     # a surface table that does not fit its bin draws garbage (arches, holes); fail the map rather than ship it
     [ $r -eq 0 ] && { python3 -P "$HERE/check_world_mesh.py" "$ROOT/worlds/$m/$m" || { r=1; rc=1; }; }
+    # every lib/ prop's model must be in the store the world names (tools/check_model_store.py)
+    [ $r -eq 0 ] && { python3 -P "$HERE/check_model_store.py" "$ROOT" "$m" --require-store > /dev/null || { r=1; rc=1; }; }
     # the in-game editor's committed patch goes over the kept world on every regen (tools/apply_world_edits.py; idempotent, fails on a set whose item is gone)
     edits="$ROOT/worlds/$m/$m.edits.json"
     [ $r -eq 0 ] && [ -f "$edits" ] && { python3 -P "$HERE/apply_world_edits.py" "$edits" "$ROOT/worlds/$m/$m.json" > /dev/null || { r=1; rc=1; }; }

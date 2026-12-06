@@ -5021,8 +5021,11 @@ def main(argv=None):
     # classes (bsp_mechanics.dropped_entities) and each trigger logic switches on later.
     dropped_ents = bsp_mechanics.dropped_entities(bsp)
     switched = bsp_mechanics.switched_off(bsp, entity_origin)
-    if dropped_ents or switched:
+    staging = bsp_mechanics.spawn_staging(bsp, entity_origin)
+    if dropped_ents or switched or staging:
         manifest["not_run"] = {"classes": dict(sorted(dropped_ents.items())), "switched_off": switched}
+        if staging:
+            manifest["not_run"]["spawn_staging"] = staging
     points, resupply, flags = objective_markers(bsp, doc, spawns)
     if points:
         manifest["control_points"] = points

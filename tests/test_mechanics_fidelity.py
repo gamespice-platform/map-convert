@@ -106,6 +106,42 @@ class Wedges(unittest.TestCase):
         self.assertEqual(len(bsp_mechanics.hurt_volumes(bsp, origin, bsp_import.hull_boxes)), 1)
 
 
+class TeamHurts(unittest.TestCase):
+    """A `trigger_hurt` behind a `filter_activator_tfteam` hurts one team, not everybody: cp-orange-z7's
+    anti-spy floors and spawn-room fields were imported as all-kill volumes (2026-12-06 map x mode audit)."""
+
+    def bsp(self, hurt_keys, filters):
+        b = Brush(box_planes((0, 0, 0), (64, 64, 16)))
+        hurt = dict({"classname": "trigger_hurt", "model": "*1", "spawnflags": "1", "damage": "500"}, **hurt_keys)
+        return Map([hurt] + filters, [b])
+
+    def red(self, **kw):
+        return dict({"classname": "filter_activator_tfteam", "targetname": "f", "TeamNum": "2", "Negated": "0"}, **kw)
+
+    def test_team_filter_names_the_team_it_passes(self):
+        self.assertEqual(bsp_mechanics.team_filters(self.bsp({}, [self.red()])), {"f": "red"})
+        self.assertEqual(bsp_mechanics.team_filters(self.bsp({}, [self.red(TeamNum="3")])), {"f": "blue"})
+        negated = self.red(Negated="Filter out entities that match criteria")
+        self.assertEqual(bsp_mechanics.team_filters(self.bsp({}, [negated])), {"f": "blue"})
+
+    def test_filtered_hurt_leaves_the_all_kill_list(self):
+        bsp = self.bsp({"filtername": "f"}, [self.red()])
+        mech = bsp_mechanics.mechanics(bsp, origin, lambda _t: [], 0.0, lambda y: y)
+        self.assertEqual(mech["hurt"], [])
+        (h,) = mech["hurt_team"]
+        self.assertEqual((h["team"], h["damage"]), ("red", 500.0))
+
+    def test_unfiltered_hurt_stays_and_no_empty_key(self):
+        mech = bsp_mechanics.mechanics(self.bsp({}, []), origin, lambda _t: [], 0.0, lambda y: y)
+        self.assertEqual(len(mech["hurt"]), 1)
+        self.assertNotIn("hurt_team", mech)
+
+    def test_hurt_behind_a_filter_nobody_passes_is_dropped(self):
+        dead = {"classname": "filter_activator_class", "targetname": "g", "filterclass": "npc_nothing", "Negated": "0"}
+        bsp = self.bsp({"filtername": "g"}, [dead])
+        self.assertEqual(bsp_mechanics.hurt_volumes(bsp, origin), [])
+
+
 def door_and_plate(plate_keys):
     door = {"classname": "func_door", "model": "*1", "speed": "100", "movedir": "90 0 0",
             "spawnflags": str(bsp_mechanics.SF_DOOR_TOUCH_OPENS)}
@@ -143,6 +179,20 @@ class SwitchedOff(unittest.TestCase):
         bsp.entities.append({"classname": "logic_timer", "OnTimer": "PLATE,Toggle,,0,-1"})
         (t,) = bsp_mechanics.switched_off(bsp, origin)
         self.assertEqual((t["class"], t["name"], t["by"]), ("trigger_teleport", "plate", ["func_button", "logic_timer"]))
+
+    def test_team_and_target_are_carried(self):
+        bsp = door_and_plate({"StartDisabled": "1", "filtername": "f"})
+        bsp.entities.append({"classname": "filter_activator_tfteam", "targetname": "f", "TeamNum": "3", "Negated": "0"})
+        bsp.entities.append({"classname": "logic_relay", "OnTrigger": "plate,Enable,,0,-1"})
+        (t,) = bsp_mechanics.switched_off(bsp, origin)
+        self.assertEqual((t["team"], t["target"]), ("blue", "back"))
+
+    def test_spawn_staging_is_listed_apart(self):
+        bsp = door_and_plate({"StartDisabled": "1", "target": "spawn_allies_shore_3"})
+        bsp.entities.append({"classname": "logic_relay", "OnTrigger": "plate,Enable,,0,-1"})
+        self.assertEqual(bsp_mechanics.switched_off(bsp, origin), [])
+        (t,) = bsp_mechanics.spawn_staging(bsp, origin)
+        self.assertEqual(t["name"], "plate")
 
     def test_spawn_enabled_and_never_enabled_are_not_listed(self):
         bsp = door_and_plate({"StartDisabled": "1"})

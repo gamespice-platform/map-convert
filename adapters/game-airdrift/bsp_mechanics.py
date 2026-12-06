@@ -315,19 +315,58 @@ def gravity_volumes(bsp, origin_of, cut=None):
     return out
 
 
-def hurt_volumes(bsp, origin_of, cut=None):
+TEAM_NAMES = {"2": "red", "3": "blue"}
+
+
+def team_filters(bsp):
+    """Filter name -> the one team it passes (`red` or `blue`), from `filter_activator_tfteam`:
+    `TeamNum` 2 or 3, the other team when `Negated`. A filter that passes neither (any other
+    team number) is left out, as is every other filter class."""
+    out = {}
+    for e in bsp.entities:
+        if e.get("classname", "") != "filter_activator_tfteam":
+            continue
+        team = TEAM_NAMES.get(e.get("TeamNum", "").strip())
+        if team is None:
+            continue
+        negated = e.get("Negated", "0").strip().lower() in ("1", "filter out entities that match criteria")
+        if negated:
+            team = "blue" if team == "red" else "red"
+        out[e.get("targetname", "").strip().lower()] = team
+    out.pop("", None)
+    return out
+
+
+def hurt_volumes(bsp, origin_of, cut=None, teams=None):
     """`trigger_hurt`: damage per second. A timer run has no health, so the game reads a
-    lethal one (100 or more) as a death -- back to the spawn -- and the rest as nothing."""
+    lethal one (100 or more) as a death -- back to the spawn -- and the rest as nothing.
+
+    A hurt behind a team filter (`filtername` -> `filter_activator_tfteam`: a spawn room's
+    field that kills the enemy side only, an anti-spy floor) is not for everybody. With
+    [param teams] (a list) it is appended there as `{min, max, damage, team}`, the team it
+    HURTS, and left out of the returned list; without, it is kept as it always was. Behind
+    a filter nobody passes (an inert one, see [method inert_filters]) it is dropped."""
     out = []
+    by_team = team_filters(bsp)
+    inert = inert_filters(bsp)
     for e in bsp.entities:
         if e.get("classname") != "trigger_hurt" or _starts_off(bsp, e):
             continue
         if not _int(e, "spawnflags", 1) & SF_TRIGGER_CLIENTS:
             continue
+        name = e.get("filtername", "").strip().lower()
+        if name and name in inert:
+            continue
         damage = _float(e, "damage", 10.0)
+        team = by_team.get(name) if name else None
         for lo, hi in cut_brushes(bsp, e, origin_of, cut):
             g = godot_box(lo, hi)
-            out.append({"min": g[0], "max": g[1], "damage": damage})
+            box = {"min": g[0], "max": g[1], "damage": damage}
+            if team and teams is not None:
+                box["team"] = team
+                teams.append(box)
+            else:
+                out.append(box)
     return out
 
 
@@ -548,31 +587,57 @@ def dropped_entities(bsp):
 SWITCHED = ("trigger_push", "trigger_gravity", "trigger_hurt", "trigger_teleport")
 
 
-def switched_off(bsp, origin_of):
-    """The triggers left out for starting off that the map's logic switches on later, so a
-    manifest names each one the game does not run rather than dropping it silently:
-    `{class, name, by, min, max}`, where `by` is the sorted classes whose outputs Enable or
-    Toggle it (a `logic_timer` or a button, which this game does not run) and the box is
-    Godot's, around all its brushes. A trigger nothing ever switches on is dead, not listed."""
+def _switched(bsp, origin_of, staging):
     by = collections.defaultdict(set)
     from gsbsp.movers import outputs
     for e in bsp.entities:
         for o in outputs(e):
             if o["input"].lower() in ("enable", "toggle"):
                 by[o["target"].strip().lower()].add(e.get("classname", ""))
+    teams = team_filters(bsp)
     out = []
     for e in bsp.entities:
         cls = e.get("classname", "")
         name = e.get("targetname", "").strip().lower()
         if cls not in SWITCHED or not name or name not in by or not _starts_off(bsp, e):
             continue
+        is_staging = cls == "trigger_teleport" and e.get("target", "").strip().lower().startswith("spawn")
+        if is_staging != staging:
+            continue
         boxes = entity_brushes(bsp, e, origin_of)
         if not boxes:
             continue
         g = godot_box([min(b[0][a] for _i, b in boxes) for a in range(3)],
                       [max(b[1][a] for _i, b in boxes) for a in range(3)])
-        out.append({"class": cls, "name": name, "by": sorted(by[name]), "min": g[0], "max": g[1]})
+        row = {"class": cls, "name": name, "by": sorted(by[name]), "min": g[0], "max": g[1]}
+        if cls == "trigger_teleport":
+            row["target"] = e.get("target", "").strip()
+        team = teams.get(e.get("filtername", "").strip().lower())
+        if team:
+            row["team"] = team
+        out.append(row)
     return out
+
+
+def switched_off(bsp, origin_of):
+    """The triggers left out for starting off that the map's logic switches on later, so a
+    manifest names each one the game does not run rather than dropping it silently:
+    `{class, name, by, min, max}`, where `by` is the sorted classes whose outputs Enable or
+    Toggle it (a `logic_timer` or a button, which this game does not run) and the box is
+    Godot's, around all its brushes. A trigger nothing ever switches on is dead, not listed.
+    A teleport also carries its `target`, and the `team` its `filter_activator_tfteam` lets
+    through. Teleports that only move a player between spawn groups are [method spawn_staging]."""
+    return _switched(bsp, origin_of, False)
+
+
+def spawn_staging(bsp, origin_of):
+    """The switched-off teleports whose destination is a spawn (a `target` named `spawn...`):
+    they re-seat a player who has just spawned from one spawn group into the next (wn71's
+    `allied_tele_b*` move the allies from the landing craft to the shore once the round
+    moves on). They gate no part of the map, so a manifest lists them apart from
+    [method switched_off]: a reader asking "does something I need stay shut" is not asking
+    about them. Same row shape."""
+    return _switched(bsp, origin_of, True)
 
 
 def trap_blocks(bsp, traps, origin_of, destinations):
@@ -638,12 +703,17 @@ def mechanics(bsp, origin_of, destinations, lift, yaw_to_godot, traps=(), cut=No
         b["destination"] = [at[0], at[1] + lift, at[2]]
         b["destination_yaw"] = yaw_to_godot(b.pop("yaw_src"))
         blocks.append(b)
-    return {
+    team_hurt = []
+    hurt = hurt_volumes(bsp, origin_of, cut, team_hurt)
+    out = {
         "water": water_volumes(bsp, origin_of),
         "push": push_volumes(bsp, origin_of, inert, cut) + booster_volumes(bsp, origin_of, inert),
         "gravity": gravity_volumes(bsp, origin_of, cut),
-        "hurt": hurt_volumes(bsp, origin_of, cut),
+        "hurt": hurt,
         "conveyors": conveyors(bsp, origin_of),
         "ladders": ladders(bsp, origin_of),
         "blocks": blocks,
     }
+    if team_hurt:
+        out["hurt_team"] = team_hurt
+    return out

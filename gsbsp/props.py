@@ -19,10 +19,13 @@ from . import reader
 
 
 def norm_model(name):
-    """A model path as matched: lowercase, forward slashes, no doubled slash, no leading slash."""
+    """A model path as matched: lowercase, forward slashes, no doubled slash, no leading slash or "./"."""
     n = str(name or "").strip().lower().replace("\\", "/")
     while "//" in n:
         n = n.replace("//", "/")
+    # some maps spell a stock model "./models/...": the same model, or it misses its size and pick rows
+    while n.startswith("./"):
+        n = n[2:]
     return n.lstrip("/")
 
 

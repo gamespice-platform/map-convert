@@ -18,7 +18,7 @@ from gsbsp import mdl, models, vtf  # noqa: E402
 POINTS = [(0, 0, 0), (0, 100, 0), (0, 0, 50)]
 
 
-def make_mdl():
+def make_mdl(skins=False):
     d = bytearray(1024)
     d[0:4] = b"IDST"
     struct.pack_into("<i", d, 4, 48)
@@ -39,6 +39,13 @@ def make_mdl():
     struct.pack_into("<i", d, 536 + 84, 0)                  # vertexindex
     struct.pack_into("<i", d, 700, 0)                       # mesh material 0
     struct.pack_into("<i", d, 700 + 12, 0)                  # vertexoffset
+    if skins:
+        # a second texture "rust" at 464 and three families of one slot at 500: wood, rust, wood again
+        struct.pack_into("<ii", d, 204, 2, 400)
+        struct.pack_into("<i", d, 464, 900 - 464)
+        d[900:900 + 4] = b"rust"
+        struct.pack_into("<iii", d, 220, 1, 3, 500)
+        struct.pack_into("<hhh", d, 500, 0, 1, 0)
     return bytes(d)
 
 
@@ -140,6 +147,22 @@ class Models(unittest.TestCase):
         del pak["models/props/crate.vvd"]
         with self.assertRaises(mdl.ModelError):
             models.convert(pak, "models/props/crate.mdl")
+
+    def test_skin_families_get_their_own_textures(self):
+        wood = b'"VertexLitGeneric"\n{\n"$basetexture" "models/props/wood"\n}\n'
+        rust = b'"VertexLitGeneric"\n{\n"$basetexture" "models/props/rust"\n}\n'
+        pak = {"models/props/crate.mdl": make_mdl(skins=True), "models/props/crate.vvd": make_vvd(),
+               "models/props/crate.dx90.vtx": make_vtx(),
+               "materials/models/props/wood.vmt": wood, "materials/models/props/wood.vtf": make_vtf(),
+               "materials/models/props/rust.vmt": rust, "materials/models/props/rust.vtf": make_vtf()}
+        glbs = []
+        glb, rec = models.convert(pak, "models/props/crate.mdl", skin_glbs=glbs)
+        self.assertEqual([f["materials"][0]["name"] for f in rec["skins"]], ["rust", "wood"])
+        self.assertEqual([f["same"] for f in rec["skins"]], [False, True])
+        self.assertTrue(glbs[0].startswith(b"glTF"))
+        self.assertIsNone(glbs[1])
+        self.assertEqual(models.skin_materials(pak, ["models/p/crate.mdl", "models/props/crate.mdl"]),
+                         ["models/props/rust", "models/props/wood"])
 
     def test_index_file(self):
         with tempfile.TemporaryDirectory() as t:

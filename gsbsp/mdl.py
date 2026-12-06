@@ -2,8 +2,8 @@
 
 A map packs the models it places in its pakfile, so the geometry is in the source and nothing
 has to be guessed from the file name. Reads studio format v44 to v49, LOD 0, body group 0
-(the default of each body part) and the dx90 strip list; skinning is ignored (a prop is
-static). Output is in game metres and Godot axes like `mesh.py`; `write_glb` stores one.
+(the default of each body part) and the dx90 strip list; bone skinning is ignored (a prop is
+static). Every skin family's materials are read (`skins`), so a placed prop's `skin` can be drawn. Output is in game metres and Godot axes like `mesh.py`; `write_glb` stores one.
 Standard library only. Models are the author's work: they go to the raw store, never into a
 shipped map repository.
 """
@@ -27,17 +27,20 @@ class ModelError(ValueError):
 
 class Model:
     """`name`, `hull` (min, max in source units), `materials` [vmt path stems with cdmaterials
-    applied, lower case] and `meshes` [(material index, [(x, y, z, nx, ny, nz, u, v)] , [i, i, i...])]."""
+    applied, lower case], `meshes` [(material index, [(x, y, z, nx, ny, nz, u, v)] , [i, i, i...])] and `skins`
+    [the material names of skin families 1.., slot for slot with `materials`]."""
 
-    def __init__(self, name, hull, materials, meshes, cdmaterials=()):
+    def __init__(self, name, hull, materials, meshes, cdmaterials=(), skins=()):
         self.name, self.hull, self.materials, self.meshes = name, hull, materials, meshes
         self.cdmaterials = list(cdmaterials)
+        self.skins = [list(s) for s in skins]
 
-    def material_paths(self, pak):
+    def material_paths(self, pak, materials=None):
         """Each material's vmt path inside the pakfile (`pak` any container of lower-case names),
-        trying every cdmaterials directory; the bare name when none of them holds it."""
+        trying every cdmaterials directory; the bare name when none of them holds it. `materials` is a skin
+        family's names (default family 0)."""
         out = []
-        for m in self.materials:
+        for m in (self.materials if materials is None else materials):
             hit = next((d + "/" + m for d in self.cdmaterials if "materials/%s/%s.vmt" % (d, m) in pak), None)
             out.append(hit or m)
         return out
@@ -73,10 +76,13 @@ def parse(mdl, vvd, vtx):
     for i in range(ntex):
         base = texi + 64 * i
         texnames.append(_cstr(mdl, base + struct.unpack_from("<i", mdl, base)[0]).lower().replace("\\", "/"))
-    skin0 = list(struct.unpack_from("<%dh" % nskinref, mdl, skini)) if nskinref and nfam else list(range(ntex))
+    families = [list(struct.unpack_from("<%dh" % nskinref, mdl, skini + 2 * nskinref * f)) for f in range(nfam)] \
+        if nskinref and nfam else [list(range(ntex))]
+    skin0 = families[0]
 
-    def material(skin_slot):
-        t = skin0[skin_slot] if skin_slot < len(skin0) else skin_slot
+    def material(skin_slot, family=None):
+        fam = skin0 if family is None else family
+        t = fam[skin_slot] if skin_slot < len(fam) else skin_slot
         n = texnames[t] if t < len(texnames) else ""
         return n  # resolved against cdmaterials below
 
@@ -151,8 +157,10 @@ def parse(mdl, vvd, vtx):
                         idx_out.append(remap[g])
             if idx_out:
                 meshes.append((mat, verts_out, idx_out))
-    mats = [material(s) for s in range(max([m for m, _, _ in meshes] + [-1]) + 1)]
-    return Model(name, hull, mats, meshes, cds)
+    slots = range(max([m for m, _, _ in meshes] + [-1]) + 1)
+    mats = [material(s) for s in slots]
+    skins = [[material(s, fam) for s in slots] for fam in families[1:]]
+    return Model(name, hull, mats, meshes, cds, skins)
 
 
 def _norm_tri(vs, idx):

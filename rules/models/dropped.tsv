@@ -20,3 +20,4 @@
 (^|/)christmas_lights_\w+\.mdl$	decoration	a string of bulbs measured as a whole room (up to 32 m): a box would wall off the room and a thin string has no free model
 (^|/)volume_light_\d+\.mdl$	effect	a light-shaft cone: the map's own lights and our engine's fog and glow draw it
 (^|/)(pigeon|police|advisor|alyx|breen)\.mdl$	character	a non-player figure: our games spawn their own players and NPCs
+(^|/)(crow|seagull)\.mdl$	creature	an ambient bird that flies off when a player comes near: a still stand-in reads as a dark box floating in the air

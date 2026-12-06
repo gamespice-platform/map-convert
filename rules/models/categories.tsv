@@ -1,4 +1,8 @@
 # name regex (on the model's file name)	library id regexes, best first, joined by | (NONE = generated only)	default w	h	d (m, when no size is known)	generated shape if nothing fits: box|cyl	colour; an optional 8th column "fixed" ignores the measured size (a weapon header box is an idle-pose hull, not its shape) and uses the default w h d
+# Wrong picks (2026-12-06, bsp-props-float-2): a freight boxcar drew a cardboard box, a cooling tank a fire extinguisher and a street trash bin a trash bag, because a name word matched a smaller thing's category
+^(boxcar\d*)$	dm_traincar	2.9	3.0	8.4	box	6a4a3a
+^coolingtank(01)?$	NONE	4.0	4.5	4.0	cyl	8a8a80
+^(trashbin\d+[a-z]?)$	dm_indoorbin|trash_can|trashcan	0.5	0.8	0.5	cyl	3a5a3a
 # Converter left-overs (2026-12-05, fc-footage-fix-converter #15316/#15317): the shape-only pick put a stool on a flood light, a duck on a basketball, toilet paper on tubes and a plant on pipes; these are plain fixtures drawn as own CC0 boxes or cylinders at the model's measured size (the default size applies only when no bounds are known)
 ^(cara_82hatchback\w*|moskovitch|niva|uaz)$	dm_carhatch	1.7	1.4	4.0	box	7a6a58
 ^(taxi_city)$	kenney_car_kit_taxi	1.8	1.5	4.2	box	c8a830

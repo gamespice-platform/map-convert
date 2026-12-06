@@ -37,13 +37,25 @@ def load(path=None):
 
 
 class Vpk:
-    """The model headers of a game directory (`<name>_dir.vpk` and its parts), for the size of a stock model."""
+    """The model headers of game directories (`<name>_dir.vpk` and its parts), for the size of a stock model.
+    Several archives are read in the order given; the first that holds the model wins."""
 
     def __init__(self, dir_vpk):
-        self.vpk = _vpk.Vpk(dir_vpk)
+        paths = [dir_vpk] if isinstance(dir_vpk, str) else list(dir_vpk)
+        self.vpks = [_vpk.Vpk(p) for p in paths]
+
+    def _get(self, model):
+        for v in self.vpks:
+            try:
+                b = v.get(model)
+            except FileNotFoundError:       # a dedicated-server install lists archive parts it does not ship
+                continue
+            if b is not None:
+                return b
+        return None
 
     def bounds(self, model):
-        b = self.vpk.get(model)
+        b = self._get(model)
         if b is None:
             return None
         if len(b) < 152 or b[:4] != b"IDST":
@@ -111,7 +123,29 @@ def _listed(path):
     return out
 
 
+def _headers(args):
+    """Append a header row for every listed model the dims table lacks, read from the stock archives alone.
+    For models placed by maps outside the store (a game's own converted maps), which a store walk never counts."""
+    if not args.game_vpk or not getattr(args, "models", None):
+        raise SystemExit("modeldims: --headers needs --game-vpk and --models")
+    vpk = Vpk(args.game_vpk)
+    old_dims = load(os.path.join(args.out, DIMS))
+    added = 0
+    with open(os.path.join(args.out, DIMS), "a", encoding="utf-8") as f:
+        for m in sorted(_listed(args.models)):
+            if m in old_dims:
+                continue
+            b = vpk.bounds(m)
+            if b:
+                f.write("%s\t%s\t%s\theader\n" % (m, "\t".join("%.4f" % v for v in b[0]), "\t".join("%.4f" % v for v in b[1])))
+                added += 1
+    print("modeldims: %d listed models given a header size" % added)
+    return 0
+
+
 def cmd(args):
+    if getattr(args, "headers", False):
+        return _headers(args)
     root = args.root or store.default_root()
     with open(os.path.join(root, "index.json")) as f:
         index = json.load(f)

@@ -54,9 +54,10 @@ def _material_texture(pak, path, cache):
     return cache[path]
 
 
-def convert(pak, key, cache=None, glb=True):
+def convert(pak, key, cache=None, glb=True, skin_glbs=None):
     """(glb bytes or None, record) for the packed model `key` ("models/x/y.mdl"), or raises
-    `mdl.ModelError`. `glb=False` skips the textures and the file: the measure an importer needs."""
+    `mdl.ModelError`. `glb=False` skips the textures and the file: the measure an importer needs. A `skin_glbs`
+    list gets one entry per skin family 1.. (glb bytes, or None when it draws family 0's materials)."""
     cache = {} if cache is None else cache
     stem = key[:-4]
     vtx = pak.get(stem + ".dx90.vtx") or pak.get(stem + ".dx80.vtx") or pak.get(stem + ".sw.vtx")
@@ -76,11 +77,33 @@ def convert(pak, key, cache=None, glb=True):
     rec = {"packed": True, "triangles": m.triangles(), "min": [round(v, 4) for v in lo], "max": [round(v, 4) for v in hi],
            "size": [round(b - a, 4) for a, b in zip(lo, hi)], "centre": [round((a + b) / 2, 4) for a, b in zip(lo, hi)],
            "materials": mats}
+    skins = _skins(pak, m, paths, cache, glb)
+    if skins:
+        rec["skins"] = [{"materials": f["materials"], "same": f["same"]} for f in skins]
+    if glb and skin_glbs is not None:
+        # a family that draws family 0's materials needs no file of its own
+        skin_glbs.extend(None if f["same"] else mdl.to_glb(m, f["textures"]) for f in skins)
     return (mdl.to_glb(m, textures) if glb else None), rec
 
 
+def _skins(pak, m, paths, cache, glb):
+    """Skin families 1.. of `m` in order (a prop's `skin` N is entry N-1), each {materials (like rec["materials"]),
+    textures (png by slot), same (draws family 0's materials)}."""
+    out = []
+    for names in m.skins:
+        fam_paths = m.material_paths(pak, names)
+        textures, mats = {}, []
+        for i, p in enumerate(fam_paths):
+            png, avg = _material_texture(pak, p, cache) if glb else (None, None)
+            if png:
+                textures[i] = png
+            mats.append({"name": names[i], "vmt": p, "average": avg})
+        out.append({"materials": mats, "textures": textures, "same": fam_paths == paths})
+    return out
+
+
 def skin_materials(pak, keys):
-    """Sorted material names (`.vmt` path stems, first skin) of the packed models among `keys` -- the names a
+    """Sorted material names (`.vmt` path stems, every skin family) of the packed models among `keys` -- the names a
     converter bakes a prop's surfaces under, so a world document can say what each is drawn with. A model the
     pak does not hold, or this reader cannot parse, adds none."""
     out = set()
@@ -92,7 +115,8 @@ def skin_materials(pak, keys):
             _glb, rec = convert(pak, key, glb=False)
         except (mdl.ModelError, struct_error):
             continue
-        out.update(m["vmt"] for m in rec["materials"] if m.get("vmt"))
+        for mats in [rec["materials"]] + [f["materials"] for f in rec.get("skins", ())]:
+            out.update(m["vmt"] for m in mats if m.get("vmt"))
     return sorted(out)
 
 
@@ -117,7 +141,8 @@ def extract(bsp, out_dir=None, notes=None):
     index, cache = {}, {}
     for key in sorted(k for k in pak if k.endswith(".mdl") and k.startswith("models/")):
         try:
-            glb, rec = convert(pak, key, cache, glb=out_dir is not None)
+            skin_glbs = []
+            glb, rec = convert(pak, key, cache, glb=out_dir is not None, skin_glbs=skin_glbs)
         except (mdl.ModelError, IndexError, KeyError, struct_error) as e:
             notes.append("%s not converted: %s" % (key, e))
             index[key] = {"packed": False, "error": str(e)}
@@ -128,6 +153,11 @@ def extract(bsp, out_dir=None, notes=None):
             with open(dest, "wb") as f:
                 f.write(glb)
             rec["glb"] = key[:-4] + ".glb"
+            for n, (fam, data) in enumerate(zip(rec.get("skins", ()), skin_glbs), 1):
+                fam["glb"] = rec["glb"] if data is None else "%s.skin%d.glb" % (key[:-4], n)
+                if data is not None:
+                    with open(os.path.join(out_dir, fam["glb"]), "wb") as f:
+                        f.write(data)
         rec["count"] = counts.get(key, 0)
         index[key] = rec
     for key, n in counts.items():

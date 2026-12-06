@@ -7,6 +7,7 @@
 #          counts again, puts back any world whose boxed or missing count grew, then runs the model-store and texture gates.
 # --post   posts the table as a note on the Nightly item fill-models-status and files one item per map over the threshold
 #          (idempotent: a map's item key is fill-models-<id>). Exit 3 when a map is over the threshold, as the table does.
+# --post-only posts from an --out dir an earlier run wrote (the Nightly job measures as the work user and posts as the panel user).
 # Evidence (counts, plan, table) is kept in --out (default ~/fill-models/<timestamp>). Regen runs through heavy unless HEAVY= is set.
 # The counts are store-based: a lib/ stand-in is "resolved" when its file is in the store the world names, which is what the
 # Nightly Map Manager checks. (propaudit's lib_missing is manifest-based and lists own_* and dm_* ids the manifest does not carry.)
@@ -17,11 +18,12 @@ PY="python3 -P"
 usage() { echo "usage: fill_models.sh <maps repo> [--apply] [--threshold N] [--post] [--out DIR] [ids...]" >&2; exit 2; }
 [ $# -ge 1 ] || usage
 REPO="$(cd "$1" && pwd)" || usage; shift
-APPLY=0; POST=0; THRESH=10; OUT=""; ids=()
+APPLY=0; POST=0; POSTONLY=0; THRESH=10; OUT=""; ids=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --apply) APPLY=1 ;;
         --post) POST=1 ;;
+        --post-only) POST=1; POSTONLY=1 ;;
         --threshold) THRESH="$2"; shift ;;
         --out) OUT="$2"; shift ;;
         -*) usage ;;
@@ -34,6 +36,7 @@ mkdir -p "$OUT" && chmod 755 "$OUT" || exit 2
 FM="$PY $HERE/fill_models.py"
 rc=0
 
+if [ "$POSTONLY" = 0 ]; then
 $FM count "$REPO" "${ids[@]}" --out "$OUT/before.json" || exit 2
 $PY "$CONV/bsp.py" propaudit "$REPO/worlds" --json "$OUT/propaudit-before.json" > "$OUT/propaudit-before.txt" 2>&1
 
@@ -72,6 +75,7 @@ for k in sorted(a):
 fi
 fi
 
+fi
 args=("$OUT/before.json"); [ -s "$OUT/after.json" ] && args+=("$OUT/after.json")
 $FM table "${args[@]}" --plan "$OUT/plan.json" --threshold "$THRESH" | tee "$OUT/table.txt"
 trc=${PIPESTATUS[0]}

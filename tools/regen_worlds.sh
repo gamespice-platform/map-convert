@@ -22,12 +22,15 @@ ids=("$@"); [ ${#ids[@]} -eq 0 ] && ids=($(ls "$ROOT/maps"))
 rc=0
 for m in "${ids[@]}"; do
     # A map id is hyphenated (cp-orange-x3) while its source BSP may keep the underscores (cp_orange_x3.bsp).
-    f="$(find "$SRC/" -maxdepth 2 \( -iname "*$m.bsp" -o -iname "*${m//-/_}.bsp" \) | head -1)"
+    # Only the id itself or the id after a prefix separator (cs_mansion); a bare suffix glob took dm-scarletdevilmansion.bsp for mansion.
+    f="$(find "$SRC/" -maxdepth 2 \( -iname "$m.bsp" -o -iname "*[_-]$m.bsp" -o -iname "${m//-/_}.bsp" -o -iname "*[_-]${m//-/_}.bsp" \) | head -1)"
     # No source file named for the id: the lossless store may already hold it as <game>/<id> (a map stored once, e.g. from a versioned archive name). store_alias.py prefers the hashed <game>/<id>~<hash> entry to the bare alias and refuses an entry whose source is no BSP.
     entry=""
     if [ -z "$f" ]; then
         entry="$(python3 -P "$HERE/store_alias.py" "${GSBSP_STORE:-$HOME/mapsrc/store}" "$GAME/$m")"
-        [ -z "$entry" ] && { echo "$m NO SOURCE"; rc=1; continue; }
+        # last, the old loose suffix match, for a source named with no separator before the id
+        [ -z "$entry" ] && f="$(find "$SRC/" -maxdepth 2 \( -iname "*$m.bsp" -o -iname "*${m//-/_}.bsp" \) | head -1)"
+        [ -z "$entry" ] && [ -z "$f" ] && { echo "$m NO SOURCE"; rc=1; continue; }
     fi
     read -r author page < <(python3 -P -c 'import json,sys
 r,m=sys.argv[1:3]

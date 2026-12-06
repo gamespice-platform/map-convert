@@ -62,6 +62,18 @@ class RegenWorldsSource(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn("gg-woods exit 0", p.stdout)
 
+    def test_prefixed_source_beats_longer_name(self):
+        # mansion was regenerated from dm-scarletdevilmansion.bsp: an id ending another map's name must not take it
+        p, log = self.run_regen(["dm-scarletdevilmansion.bsp", "cs_mansion.bsp"], ["mansion"])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("store %s" % os.path.join(self.last_repo, "sources", "cs_mansion.bsp"), log)
+        self.assertNotIn("scarletdevil", log)
+
+    def test_loose_suffix_still_found_last(self):
+        p, log = self.run_regen(["dodmansion.bsp"], ["mansion"])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("store %s" % os.path.join(self.last_repo, "sources", "dodmansion.bsp"), log)
+
     def test_missing_source_is_reported(self):
         p, _ = self.run_regen(["other.bsp"], ["cp-orange-x3"])
         self.assertEqual(p.returncode, 1)

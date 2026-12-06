@@ -990,6 +990,10 @@ def read(prefix):
         doc = json.load(f)
     with open(prefix + ".bin", "rb") as f:
         blob = f.read()
+    # A .bin is gitignored next to a committed .json: a stale one decodes into garbage hulls without this check.
+    want = doc.get("bin", {}).get("sha256")
+    if want and hashlib.sha256(blob).hexdigest() != want:
+        raise ValueError("%s.bin does not match its manifest (stale or partial; regenerate the pair)" % prefix)
     if doc.get("bin", {}).get("compression") == "gzip":
         blob = gzip.decompress(blob)
     if doc.get("format") != FORMAT or int(doc.get("version", 0)) > VERSION:

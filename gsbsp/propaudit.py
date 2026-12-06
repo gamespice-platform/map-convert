@@ -21,8 +21,21 @@ partner. Each off-scale record gets a cause:
 - `modelscale`: the record's `scale` is not 1 and the source size is only known unscaled;
 - `standin`: the stand-in's own proportions (the longest side fits, the rest does not).
 
+Then how each record sits against the original placement (model_dims.tsv, the MDL's own box, is the truth):
+
+- `bounds_off`: the record's `bounds`/`collide` box differs from the model's box (times `scale`, turned by `tilt`) by
+  more than --bounds-tol (default 2%) on a side: the converter's placement sum is wrong;
+- `lifted`: no `bounds`/`collide`, so the runtime stands the stand-in on the model origin, and the model's bottom is
+  more than --lift-tol (default 0.08 m) off its origin: drawn floating (or sunk) by that much;
+- `tilted` and `skinned`: records whose original is pitched or rolled (`tilt`) or not on skin 0 (`skin`); the runtime
+  draws stand-ins upright in their own colours, so these count what it leaves out;
+- with `--support`, each world's `.bin` (its collision hulls and surfaces) and its other props' boxes are read and a
+  prop is `floating` when nothing holds its drawn bottom (within --lift-tol at five points; a base sunk into terrain
+  up to 0.5 m holds) but the original's bottom was held, and `hung` when the original was not held either (a bird, a
+  sign: the map's own, not an error). A prop whose top touches a ceiling or a solid prop is mounted and neither.
+
 `--json PATH` writes every map's numbers and the flagged records; `--max-outliers N`, `--max-blobs N` and
-`--max-offscale-share F` make the command exit 1 when a map is over (0 turns each check off; none is on by default).
+`--max-offscale-share F`, `--max-bounds-off N`, `--max-lifted N` and `--max-floating N` make the command exit 1 when a map is over (0 turns each check off; none is on by default).
 """
 
 import glob
@@ -32,9 +45,10 @@ import os
 import struct
 import sys
 
-from . import modeldims, modelmap
+from . import modeldims, modelmap, props as _props
 
 LOW, HIGH, OUTLIER, DISTORT = 0.8, 1.25, 10.0, 2.5
+BOUNDS_TOL, LIFT_TOL, SINK = 0.02, 0.08, 0.5
 MIN_SIDE = 0.05  # a source side under this is a decal or a sprite; its ratio says nothing
 UNMAPPED = ("placeholder_box", "measured_box")
 LABELS = UNMAPPED + ("detail", "dropped", "skybox")
@@ -232,11 +246,50 @@ def judge(rec, src, out, low=LOW, high=HIGH, outlier=OUTLIER, distort=DISTORT):
     return ratio, flags, cause
 
 
-def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, distort=DISTORT):
+def model_box(rec, dims_tbl):
+    """(lo, hi) of the record's model from model_dims.tsv, times `scale` and turned by `tilt`, relative to its origin
+    in the yaw's frame (metres, Godot axes), or None for a model with no row."""
+    row = dims_tbl.get(rec.get("model", ""))
+    if not row:
+        return None
+    k = float(rec.get("scale", 1.0))
+    lo, hi = [v * k for v in row[0]], [v * k for v in row[1]]
+    t = rec.get("tilt")
+    if t and (t[0] or t[1]):
+        lo, hi = _props.turned_box(_props.tilt_godot(t[0], t[1]), lo, hi)
+    return lo, hi
+
+
+def placement(rec, dims_tbl, bounds_tol=BOUNDS_TOL, lift_tol=LIFT_TOL):
+    """(flags, drawn bottom, source bottom) of how a stand-in record sits against the original placement (see the module
+    docstring); the bottoms are world heights, None when unknown."""
+    flags = []
+    if rec.get("tilt"):
+        flags.append("tilted")
+    if rec.get("skin"):
+        flags.append("skinned")
+    mb = model_box(rec, dims_tbl)
+    src = None if mb is None else rec["at"][1] + mb[0][1]
+    b = rec.get("bounds") or rec.get("collide")
+    if isinstance(b, dict) and b.get("box"):
+        bottom = b["at"][1] - b["box"][1] / 2.0   # GSMapPropFit puts the drawn bottom on the box's
+        if mb is not None:
+            want = [hi - lo for lo, hi in zip(*mb)]
+            if any(w >= MIN_SIDE and abs(g - w) > bounds_tol * w for g, w in zip(b["box"], want)):
+                flags.append("bounds_off")
+        return flags, bottom, bottom   # the box is the original's: its bottom is the original's bottom
+    bottom = rec["at"][1]
+    if src is not None and abs(src - bottom) > lift_tol:
+        flags.append("lifted")
+    return flags, bottom, bottom if src is None else src
+
+
+def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, distort=DISTORT, bounds_tol=BOUNDS_TOL,
+              lift_tol=LIFT_TOL, support=None):
     props = doc.get("props", [])
     out = {"map": name, "props": len(props), "boxes": 0, "lib": 0, "lib_unbounded": 0, "kit": 0, "kit_missing": 0, "lib_missing": 0,
            "measured": 0, "unmeasured": 0, "offscale": 0, "outliers": 0, "distorted": 0, "causes": {}, "worst": [], "unmapped_models": {},
-           "licence": {}}
+           "licence": {}, "bounds_off": 0, "lifted": 0, "tilted": 0, "skinned": 0, "floating": 0, "hung": 0, "placed": []}
     for m in doc.get("licence", {}).get("models", []):
         label = m["stand_in"] if m["stand_in"] in LABELS else "stand_in"
         out["licence"][label] = out["licence"].get(label, 0) + m["count"]
@@ -249,6 +302,8 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
             if rec.get("box"):
                 out["boxes"] += 1
             continue
+        if not rec.get("sky3d") and rec.get("follows") is None:
+            _placed(out, rec, sid, dims_tbl, bounds_tol, lift_tol, support)
         lib = sid.startswith("lib/")
         out["lib" if lib else "kit"] += 1
         if lib and not rec.get("bounds") and not rec.get("collide"):
@@ -281,10 +336,108 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
     return out
 
 
-def audit_world(path, stand, dims_tbl, **kw):
+def _placed(out, rec, sid, dims_tbl, bounds_tol, lift_tol, support):
+    flags, bottom, src = placement(rec, dims_tbl, bounds_tol, lift_tol)
+    if support is not None:
+        # a lamp or sign hung from a ceiling is held from above
+        if not support.holds(rec, bottom, lift_tol) and not support.mounted(rec, lift_tol):
+            flags.append("floating" if support.holds(rec, src, lift_tol) else "hung")
+    for fl in flags:
+        out[fl] += 1
+    if set(flags) & {"bounds_off", "lifted", "floating"}:
+        out["placed"].append({"model": rec.get("model", ""), "stand_in": sid, "at": rec.get("at"), "flags": flags,
+                              "off": round(bottom - src, 3)})
+
+
+class Support:
+    """What holds a prop up in one converted world: its collision hulls, its walkable surfaces (displacements and
+    collide meshes; a hull is only a brush) and the solid boxes of its props."""
+
+    CELL = 4.0
+
+    def __init__(self, mesh_obj, props):
+        from . import audit
+        boxes = []
+        for r in props:
+            # a solid prop with only bounds still collides: the game fits its stand-in into them
+            b = (r.get("collide") or r.get("bounds")) if r.get("solid") else None
+            if "box" in r and r.get("solid"):
+                b = {"box": r["box"], "at": r["at"], "yaw": r.get("yaw", 0.0)}
+            if isinstance(b, dict) and b.get("box"):
+                boxes.append({"at": b["at"], "size": b["box"], "yaw": b.get("yaw", 0.0)})
+        self.parts = audit.Union(audit.Hulls(mesh_obj.hulls), audit.Boxes(boxes))
+        self.tris = {}
+        for srf in mesh_obj.surfaces:
+            if not (srf.collide or srf.displacement) or not srf.index:
+                continue
+            for i in range(0, len(srf.index) - 2, 3):
+                t = [srf.verts[srf.index[i + j]][0] for j in range(3)]
+                for g in self._cells(t):
+                    self.tris.setdefault(g, []).append(t)
+
+    def _cells(self, t):
+        c = self.CELL
+        x0, x1 = min(p[0] for p in t), max(p[0] for p in t)
+        z0, z1 = min(p[2] for p in t), max(p[2] for p in t)
+        return [(gx, gz) for gx in range(int(x0 // c), int(x1 // c) + 1) for gz in range(int(z0 // c), int(z1 // c) + 1)]
+
+    def _surface(self, x, y, z, depth, sink=0.02):
+        for a, b, c in self.tris.get((int(x // self.CELL), int(z // self.CELL)), ()):
+            d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+            if abs(d) < 1e-9:
+                continue
+            u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+            v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+            if u < -1e-6 or v < -1e-6 or u + v > 1 + 1e-6:
+                continue
+            h = u * a[1] + v * b[1] + (1 - u - v) * c[1]
+            if y - depth <= h <= y + sink:
+                return True
+        return False
+
+    def mounted(self, rec, tol):
+        """Whether a ceiling or a solid prop touches the top of the record's box."""
+        b = rec.get("bounds") or rec.get("collide")
+        if not (isinstance(b, dict) and b.get("box")):
+            return False
+        x, top, z = b["at"][0], b["at"][1] + b["box"][1] / 2, b["at"][2]
+        return self.parts.contains(x, top + tol / 2, z, tol / 2)
+
+    def holds(self, rec, bottom, tol):
+        """Whether anything is under the record's footprint at height `bottom` (centre and four points inside)."""
+        b = rec.get("bounds") or rec.get("collide")
+        if isinstance(b, dict) and b.get("box"):
+            cx, cz, sx, sz, yaw = b["at"][0], b["at"][2], b["box"][0], b["box"][2], b.get("yaw", 0.0)
+            # a base set into terrain (tree roots, a rock) stands; a hull already counts one sunk into a brush
+            sink = max(0.02, min(SINK, b["box"][1] / 2))
+        else:
+            cx, cz, sx, sz, yaw, sink = rec["at"][0], rec["at"][2], 0.2, 0.2, 0.0, 0.02
+        a = math.radians(yaw)
+        ca, sa = math.cos(a), math.sin(a)
+        for fx, fz in ((0, 0), (0.4, 0.4), (-0.4, 0.4), (0.4, -0.4), (-0.4, -0.4)):
+            lx, lz = fx * sx, fz * sz
+            x, z = cx + lx * ca + lz * sa, cz - lx * sa + lz * ca
+            # a hair below the bottom, so the prop's own box (its bottom at `bottom`) does not hold itself up
+            if self.parts.ground(x, bottom - 0.03, z, tol) or self._surface(x, bottom, z, tol, sink):
+                return True
+        return False
+
+
+def audit_world(path, stand, dims_tbl, support=False, **kw):
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
-    return audit_doc(doc, os.path.splitext(os.path.basename(path))[0], stand, dims_tbl, **kw)
+    sup, why = None, ""
+    if support:
+        from . import mesh
+        try:
+            sup = Support(mesh.read(os.path.splitext(path)[0])[1], doc.get("props", []))
+        except (OSError, ValueError) as e:   # no .bin, or a stale one: the placement checks still run
+            why = str(e)
+    out = audit_doc(doc, os.path.splitext(os.path.basename(path))[0], stand, dims_tbl, support=sup, **kw)
+    if why:
+        out["support_skipped"] = why
+        print("propaudit: %s: support not checked: %s" % (out["map"], why), file=sys.stderr)
+    return out
 
 
 def _is_world(p):
@@ -333,8 +486,14 @@ def unmapped_ranked(results):
     return sorted(agg.values(), key=lambda a: -a["count"])
 
 
-def failures(results, max_outliers=0, max_blobs=0, max_offscale_share=0.0):
+def failures(results, max_outliers=0, max_blobs=0, max_offscale_share=0.0, max_bounds_off=0, max_lifted=0, max_floating=0):
     fail = []
+    for r in results:
+        for key, cap, what in (("bounds_off", max_bounds_off, "props boxed off their model's size"),
+                               ("lifted", max_lifted, "props drawn off their model's bottom"),
+                               ("floating", max_floating, "props floating where the original stood")):
+            if cap and r.get(key, 0) > cap:
+                fail.append("%s: %d %s over %d" % (r["map"], r[key], what, cap))
     for r in results:
         if max_outliers and r["outliers"] > max_outliers:
             fail.append("%s: %d props drawn 10x off over %d" % (r["map"], r["outliers"], max_outliers))
@@ -354,13 +513,17 @@ def cmd(args):
         raise SystemExit("propaudit: no world manifests given")
     stand = StandIns(args.library, args.props)
     dims_tbl = modeldims.load()
-    kw = {"low": args.low, "high": args.high, "outlier": args.outlier, "distort": args.distort}
-    results = [audit_world(p, stand, dims_tbl, **kw) for p in worlds(args.paths)]
+    kw = {"low": args.low, "high": args.high, "outlier": args.outlier, "distort": args.distort, "bounds_tol": args.bounds_tol,
+          "lift_tol": args.lift_tol}
+    results = [audit_world(p, stand, dims_tbl, support=args.support, **kw) for p in worlds(args.paths)]
     print("%-24s %6s %6s %6s %6s %6s %6s %7s %6s  %s" % ("map", "props", "blobs", "meas", "unmeas", "offsc", "10x", "distort", "unmap", "causes"))
     for r in results:
         print("%-24s %6d %6d %6d %6d %6d %6d %7d %6d  %s" % (r["map"][:24], r["props"], r["blobs"], r["measured"], r["unmeasured"], r["offscale"],
                                                            r["outliers"], r["distorted"], sum(r["unmapped_models"].values()),
                                                            " ".join("%s=%d" % kv for kv in sorted(r["causes"].items()))))
+    print("\n%-24s %6s %6s %6s %6s %6s %6s" % ("map", "bndoff", "lifted", "float", "hung", "tilted", "skin"))
+    for r in results:
+        print("%-24s %6d %6d %6d %6d %6d %6d" % (r["map"][:24], r["bounds_off"], r["lifted"], r["floating"], r["hung"], r["tilted"], r["skinned"]))
     models = by_model(results)
     print("\nmost frequent flagged models (instances, drawn/source, cause, source box -> drawn box):")
     for a in models[:args.top]:
@@ -374,7 +537,8 @@ def cmd(args):
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump({"maps": results, "models": models, "unmapped": um}, f, indent=1, sort_keys=True)
-    fail = failures(results, args.max_outliers, args.max_blobs, args.max_offscale_share)
+    fail = failures(results, args.max_outliers, args.max_blobs, args.max_offscale_share, args.max_bounds_off, args.max_lifted,
+                    args.max_floating)
     for line in fail:
         print("FAIL " + line, file=sys.stderr)
     return 1 if fail else 0
@@ -394,6 +558,12 @@ def add_parser(sub):
     p.add_argument("--max-outliers", type=int, default=0, help="exit 1 when a map has more props drawn 10x off (0: off)")
     p.add_argument("--max-blobs", type=int, default=0, help="exit 1 when a map draws more neutral or missing-model blocks (0: off)")
     p.add_argument("--max-offscale-share", type=float, default=0.0, help="exit 1 when a map's off-scale share of measured props is over this (0: off)")
+    p.add_argument("--bounds-tol", type=float, default=BOUNDS_TOL, help="share a bounds side may differ from the model's (default 0.02)")
+    p.add_argument("--lift-tol", type=float, default=LIFT_TOL, help="metres a drawn bottom may sit off the original's (default 0.08)")
+    p.add_argument("--support", action="store_true", help="read each world's .bin and flag props nothing holds up")
+    p.add_argument("--max-bounds-off", type=int, default=0, help="exit 1 when a map has more bounds_off props (0: off)")
+    p.add_argument("--max-lifted", type=int, default=0, help="exit 1 when a map has more lifted props (0: off)")
+    p.add_argument("--max-floating", type=int, default=0, help="exit 1 when a map has more floating props (0: off)")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--json", default=None)
     return p

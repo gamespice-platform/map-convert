@@ -130,5 +130,73 @@ class Audit(unittest.TestCase):
         self.assertEqual(len(propaudit.failures([r], max_outliers=0, max_blobs=0, max_offscale_share=0.4)), 1)
 
 
+class Placement(unittest.TestCase):
+    DIMS = {"crate.mdl": ([-0.5, 0.0, -0.5], [0.5, 1.0, 0.5], "packed"),
+            "lamp.mdl": ([-0.2, -1.5, -0.2], [0.2, 0.0, 0.2], "packed")}
+
+    def test_bounds_must_match_the_model_box(self):
+        rec = {"model": "crate.mdl", "at": [0, 0, 0], "scale": 2.0, "bounds": {"box": [2.0, 2.0, 2.0], "at": [0, 1.0, 0], "yaw": 0}}
+        self.assertEqual(propaudit.placement(rec, self.DIMS)[0], [])
+        rec["bounds"]["box"] = [2.0, 2.1, 2.0]                     # 5% tall
+        self.assertEqual(propaudit.placement(rec, self.DIMS)[0], ["bounds_off"])
+        lying = {"model": "crate.mdl", "at": [0, 0, 0], "scale": 1.0, "tilt": [90.0, 0.0], "skin": 1,
+                 "bounds": {"box": [1.0, 1.0, 1.0], "at": [0, 0.5, 0], "yaw": 0}}
+        self.assertEqual(propaudit.placement(lying, self.DIMS)[0], ["tilted", "skinned"])
+
+    def test_a_stand_in_on_an_origin_that_is_not_the_bottom_is_lifted(self):
+        flags, bottom, src = propaudit.placement({"model": "lamp.mdl", "at": [0, 3.0, 0], "scale": 1.0}, self.DIMS)
+        self.assertEqual(flags, ["lifted"])
+        self.assertAlmostEqual(bottom - src, 1.5)
+        self.assertEqual(propaudit.placement({"model": "crate.mdl", "at": [0, 0, 0]}, self.DIMS)[0], [])
+
+    def test_support_finds_floating_and_hung(self):
+        class Srf:
+            collide, displacement = True, False
+            verts = [((-10, 0, -10), None, None), ((10, 0, -10), None, None), ((0, 0, 10), None, None)]
+            index = [0, 1, 2]
+
+        class Mesh:
+            hulls = []
+            surfaces = [Srf()]
+
+        floating = {"stand_in": "x", "model": "lamp.mdl", "at": [0, 1.5, 0], "scale": 1.0}   # its model's bottom is on the floor
+        hung = {"stand_in": "x", "model": "crate.mdl", "at": [0, 2.0, 0], "scale": 1.0}
+        crate = {"stand_in": "x", "model": "crate.mdl", "at": [3, 0, 0], "scale": 1.0, "solid": 6,
+                 "collide": {"box": [1, 1, 1], "at": [3, 0.5, 0], "yaw": 0}}
+        on_crate = {"stand_in": "x", "model": "crate.mdl", "at": [3, 1.0, 0], "scale": 1.0}
+        doc = {"props": [floating, hung, crate, on_crate]}
+        r = propaudit.audit_doc(doc, "t", propaudit.StandIns(lib_root="/nonexistent", props=""), self.DIMS,
+                                support=propaudit.Support(Mesh(), doc["props"]))
+        self.assertEqual((r["floating"], r["hung"], r["lifted"]), (1, 1, 1))
+        self.assertEqual([p["model"] for p in r["placed"]], ["lamp.mdl"])
+        self.assertEqual(propaudit.failures([r]), [])
+        r["floating"] = 3
+        self.assertEqual(len(propaudit.failures([r], max_floating=2)), 1)
+
+    def test_sunk_stacked_and_mounted_props_are_held(self):
+        class Srf:
+            collide, displacement = False, True
+            verts = [((-10, 0, -10), None, None), ((10, 0, -10), None, None), ((0, 0, 10), None, None)]
+            index = [0, 1, 2]
+
+        class Mesh:
+            hulls = []
+            surfaces = [Srf()]
+
+        def rec(y, solid=0, h=1.0):
+            return {"stand_in": "x", "model": "crate.mdl", "at": [0, y, 0], "scale": 1.0, "solid": solid,
+                    "bounds": {"box": [1, h, 1], "at": [0, y + h / 2, 0], "yaw": 0}}
+        sunk = rec(-0.3)                                    # roots in the terrain
+        base, stacked = rec(4.0, solid=6), rec(5.0)         # a bounds-only solid crate holds the one on it
+        ceiling, lamp = rec(8.0, solid=6), rec(7.0)         # a lamp's top touching a solid box above
+        doc = {"props": [sunk, base, stacked, ceiling, lamp]}
+        sup = propaudit.Support(Mesh(), doc["props"])
+        self.assertTrue(sup.holds(sunk, -0.3, 0.08))
+        self.assertTrue(sup.holds(stacked, 5.0, 0.08))
+        self.assertFalse(sup.holds(lamp, 7.0, 0.08))
+        self.assertTrue(sup.mounted(lamp, 0.08))
+        self.assertFalse(sup.mounted(stacked, 0.08))
+
+
 if __name__ == "__main__":
     unittest.main()

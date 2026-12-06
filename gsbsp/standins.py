@@ -343,9 +343,11 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
         rec = {"stand_in": p["id"], "model": p["model"],
                "at": [round(o[0] * scale, 4), round(o[2] * scale - y0, 4), round(-o[1] * scale, 4)],
                "yaw": round(p["yaw"], 2), "scale": round(float(p.get("scale") or 1.0), 3)}
+        tilt = tilt_of(p.get("angles"))
+        _source_marks(rec, tilt, p.get("skin"))
         if p.get("solid"):
             rec["solid"] = p["solid"]
-            _collide(rec, packed.get(p["model"]), p["origin"], p["yaw"], p.get("scale"), scale, y0)
+            _collide(rec, packed.get(p["model"]), p["origin"], p["yaw"], p.get("scale"), scale, y0, tilt=tilt)
         if p["source"] == "entity" and (p["model"], _spot_key(o)) in follows:
             rec["follows"] = follows[(p["model"], _spot_key(o))]
         if not NO_OMIT and p["id"] == "rock" and packed.get(p["model"]) is None and UNMEASURED_DEBRIS.search(p["model"].lower()):
@@ -355,8 +357,12 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
             rec["size"] = size
         else:
             _fit_natural(rec, packed.get(p["model"]), p.get("scale"))
-        rec = fit_prop(rec, packed.get(p["model"]) or _listed_measure(_props.norm_model(p["model"])), p["origin"], p["yaw"],
-                       p.get("scale"), scale, y0)
+        measured = packed.get(p["model"]) or _listed_measure(_props.norm_model(p["model"]))
+        # The original's measured box seats the stand-in (its bottom on the original's, scaled to its sides): without
+        # it the stand-in stands on the model origin at its own size, and a model whose origin is not its bottom floats.
+        if "collide" not in rec:
+            _collide(rec, measured, p["origin"], p["yaw"], p.get("scale"), scale, y0, key="bounds", tilt=tilt)
+        rec = fit_prop(rec, measured, p["origin"], p["yaw"], p.get("scale"), scale, y0, tilt=tilt)
         out.append(rec)
     shaped = shape_matches(bsp, game_table, table, packed=packed) if shaped is None else shaped
     spots = _spots(doc)
@@ -456,7 +462,7 @@ def _count(key):
     FIT_STATS[key] = FIT_STATS.get(key, 0) + 1
 
 
-def fit_prop(rec, measured, o, yaw, modelscale, scale, y0):
+def fit_prop(rec, measured, o, yaw, modelscale, scale, y0, tilt=None):
     """`rec` checked against the source's measure (see above): itself, rescaled, or a block in its place."""
     pol = fit_policy()
     if pol == "off" or "box" in rec:
@@ -518,10 +524,10 @@ def fit_prop(rec, measured, o, yaw, modelscale, scale, y0):
         _count("fitted_in")
         return rec
     tmp = {}
-    _collide(tmp, measured, o, yaw, modelscale, scale, y0, key="bounds")
+    _collide(tmp, measured, o, yaw, modelscale, scale, y0, key="bounds", tilt=tilt)
     box = {"box": tmp["bounds"]["box"], "at": tmp["bounds"]["at"], "yaw": tmp["bounds"]["yaw"], "scale": 1.0,
            "model": rec.get("model"), "misfit": rec.get("stand_in")}
-    for key in ("solid", "collide"):
+    for key in ("solid", "collide", "follows"):
         if key in rec:
             box[key] = rec[key]
     _count("boxed")
@@ -534,12 +540,13 @@ def _models_measure(bsp):
 
 
 def _spots(doc):
-    """[(model, origin, angles, modelscale, solid)] of every placed .mdl, in source units."""
+    """[(model, origin, angles, modelscale, solid, skin)] of every placed .mdl, in source units."""
     spots = [(e["keys"].get("model"), reader.entity_vec(e["keys"]), reader.entity_vec(e["keys"], "angles"), e["keys"].get("modelscale"),
-              _props.entity_solid(e["classname"], e["keys"]))
+              _props.entity_solid(e["classname"], e["keys"]), int(_props._num(e["keys"].get("skin"), 0)))
              for e in doc["entities"] if e["classname"] in (_ent.PROP_CLASSES | _ent.PHYSICS_PROP_CLASSES)
              and not str(e["keys"].get("model", "")).startswith("*")]
-    spots += [(p.get("model"), list(p["origin"]), list(p.get("angles", [0, 0, 0])), p.get("scale"), int(p.get("solid", 0))) for p in doc.get("static_props", [])]
+    spots += [(p.get("model"), list(p["origin"]), list(p.get("angles", [0, 0, 0])), p.get("scale"), int(p.get("solid", 0)),
+               int(p.get("skin", 0) or 0)) for p in doc.get("static_props", [])]
     return spots
 
 
@@ -556,8 +563,8 @@ def _support_boxes(spots, packed, game_table, scale, y0, skip=frozenset()):
     something else rests on or inside (its origin lies over the model's footprint, at the model's top) and the shape table could not stand in for with the right size. Without it a stand-in table or shelf
     is smaller than the real one and the bottles on it hang in the air. The model itself is never copied."""
     out = []
-    pts = [(m, o, k) for m, o, _a, k, _s in spots]
-    for model, o, ang, sc, sol in spots:
+    pts = [(m, o, k) for m, o, _a, k, *_rest in spots]
+    for model, o, ang, sc, sol, *_rest in spots:
         name = _props.norm_model(model)
         rec = packed.get(name)
         if rec is None or name in skip or is_skybox(name) or BOX_NOT.search(name) or (game_table is not None and game_table.get(name) is not None):
@@ -649,7 +656,8 @@ def _shaped_placements(spots, shaped, scale, y0, boxed=frozenset(), packed=None,
     drawn at its measured longest side (`size`, before the placement's own scale). A spot in `boxed` has a block instead.
     A spot in `follows` ({(model, origin): mover entity}) names the mover it rides."""
     out = []
-    for model, o, ang, sc, sol in spots:
+    for model, o, ang, sc, sol, *more in spots:
+        skin = more[0] if more else 0
         s = shaped.get(_props.norm_model(model))
         if s is None or (_props.norm_model(model), _spot_key(o)) in boxed:
             continue
@@ -669,14 +677,16 @@ def _shaped_placements(spots, shaped, scale, y0, boxed=frozenset(), packed=None,
         rec = {"stand_in": s["stand_in"], "model": _props.norm_model(model), "shape": True,
                "at": [round(gx, 4), round(o[2] * scale - y0 + s["base"] * k, 4), round(gz, 4)],
                "yaw": round(ang[1] + 90.0 * s["turns"], 2), "scale": round(k, 3), "size": s["size"], **tag}
+        tilt = tilt_of(ang)
+        _source_marks(rec, tilt, skin)
         measured = (packed or {}).get(_props.norm_model(model))
         if sol:
             rec["solid"] = sol
-            _collide(rec, measured, o, ang[1], sc, scale, y0)
+            _collide(rec, measured, o, ang[1], sc, scale, y0, tilt=tilt)
         measured = measured or _listed_measure(_props.norm_model(model))
         if "collide" not in rec:
-            _collide(rec, measured, o, ang[1], sc, scale, y0, key="bounds")
-        out.append(fit_prop(rec, measured, o, ang[1], sc, scale, y0))
+            _collide(rec, measured, o, ang[1], sc, scale, y0, key="bounds", tilt=tilt)
+        out.append(fit_prop(rec, measured, o, ang[1], sc, scale, y0, tilt=tilt))
     return out
 
 
@@ -696,29 +706,59 @@ def _listed_measure(model):
     return {"size": [b - a for a, b in zip(lo, hi)], "centre": [(a + b) / 2.0 for a, b in zip(lo, hi)]}
 
 
-def _collide(rec, measured, o, yaw, modelscale, scale, y0, key="collide"):
+def tilt_of(angles):
+    """(pitch, roll) of Source `angles` in degrees, (0, 0) when upright (under a hundredth of a degree)."""
+    if not angles or len(angles) < 3:
+        return (0.0, 0.0)
+    p, r = ((float(a) + 180.0) % 360.0 - 180.0 for a in (angles[0], angles[2]))
+    return (round(p, 2) if abs(p) >= 0.01 else 0.0, round(r, 2) if abs(r) >= 0.01 else 0.0)
+
+
+def _turned(centre, size, tilt):
+    """(centre, size) of the model box (`centre`, `size`: model axes, Godot) once the placement's pitch and roll
+    turn it, as the box upright in the yaw's frame: a lying barrel's box is long and low, its bottom where the
+    tilted model's lowest corner is."""
+    if not tilt or not (tilt[0] or tilt[1]):
+        return list(centre), list(size)
+    lo = [c - v / 2.0 for c, v in zip(centre, size)]
+    hi = [c + v / 2.0 for c, v in zip(centre, size)]
+    a, b = _props.turned_box(_props.tilt_godot(tilt[0], tilt[1]), lo, hi)
+    return [(a[i] + b[i]) / 2.0 for i in range(3)], [b[i] - a[i] for i in range(3)]
+
+
+def _collide(rec, measured, o, yaw, modelscale, scale, y0, key="collide", tilt=None):
     """Sets `collide` {box, at, yaw} on a solid prop record from the original model's measured bounds (metres, Godot
     axes, world position), so the body is the size of what the map had and not of the stand-in drawn for it. Without a
     measure (a stock model is not packed) the game boxes the drawn stand-in, which is sized to the original's longest side.
-    `key` "bounds" is the same box for drawing only: the low-detail box a client draws when the library model is missing."""
+    `key` "bounds" is the same box for drawing only: the box the runtime seats the stand-in in (gs-map GSMapPropFit),
+    and the low-detail box a client draws when the library model is missing. `tilt` (pitch, roll) turns the box first."""
     if not measured:
         return
     k = _props._num(modelscale, 1.0)
     a = math.radians(yaw)
     ca, sa = math.cos(a), math.sin(a)
-    cx, cy, cz = (v * k for v in measured["centre"])
-    sx, sy, sz = (v * k for v in measured["size"])
+    (cx, cy, cz), (sx, sy, sz) = _turned([v * k for v in measured["centre"]], [v * k for v in measured["size"]], tilt)
     rec[key] = {"box": [round(sx, 3), round(sy, 3), round(sz, 3)],
                       "at": [round(o[0] * scale + cx * ca + cz * sa, 4), round(o[2] * scale - y0 + cy, 4), round(-o[1] * scale - cx * sa + cz * ca, 4)],
                       "yaw": round(yaw, 2)}
 
 
+def _source_marks(rec, tilt, skin):
+    """The placement's own pitch, roll and skin on a record: the runtime draws stand-ins upright and in their own
+    colours, so these say what it leaves out (propaudit counts them; a faithful model can apply them)."""
+    if tilt[0] or tilt[1]:
+        rec["tilt"] = [tilt[0], tilt[1]]
+    if skin:
+        rec["skin"] = int(skin)
+    return rec
+
+
 def _box_record(model, o, ang, k, s, scale, y0, solid=0):
-    """The size-correct block for a packed model with no stand-in, on the model's own middle and turned with it."""
+    """The size-correct block for a packed model with no stand-in, on the model's own middle and turned with it
+    (pitch and roll turn its box before the yaw: the block is the tilted model's box, upright)."""
     a = math.radians(ang[1])
     ca, sa = math.cos(a), math.sin(a)
-    cx, cy, cz = s["centre"][0] * k, s["centre"][1] * k, s["centre"][2] * k
-    sx, sy, sz = (v * k for v in s["dims"])
+    (cx, cy, cz), (sx, sy, sz) = _turned([v * k for v in s["centre"]], [v * k for v in s["dims"]], tilt_of(ang))
     return {"box": [round(sx, 3), round(sy, 3), round(sz, 3)], "model": _props.norm_model(model),
             "at": [round(o[0] * scale + cx * ca + cz * sa, 4), round(o[2] * scale - y0 + cy, 4), round(-o[1] * scale - cx * sa + cz * ca, 4)],
             "yaw": round(ang[1], 2), "scale": 1.0, **({"solid": solid} if solid else {})}

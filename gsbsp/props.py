@@ -12,6 +12,8 @@ holds, {"models/props/couch.mdl": "sofa"}, and the matching rules lived in each 
 * `scale` rides along, because a v11 static prop can be scaled and the stand-in should follow.
 """
 
+import math
+
 from . import entities as _ent
 from . import reader
 
@@ -67,7 +69,7 @@ def entity_solid(classname, keys):
 
 def placed_props(doc, table, include_static=True, classes=None):
     """Every placed prop the table has a stand-in for: [{id, model, origin, yaw, angles, scale,
-    source, solid}], `solid` being the source's own (a static prop's lump field, `entity_solid` for entities), `source` being "entity" or "static". `origin` and `angles` are map units and degrees.
+    source, solid, skin}], `solid` being the source's own (a static prop's lump field, `entity_solid` for entities), `source` being "entity" or "static". `origin` and `angles` are map units and degrees.
 
     `classes` replaces the default entity classes (the prop and physics-box classes).
     """
@@ -85,7 +87,7 @@ def placed_props(doc, table, include_static=True, classes=None):
         ang = reader.entity_vec(k, "angles")
         out.append({"id": cid, "model": norm_model(k.get("model")), "origin": reader.entity_vec(k),
                     "yaw": ang[1], "angles": ang, "scale": _num(k.get("modelscale"), 1.0), "source": "entity",
-                    "solid": entity_solid(rec["classname"], k)})
+                    "solid": entity_solid(rec["classname"], k), "skin": int(_num(k.get("skin"), 0))})
     if include_static:
         for sp in doc.get("static_props", []):
             cid = table.get(sp.get("model"))
@@ -93,7 +95,8 @@ def placed_props(doc, table, include_static=True, classes=None):
                 continue
             ang = list(sp.get("angles", [0, 0, 0]))
             out.append({"id": cid, "model": norm_model(sp["model"]), "origin": list(sp["origin"]),
-                        "yaw": ang[1], "angles": ang, "scale": sp.get("scale", 1.0), "source": "static", "solid": int(sp.get("solid", 0))})
+                        "yaw": ang[1], "angles": ang, "scale": sp.get("scale", 1.0), "source": "static", "solid": int(sp.get("solid", 0)),
+                        "skin": int(sp.get("skin", 0) or 0)})
     return out
 
 
@@ -115,3 +118,36 @@ def _num(v, default):
         return float(v)
     except (TypeError, ValueError):
         return default
+
+
+def source_tilt(pitch, roll):
+    """Source's AngleMatrix for (pitch, yaw 0, roll): a 3x3 in Source axes."""
+    sp, cp = math.sin(math.radians(pitch)), math.cos(math.radians(pitch))
+    sr, cr = math.sin(math.radians(roll)), math.cos(math.radians(roll))
+    return [[cp, sr * sp, cr * sp],
+            [0.0, cr, -sr],
+            [-sp, sr * cp, cr * cp]]
+
+
+def mul3(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def apply3(m, p):
+    return [sum(m[i][k] * p[k] for k in range(3)) for i in range(3)]
+
+
+# Source (x, y, z) -> Godot (x, z, -y), and back.
+TO_GODOT = [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]]
+FROM_GODOT = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]
+
+
+def tilt_godot(pitch, roll):
+    """A placement's pitch and roll as a 3x3 in Godot axes (applied before the yaw)."""
+    return mul3(mul3(TO_GODOT, source_tilt(pitch, roll)), FROM_GODOT)
+
+
+def turned_box(m, lo, hi):
+    """(lo, hi) of the 8 corners of box (lo, hi) turned by 3x3 `m`: how the runtime measures a turned node's mesh."""
+    pts = [apply3(m, (x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    return [min(p[k] for p in pts) for k in range(3)], [max(p[k] for p in pts) for k in range(3)]

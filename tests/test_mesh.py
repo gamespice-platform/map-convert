@@ -167,6 +167,16 @@ class RoundTrip(unittest.TestCase):
         b = sorted(tuple(round(c, 4) for p in t for c in p) for t in back.triangles())
         self.assertEqual(a, b)
 
+    def test_stale_bin_is_refused(self):
+        # the .bin is gitignored beside a committed .json: a stale one must not decode into garbage hulls
+        m = mesh.build(load())
+        with tempfile.TemporaryDirectory() as d:
+            mesh.write(m, os.path.join(d, "w"), credit={"author": "a"}, name="w")
+            with open(os.path.join(d, "w.bin"), "ab") as f:
+                f.write(b"\0")
+            with self.assertRaises(ValueError):
+                mesh.read(os.path.join(d, "w"))
+
     def test_manifest_is_compact_and_loads(self):
         with tempfile.TemporaryDirectory() as d:
             doc = mesh.write(mesh.build(load()), os.path.join(d, "w"), credit={"author": "a"}, name="w")

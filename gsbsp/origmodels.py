@@ -109,29 +109,10 @@ def variant_name(base, pitch, roll):
     return "%s~p%gr%g" % (base, pitch, roll)
 
 
-def _source_tilt(pitch, roll):
-    """Source's AngleMatrix for (pitch, yaw 0, roll): a 3x3 in Source axes."""
-    sp, cp = math.sin(math.radians(pitch)), math.cos(math.radians(pitch))
-    sr, cr = math.sin(math.radians(roll)), math.cos(math.radians(roll))
-    return [[cp, sr * sp, cr * sp],
-            [0.0, cr, -sr],
-            [-sp, sr * cp, cr * cp]]
-
-
-def _mul(a, b):
-    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
-
-
-# Source (x, y, z) -> Godot (x, z, -y), and back.
-_M = [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]]
-_MI = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]
+# The Source angle math lives in props (standins sizes tilted boxes with it too).
+_source_tilt, _mul, _M, _MI, tilt_godot = _props.source_tilt, _props.mul3, _props.TO_GODOT, _props.FROM_GODOT, _props.tilt_godot
 # Godot rotation about +Y by -90 degrees: the model's +X (Source forward) to +Z (the runtime's stand-in facing).
 _FACE = [[0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]
-
-
-def tilt_godot(pitch, roll):
-    """The placement's pitch and roll as a 3x3 in Godot axes (applied before the yaw)."""
-    return _mul(_mul(_M, _source_tilt(pitch, roll)), _MI)
 
 
 def node_basis(pitch, roll):
@@ -139,14 +120,7 @@ def node_basis(pitch, roll):
     return _mul(_FACE, tilt_godot(pitch, roll))
 
 
-def _apply(m, p):
-    return [sum(m[i][k] * p[k] for k in range(3)) for i in range(3)]
-
-
-def turned_box(m, lo, hi):
-    """(lo, hi) of the 8 corners of box (lo, hi) turned by 3x3 `m`: how the runtime measures a turned node's mesh."""
-    pts = [_apply(m, (x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
-    return [min(p[k] for p in pts) for k in range(3)], [max(p[k] for p in pts) for k in range(3)]
+_apply, turned_box = _props.apply3, _props.turned_box
 
 
 def bottom_centre(m, lo, hi):
@@ -198,7 +172,7 @@ def _alpha_modes(doc, rec, src):
 
 
 def spots(bsp):
-    """[(model, origin, angles, modelscale, solid)] of every placed .mdl (`standins._spots`), source units."""
+    """[(model, origin, angles, modelscale, solid, skin)] of every placed .mdl (`standins._spots`), source units."""
     doc = {"entities": [{"classname": e.get("classname", ""), "keys": e} for e in bsp.entities],
            "static_props": bsp.static_props()}
     return [s for s in standins._spots(doc) if s[0] and str(s[0]).lower().endswith(".mdl")]
@@ -231,7 +205,7 @@ def place(bsp, src, outdir, scale, y0, step=TILT_STEP):
     root = os.path.join(outdir, DIR)
     os.makedirs(root, exist_ok=True)
     base_doc, written, uses, records = {}, {}, {}, []
-    for model, o, ang, sc, sol in sp:
+    for model, o, ang, sc, sol, *_rest in sp:
         name = _props.norm_model(model)
         if name not in done:
             continue

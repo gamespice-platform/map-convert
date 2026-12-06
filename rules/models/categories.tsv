@@ -13,10 +13,24 @@
 ^(blacksmith_hammer|chainsaw|kitchen_knife|ornamental_saw|dentures|glasses|bowler_hat|papyrus_scroll|health_bag|medals?|medal_hanging|stocking|laser_hatch|strut_vertical|garden_hose\d+|w_(bigaxe|blunderbus|builder|cigarette_case|fireaxe|machete|medigun|minigun|sapper|shovel|toolbox|wrench|parrot|bat)|c_boxing_gloves|(white|black)_(king|queen))$	NONE	0.4	0.4	0.4	box	7a6a58
 ^(gargoyle_01|fireplace_01|bricks_fireplace(_interior)?|bricks_(hall|living)_arch|st_plita_kusok_\d+_\d|st_concrete_block_08_\d|st_umivalnik_\d+|st_unitaz_0[2-9]|st_vannoe_zerkalo_\d+|st_kucha_\d+|m33_wood_nastil_\d+)$	NONE	1.0	1.0	1.0	box	7a7a70
 ^(front_doors\w*|main_entrance_door\w*|door_bedroom|door_bathroom_ornament|flag_room_glass_door_frame|\w+door_frame\w*)$	NONE	1.0	2.0	0.1	box	6a6a68
-^(windowframe\d+|window_front_\d+|external_window_\w+)$	NONE	1.0	1.2	0.1	box	8a8a88
-^(handrail\w*|railing_stairs\w*|generator_handrail\d+|spytech_stairs\w*)$	NONE	1.0	1.0	0.1	box	7a7a78
+# Boxed props (2026-12-06, bsp-props-float-2): the pick put these on library models of the wrong shape, so the convert drew a block; own CC0 models in tools/models/boxed_props.py, picked only where the shape fits (modelmap.fits)
+^(pipeset\d+d_\w+|pipecluster\d+d_\w+|gaspipes\d+\w?|prison_pipes\d+\w?|3pipe_straight\w*|ceiling_pipe\w*)$	^dm_piperunflat$|^dm_piperunflatlong$|^dm_pipestraight$|^dm_pipecluster$|^dm_pipeelbow$	0.3	0.3	1.0	cyl	6a6a68
+^(train_gate\d+\w*|gothic_gate_\w+|portcullis(_small)?)$	^dm_irongate$|^ph_large_iron_gate$	3.0	3.0	0.3	box	4a4a48
+^propane_tank_tall\d+$	^dm_gascylindertall$	0.32	1.9	0.32	cyl	c04030
+^prison_switchbox\d+\w?$	^dm_conduitswitch$	0.13	2.0	0.07	box	b8996a
+^garbage(128|256)_composite\w*$	^dm_litterflat$|^dm_trashcluster$|^dm_rubbish_pile$	4.0	0.2	1.4	box	303438
+^(toilet\d*|furnituretoilet\d+\w?|spongetoiletwall)$	^dm_toilethightank$|^kenney_furniture-kit_toilet$|^sf_toilet_132a8e$	0.45	1.8	0.45	box	f0f0f0
+^track_arc_\w+$	^dm_railtrackarc$|^dm_railtrack$	2.4	0.13	2.4	box	6a6660
+^air_intake$	^dm_airintake$|^dm_roofvent$	1.84	1.84	1.05	box	707070
+^dormer\d+$	^kenney_holiday-kit_cabin-roof-dormer$	2.0	1.6	1.0	box	6a5a48
+# A size-only pick named a saw, a laptop, a plant or a frying pan for these; a plain own box of the measured size reads better
+^(wood_board\d+\w?|furnituremattress\d+\w?)$	NONE	2.4	0.05	0.2	box	8a6a48
+^(gclock\d+|grandfatherclock\d+)$	NONE	0.35	1.8	0.4	box	5a3a24
+^tellermine\w*$	NONE	0.23	0.12	0.23	cyl	4a5040
+^(windowframe_?\d+\w?|window_front_\d+|external_window_\w+)$	^dm_windowpane$	1.0	1.2	0.1	box	8a8a88
+^(handrail\w*|railing_stairs\w*|generator_handrail\d+|spytech_stairs\w*)$	^dm_handrail$|^dm_handraillong$|^dm_handrailrise$	1.0	1.0	0.1	box	7a7a78
 ^(shelves_metal\d+)$	steel_frame_shelves	1.0	2.0	0.4	box	7a7a78
-^(water_barrel_large|bo4ka\d+|betoncilindr\w*|st_betoncilindr\w*|rebar_\w+|firepipe\d+|mill_pipe\w*|pipeset\w+|pipecluster\w+|razor_pipes\w*|pipes(_\w+)?|ceiling_pipe\w*|factory_pipe\d+|generator_pipe\d+)$	NONE	0.5	0.5	0.5	cyl	6a6a68
+^(water_barrel_large|bo4ka\d+|betoncilindr\w*|st_betoncilindr\w*|rebar\w*|firepipe\d+|mill_pipe\w*|pipeset\w+|pipecluster\w+|razor_pipes\w*|pipes(_\w+)?|ceiling_pipe\w*|factory_pipe\d+|generator_pipe\d+)$	NONE	0.5	0.5	0.5	cyl	6a6a68
 ^(intel_point_base)$	NONE	1.0	0.2	1.0	cyl	6a6a68
 ^(mycopka\d+)$	trash_can	0.6	0.9	0.6	cyl	505850
 
@@ -34,7 +48,7 @@
 ^security_fence256_lower$	dm_securityfencelow256	4.9	7.4	0.6	box	707878
 ^security_fence512_lower$	dm_securityfencelow512	9.85	7.4	0.6	box	707878
 ^security_fence_big02$	dm_securityfencebig	25.0	12.6	0.6	box	707878
-^(handrail\d+(_[a-z]\d)?|railing_post|spytech_railing\w+|railing\d+|mill_railing_\d+|sniper_fence\d+|security_fence_(light|pole)\w*|fence\d*_reference|barbfence\d+_reference|fence_metal01a|fence_00?1(_post)?|fence02a|gothic_fence_01|barricade_\w+|combine_barricade_\w+|sign_barricade001a|bridge_railing|police_barrier001_128_reference|traffic_barrier001|siloroom_scaffolding_sm)$	NONE	1.0	1.0	0.1	box	7a7a78
+^(handrail\d+(_[a-z]\d)?|railing_post|spytech_railing\w+|railing\d+|mill_railing_\d+|sniper_fence\d+|security_fence_(light|pole)\w*|fence\d*_reference|barbfence\d+_reference|fence_metal01a|fence_00?1(_post)?|fence02a|gothic_fence_01|barricade_\w+|combine_barricade_\w+|sign_barricade001a|bridge_railing|police_barrier001_128_reference|traffic_barrier001|siloroom_scaffolding_sm)$	^dm_handrail$|^dm_handraillong$|^dm_chainlinkfence$|^dm_woodfence$|^dm_securityfence\w*$	1.0	1.0	0.1	box	7a7a78
 ^(\w*pipe\w*|operative_tube_\w+|duct_fan|concrete_pipe\d+|hvac_duct\w+|3pipe_\w+|2pipe_\w+|spawn_room_pipes|utilitypolemount01a)$	NONE	0.3	0.3	1.0	cyl	6a6a68
 ^(basketball|apple2|pumpkin_\d+|pumpkin_explode|orange_cone001|can_crushed\d+|wagonwheel001|water_barrel_cluster)$	NONE	0.3	0.3	0.3	cyl	b0703a
 ^(door_slide_\w+|door_grate\d+_\w+|spawnroom_door_\w+|doorframe\w*|vault_door|door01a)$	NONE	1.0	2.0	0.1	box	6a6a68
@@ -445,7 +459,7 @@ wood_fence_end	dm_fenceendpost	0.08	0.83	0.08	box	9a7a50
 fencewoodlog	dm_fencelogstack	4.0	1.1	1.0	box	6a4a30
 tides_woodenfences_c	dm_fencesplitrail	9.6	0.9	0.5	box	9a7a50
 tides_fences	dm_fencelongrail	11.0	0.85	0.1	box	707878
-wood_fence|woodenfence|fencewood|housefence|^fence0[34]	dm_woodfence	2.4	1.1	0.1	box	9a7a50
+wood_fence|woodenfence|fencewood|housefence|fence_planks|^fence0[34]	dm_woodfence	2.4	1.1	0.1	box	9a7a50
 chain_?link|^fence0[12]|^fence00|(interior|exterior)_fence|combine_fence|tides_fences	dm_chainlinkfence	3.0	1.9	0.1	box	707878
 ^truck_nuke$|utility_truck|truck001|truck002|fuel_truck	dm_boxtruck	6.2	3.0	2.4	box	606870
 truck003|^truck$	dm_flatbedtruck	5.6	2.5	2.3	box	606870

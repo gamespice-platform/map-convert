@@ -526,6 +526,7 @@ def main(argv):
     mm = sub.add_parser("modelmap", help="pick a free library model (or generate a plain one) for every ranked prop model (rules/models/picks.tsv)")
     mm.add_argument("--out", help="directory for picks.tsv; default rules/models")
     mm.add_argument("--only", help="a file of models (one per line): pick only these and keep every other picks.tsv row unchanged")
+    mm.add_argument("--misfits", action="store_true", help="also pick again every picks.tsv row whose model the convert's fit pass would box or fit inside its box; every other row stays")
     mm.add_argument("--refit", action="store_true", help="keep every ranked row's model; redo its size, quarter turns, centre and base from model_dims.tsv (a pick made before its model was measured, an own box from before the facing fix)")
     mm.add_argument("--no-omit", action="store_true", help="pick skybox and detail models too (the default leaves them out); for maps converted with regen --no-omit")
     mm.add_argument("--report", help="write the models that got a generated stand-in (reason, instances, model, size) to this file")

@@ -462,6 +462,35 @@ def _count(key):
     FIT_STATS[key] = FIT_STATS.get(key, 0) + 1
 
 
+def fit_drawn(src, native, size):
+    """(drawn sides, rescaled): a stand-in of `native` sides drawn with its longest side at `size` metres (None: native)
+    for a source of `src` sides, after the fit pass's rescale (outside [FIT_LOW, FIT_HIGH], the source's longest side)."""
+    def drawn(longest):
+        f = longest / max(native) if longest else 1.0
+        return [v * f for v in native]
+    out = drawn(size)
+    ratio = max(out) / max(src)
+    if _fit_env("LOW", FIT_LOW) <= ratio <= _fit_env("HIGH", FIT_HIGH):
+        return out, False
+    return drawn(max(src)), True
+
+
+def wrong_shape(src, out):
+    """True when drawn sides `out` do not fit the source's `src` (sorted, one off by FIT_DISTORT times and FIT_SLACK
+    metres): the fit pass then boxes a panel or a small model and fits a large one inside its box."""
+    dist, slack = _fit_env("DISTORT", FIT_DISTORT), _fit_env("SLACK", FIT_SLACK)
+    return any(a >= FIT_MIN_SIDE and b > 0 and max(a / b, b / a) > dist and abs(a - b) > slack
+               for a, b in zip(sorted(src), sorted(out)))
+
+
+def fits_shape(src, native, size):
+    """True when the fit pass keeps a stand-in of `native` sides drawn at `size` (longest side, metres) for a source of
+    `src` sides, rescaled or not: modelmap picks only what the convert will not box (no measure, no check)."""
+    if not src or not native or max(native) <= 0.001 or max(src) < FIT_MIN_SIDE:
+        return True
+    return not wrong_shape(src, fit_drawn(src, native, size)[0])
+
+
 def fit_prop(rec, measured, o, yaw, modelscale, scale, y0, tilt=None):
     """`rec` checked against the source's measure (see above): itself, rescaled, or a block in its place."""
     pol = fit_policy()
@@ -496,9 +525,7 @@ def fit_prop(rec, measured, o, yaw, modelscale, scale, y0, tilt=None):
     if upright:
         _count("rescaled_upright" if off else "fits")
         return rec
-    dist, slack = _fit_env("DISTORT", FIT_DISTORT), _fit_env("SLACK", FIT_SLACK)
-    bad = any(a >= FIT_MIN_SIDE and b > 0 and max(a / b, b / a) > dist and abs(a - b) > slack
-              for a, b in zip(sorted(src), sorted(out)))
+    bad = wrong_shape(src, out)
     if not bad:
         if not off:
             _count("fits")

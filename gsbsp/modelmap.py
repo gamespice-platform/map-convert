@@ -98,6 +98,34 @@ def distance(target, lib, turn_margin=0.15):
     return best
 
 
+def fits(size, dims, s):
+    """True when library `dims` drawn at uniform scale `s` keep the original's shape by the convert's fit pass
+    (`standins.fits_shape`). `distance` ignores a side under SLAB, so without this a 6 cm railing matched a 1 m
+    deep kit fence and the convert drew a block in its place (2250 props on 90 maps, 2026-12-06)."""
+    return standins.fits_shape(list(size), list(dims), s * max(dims))
+
+
+def misfits(rows, dims):
+    """The models of picks.tsv `rows` whose pick the convert's fit pass would box or fit inside the box (`fits`),
+    plus every own box or cylinder pick, which a library model added since may now replace. Sky and detail models
+    stay out: the pick pass skips them, so picking them again would drop their row."""
+    out = []
+    for r in rows:
+        d = dims.get(r[0])
+        if d is None or len(r) < 12 or r[3] not in ("0", "1"):
+            continue
+        if standins.is_skybox(r[0]) or standins.is_detail(r[0]):
+            continue
+        if OWN_ID.match(r[1]):
+            out.append(r[0])
+            continue
+        size = [d[1][i] - d[0][i] for i in range(3)]
+        lib = standins.standin_dims("lib/" + r[1])
+        if lib and not standins.fits_shape(size, list(lib), float(r[2])):
+            out.append(r[0])
+    return out
+
+
 def box_glb(w, h, d, rgb):
     """A box glb (base on y=0, centred on x and z) written with the standard library alone, so a box stand-in can be
     regenerated on any machine; the same layout the trimesh export gave (8 corners, 12 triangles, one flat colour)."""
@@ -199,6 +227,8 @@ def _pick(model, size, cat, lib, reach):
             if "exclude" in cat and cat["exclude"].search(name):
                 continue
             if "scale" in cat and not cat["scale"][0] <= s <= cat["scale"][1]:
+                continue
+            if not fits(size, m["dims"], s):
                 continue
             scored.append((d + BIAS.get(m["source"], 0.0) + ALT_STEP * rank, s, t, m))
     scored.sort(key=lambda r: r[0])
@@ -312,10 +342,17 @@ def cmd(args):
                 rank.append((c[1], int(c[2])))
     if getattr(args, "refit", False):
         return cmd_refit(args, root, lib, cats, dims, {m for m, _n in rank})
-    if getattr(args, "only", None):
+    if getattr(args, "only", None) or getattr(args, "misfits", False):
         # pick these models only and keep every other picks.tsv row as it is: a map's leftovers are mapped without
-        # moving any other map's pick. A listed model the ranking lacks counts once.
-        wanted = modeldims._listed(args.only)
+        # moving any other map's pick. A listed model the ranking lacks counts once. --misfits adds every row whose
+        # pick the convert would box (`misfits`).
+        wanted = set(modeldims._listed(args.only)) if getattr(args, "only", None) else set()
+        if getattr(args, "misfits", False):
+            with open(os.path.join(RULES, PICKS), encoding="utf-8") as f:
+                rows = [ln.split("\t") for ln in f.read().splitlines() if ln and not ln.startswith("#")]
+            found = misfits(rows, dims)
+            print("%d picks the convert would box or fit in: picking them again" % len(found))
+            wanted |= set(found)
         have = dict(rank)
         rank = [(m, have.get(m, 1)) for m in sorted(wanted)]
     no_omit = bool(getattr(args, "no_omit", False))

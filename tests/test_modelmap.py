@@ -182,5 +182,55 @@ class ModelMap(unittest.TestCase):
         self.assertEqual(pick["row"]["licence"], "CC0-1.0")
 
 
+class ShapeFit(unittest.TestCase):
+    """Size and shape drive a pick: modelmap keeps only what the convert's fit pass will draw, not box."""
+
+    def test_fits_shape_keeps_alike_and_refuses_a_slab_for_a_rail(self):
+        from gsbsp import standins
+        self.assertTrue(standins.fits_shape([0.06, 0.82, 1.23], [0.05, 0.9, 1.2], 1.23))
+        # a 6 cm railing drawn as a 1 m deep fence: the convert would box it
+        self.assertFalse(standins.fits_shape([0.06, 0.82, 1.23], [1.0, 0.9, 1.2], 1.23))
+        self.assertTrue(standins.wrong_shape([0.06, 0.82, 1.23], [1.0, 0.9, 1.2]))
+        # no measure, nothing to check
+        self.assertTrue(standins.fits_shape([], [1, 1, 1], 1.0))
+
+    def test_fit_drawn_rescales_outside_the_band(self):
+        from gsbsp import standins
+        out, rescaled = standins.fit_drawn([1, 1, 1], [1, 1, 1], 1.1)
+        self.assertFalse(rescaled)
+        self.assertAlmostEqual(max(out), 1.1)
+        out, rescaled = standins.fit_drawn([1, 1, 1], [1, 1, 1], 3.0)
+        self.assertTrue(rescaled)
+        self.assertAlmostEqual(max(out), 1.0)
+
+    def test_thin_railing_picks_the_thin_model(self):
+        cat = {"lib": [modelmap.re.compile("fence")]}
+        deep = rec("kit_fence_deep", (1.2, 0.9, 1.0))
+        thin = rec("kit_fence_thin", (1.2, 0.9, 0.06))
+        self.assertFalse(modelmap.fits((0.06, 0.82, 1.23), deep["dims"], 1.0))
+        self.assertTrue(modelmap.fits((0.06, 0.82, 1.23), thin["dims"], 1.0))
+        got = modelmap.pick("models/props/railing03.mdl", (0.06, 0.82, 1.23), cat, [deep, thin])
+        self.assertEqual(got[0]["id"], "kit_fence_thin")
+        # with only the deep one there is no pick (an own box at the measured size), never a boxed library model
+        self.assertIsNone(modelmap.pick("models/props/railing03.mdl", (0.06, 0.82, 1.23), cat, [deep]))
+
+    def test_misfits_lists_boxed_and_own_rows_but_not_sky(self):
+        from unittest import mock
+        from gsbsp import standins
+        tail = ["0", "0", "0", "s", "u", "a", "CC0-1.0", "f.glb"]
+        rows = [["models/a/rail.mdl", "kit_fence_deep", "1.23", "0"] + tail,
+                ["models/a/rail_ok.mdl", "kit_fence_thin", "1.23", "0"] + tail,
+                ["models/a/crate.mdl", "own_box_100x100x100_aabbcc", "1.0", "0"] + tail,
+                ["models/props_skybox/rail.mdl", "own_box_100x100x100_aabbcc", "1.0", "0"] + tail,
+                ["models/a/unmeasured.mdl", "own_box_100x100x100_aabbcc", "1.0", "0"] + tail,
+                ["models/a/short.mdl", "own_box_100x100x100_aabbcc"]]
+        rail = ((0, 0, 0), (0.06, 0.82, 1.23))
+        dims = {"models/a/rail.mdl": rail, "models/a/rail_ok.mdl": rail, "models/a/crate.mdl": ((0, 0, 0), (1, 1, 1)),
+                "models/props_skybox/rail.mdl": rail, "models/a/short.mdl": rail}
+        lib = {"lib/kit_fence_deep": (1.2, 0.9, 1.0), "lib/kit_fence_thin": (1.2, 0.9, 0.06)}
+        with mock.patch.object(standins, "standin_dims", lambda s: lib.get(s)):
+            self.assertEqual(modelmap.misfits(rows, dims), ["models/a/rail.mdl", "models/a/crate.mdl"])
+
+
 if __name__ == "__main__":
     unittest.main()

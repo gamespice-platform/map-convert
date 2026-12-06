@@ -61,6 +61,11 @@ class TextureMapTests(unittest.TestCase):
                 table("# fine\n\n" + bad)
             self.assertIn(":3", str(cm.exception))
 
+    def test_a_root_material_slash_does_not_hide_it_from_a_row(self):
+        t = table("CONCRETEWALL_ORANGE2\tpbr_Clay001\n")
+        self.assertEqual(docboxes.classify_material("/CONCRETEWALL_ORANGE2"), "CONCRETEWALL_ORANGE2")
+        self.assertEqual(t.lookup(docboxes.classify_material("/concretewall_orange2")), ("pbr_Clay001", None))
+
     def test_majority_material_takes_the_shared_list(self):
         t = table("WOOD/*\twood_planks\nDEV/*\tflat\n")
         self.assertEqual(docboxes.majority_material(["WOOD/A"], t, ("flat", None)), ("wood_planks", None))

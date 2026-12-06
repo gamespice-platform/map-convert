@@ -114,3 +114,4 @@ de_aztec/trim64b	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 rea
 de_aztec/stn01grm04_s1a	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides
 de_cbble/outwall04a	stone_wall	de_cbble sandy rubble wall: no word places it, and colour alone took Rock062 (caustic veins) or a wood siding
 de_cbble/outwall04b	stone_wall	de_cbble sandy rubble wall, as outwall04a
+concretewall_orange2	Clay001	cp-orange-final orange walls: plain terracotta, not the pink peeling-plaster rebar_reinforced_concrete

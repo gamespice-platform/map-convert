@@ -46,8 +46,9 @@ TRIM_MATERIALS = ("concrete", "stone_wall") + LEAF_MATERIALS
 def classify_material(name):
     """A source material name without its per-map folder and cubemap suffix. A map-patched material
     is MAPS/<map>/<group>/<name>_<x>_<y>_<z>; the folder carries the map's own name, which must not
-    decide a surface (a map called ph_school would match SCHOOL-anything)."""
-    n = name.upper()
+    decide a surface (a map called ph_school would match SCHOOL-anything). A leading `/` (a mapper's
+    root material) is dropped, as `reader.clean_material` drops it, so a rule row finds it."""
+    n = name.upper().lstrip("/")
     if n.startswith("MAPS/"):
         n = n.split("/", 2)[-1]
     return re.sub(r"(_-?\d+){3}$", "", n)

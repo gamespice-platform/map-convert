@@ -1,0 +1,135 @@
+"""The texture gate of a map repository's converted worlds: per map, which original textures are drawn missing, flat or wrong.
+
+Each world manifest (`worlds/<id>/<id>.json`) records, per surface, the original texture, its average colour
+(the sRGB of the map's own texdata reflectivity, so of its `$basetexture`) and the free set drawn instead.
+A material is listed under each class it falls in, its area summed over the map:
+
+| class | means |
+|---|---|
+| `untextured` | no free replacement recorded at all |
+| `flat` | drawn as one generated flat colour (`generated:flat`) |
+| `unmapped` | no rule tier named it (coverage `textures_unmapped`); the colour fallback picked something |
+| `opaque` | see-through in the original, drawn opaque (coverage `surfaces_opaque`) |
+| `devgrid` | drawn with a prototype grid (a pin-only library source) |
+| `wrong` | the drawn set's average colour is over `WRONG` from the original's (a blend: its first layer, the one the colour describes) |
+
+The gate is a ratchet: `known` (the repository's `tools/texture_gate_known.json`) lists each map's accepted entries,
+and any entry not in it fails, so a regen can only shrink the lists. `--write-known` records the current state.
+"""
+
+import csv
+import glob
+import json
+import os
+
+from . import pbrmap
+
+CLASSES = ("untextured", "flat", "unmapped", "opaque", "devgrid", "wrong")
+WRONG = 0.2         # sRGB Euclidean distance: 0.2 is a sand read as a dark mud, a grey roof drawn terracotta
+MIN_AREA = 2.0      # m2 under which a material is too small to see as wrong
+
+
+def load_sets(root=None):
+    """{library set id: (colour, source)} from the library manifest; {} when there is none."""
+    path = os.path.join(root or pbrmap.library_root(), "manifest.tsv")
+    out = {}
+    if not os.path.isfile(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for row in csv.reader(f, delimiter="\t"):
+            if len(row) >= 9 and not row[0].startswith("#"):
+                try:
+                    out[row[0]] = ((float(row[6]), float(row[7]), float(row[8])), row[1].lower())
+                except ValueError:
+                    continue
+    return out
+
+
+def _set_id(free):
+    return free[len("pbr:" + pbrmap.GENERIC):] if free and free.startswith("pbr:" + pbrmap.GENERIC) else None
+
+
+def distance(a, b):
+    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+
+
+def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
+    """{class: {material: area m2}} of one world manifest `doc` and its coverage record."""
+    sets = load_sets() if sets is None else sets
+    lists = (coverage or {}).get("lists", {})
+    unmapped = {m.lower() for m in lists.get("textures_unmapped", [])}
+    opaque = {m.lower() for m in lists.get("surfaces_opaque", [])}
+    out = {c: {} for c in CLASSES}
+    area = {}
+    for s in doc.get("surfaces", []):
+        mat = str(s.get("material") or "").lower()
+        a = float(s.get("area") or 0.0)
+        area[mat] = area.get(mat, 0.0) + a
+        free = s.get("free")
+        hits = []
+        if not free:
+            hits.append("untextured")
+        elif free.startswith("generated:flat"):
+            hits.append("flat")
+        picked = [sets.get(i) for i in (_set_id(free), _set_id(s.get("free2"))) if i]
+        picked = [p for p in picked if p]
+        if any(src in pbrmap.PIN_ONLY for _c, src in picked):
+            hits.append("devgrid")
+        first = sets.get(_set_id(free))
+        if first and s.get("colour") and distance(s["colour"], first[0]) > wrong:
+            hits.append("wrong")
+        for c in hits:
+            out[c][mat] = out[c].get(mat, 0.0) + a
+    for mat in area:
+        if mat in unmapped:
+            out["unmapped"][mat] = area[mat]
+        if mat in opaque:
+            out["opaque"][mat] = area[mat]
+    out["wrong"] = {m: a for m, a in out["wrong"].items() if a >= min_area}
+    return {c: {m: round(a, 1) for m, a in sorted(v.items())} for c, v in out.items()}
+
+
+def worlds(repo, ids=()):
+    """[(id, manifest path, coverage path or None)] of a map repository's worlds."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(repo, "worlds", "*", "*.json"))):
+        mid = os.path.basename(os.path.dirname(path))
+        if os.path.basename(path) != mid + ".json" or (ids and mid not in ids):
+            continue
+        cov = path[:-len(".json")] + ".coverage.json"
+        out.append((mid, path, cov if os.path.isfile(cov) else None))
+    return out
+
+
+def new_entries(report, known):
+    """{class: [material]} of `report` that `known` (one map's accepted lists) does not hold."""
+    out = {}
+    for c in CLASSES:
+        extra = sorted(set(report.get(c, {})) - set(known.get(c, [])))
+        if extra:
+            out[c] = extra
+    return out
+
+
+def run(repo, ids=(), known=None, sets=None, wrong=WRONG):
+    """{id: {"classes": report, "new": new entries, "wrong_share": wrong area / drawn area}} of every world."""
+    sets = load_sets() if sets is None else sets
+    known = known or {}
+    out = {}
+    for mid, path, cov in worlds(repo, ids):
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+        coverage = None
+        if cov:
+            with open(cov, encoding="utf-8") as f:
+                coverage = json.load(f)
+        rep = classify(doc, coverage, sets, wrong)
+        total = sum(float(s.get("area") or 0.0) for s in doc.get("surfaces", [])) or 1.0
+        out[mid] = {"classes": rep, "new": new_entries(rep, known.get(mid, {})),
+                    "wrong_share": round(sum(rep["wrong"].values()) / total, 4)}
+    return out
+
+
+def known_of(result):
+    """The `known` file recording `result` as accepted."""
+    return {mid: {c: sorted(r["classes"][c]) for c in CLASSES if r["classes"][c]} for mid, r in sorted(result.items())}

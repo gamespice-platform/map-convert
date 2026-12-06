@@ -115,3 +115,7 @@ de_aztec/stn01grm04_s1a	white_sandstone_blocks_02	aztec sandstone trim: Concrete
 de_cbble/outwall04a	stone_wall	de_cbble sandy rubble wall: no word places it, and colour alone took Rock062 (caustic veins) or a wood siding
 de_cbble/outwall04b	stone_wall	de_cbble sandy rubble wall, as outwall04a
 concretewall_orange2	Clay001	cp-orange-final orange walls: plain terracotta, not the pink peeling-plaster rebar_reinforced_concrete
+wwii/roof/roof01	RoofingTiles004	sturm dark slate roof: grey tiles, not the red clay every *roof name took
+wwii/roof/roof1_diffuse	grey_roof_tiles	sturm grey roof, as roof01
+wwii/roof/roof2_black_diffuse	grey_roof_tiles	sturm grey roof, as roof01
+wwii/roof/rooftile_02_diffuse	grey_roof_tiles	sturm light grey roof, as roof01 (the library has no lighter grey roof)

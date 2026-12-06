@@ -1683,6 +1683,10 @@ wood/woodwall037a	pbr_dark_planks
 wood/woodwall040a	pbr_PaintedWood008A	
 wood/woodwall041a	pbr_rough_wood	
 wood/woodwall043a	pbr_distressed_painted_planks	
+wwii/roof/roof01	pbr_RoofingTiles004	
+wwii/roof/roof1_diffuse	pbr_grey_roof_tiles	
+wwii/roof/roof2_black_diffuse	pbr_grey_roof_tiles	
+wwii/roof/rooftile_02_diffuse	pbr_grey_roof_tiles	
 ze_legofun/bluebottom	pbr_Paint002	
 ze_legofun/bluefb	pbr_Paint002	
 ze_legofun/blueside6432	pbr_Paint002	

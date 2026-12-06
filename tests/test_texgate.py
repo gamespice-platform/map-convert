@@ -1,0 +1,88 @@
+"""Texture gate: per-map classes of missing, flat and wrong textures, the known-list ratchet, and the blend's first layer by colour.
+Run: python3 -P tests/test_texgate.py
+"""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from gsbsp import pbrmap, texgate  # noqa: E402
+
+SETS = {
+    "sand_light": ((0.65, 0.58, 0.45), "polyhaven"),
+    "sand_wet": ((0.36, 0.33, 0.27), "polyhaven"),
+    "grid": ((0.5, 0.5, 0.5), "kenney"),
+}
+
+
+def surf(material, free, colour=(0.65, 0.58, 0.45), area=10.0, free2=None):
+    s = {"material": material, "free": free, "colour": list(colour), "area": area}
+    if free2:
+        s["free2"] = free2
+    return s
+
+
+class TestClassify(unittest.TestCase):
+    def test_classes(self):
+        doc = {"surfaces": [
+            surf("a/none", None),
+            surf("a/flat", "generated:flat:aabbcc"),
+            surf("a/grid", "pbr:pbr_grid", colour=(0.5, 0.5, 0.5)),
+            surf("a/good", "pbr:pbr_sand_light"),
+            surf("a/dark", "pbr:pbr_sand_wet"),
+            surf("a/tiny", "pbr:pbr_sand_wet", area=1.0),
+            # a blend is judged by its first layer, the one its colour describes
+            surf("a/blend", "pbr:pbr_sand_wet", free2="pbr:pbr_sand_light"),
+        ]}
+        cov = {"lists": {"textures_unmapped": ["A/GOOD"], "surfaces_opaque": ["a/flat"]}}
+        rep = texgate.classify(doc, cov, SETS)
+        self.assertEqual(list(rep["untextured"]), ["a/none"])
+        self.assertEqual(list(rep["flat"]), ["a/flat"])
+        self.assertEqual(list(rep["devgrid"]), ["a/grid"])
+        self.assertEqual(list(rep["unmapped"]), ["a/good"])
+        self.assertEqual(list(rep["opaque"]), ["a/flat"])
+        self.assertEqual(sorted(rep["wrong"]), ["a/blend", "a/dark"])
+        self.assertEqual(rep["wrong"]["a/dark"], 10.0)
+
+    def test_ratchet(self):
+        with tempfile.TemporaryDirectory() as repo:
+            os.makedirs(os.path.join(repo, "worlds", "m"))
+            doc = {"surfaces": [surf("a/dark", "pbr:pbr_sand_wet", area=30.0), surf("a/good", "pbr:pbr_sand_light", area=10.0)]}
+            with open(os.path.join(repo, "worlds", "m", "m.json"), "w") as f:
+                json.dump(doc, f)
+            res = texgate.run(repo, sets=SETS)
+            self.assertEqual(res["m"]["new"], {"wrong": ["a/dark"]})
+            self.assertEqual(res["m"]["wrong_share"], 0.75)
+            known = texgate.known_of(res)
+            self.assertEqual(texgate.run(repo, known=known, sets=SETS)["m"]["new"], {})
+            # a fixed entry leaves the known list without failing; a fresh one fails
+            self.assertEqual(texgate.new_entries({"wrong": {}}, known["m"]), {})
+            self.assertEqual(texgate.new_entries({"flat": {"b/x": 1.0}}, known["m"]), {"flat": ["b/x"]})
+
+
+class TestBlendFirstLayer(unittest.TestCase):
+    def test_colour_picks_first_layer_only(self):
+        lib = {
+            "sand_light": {"id": "sand_light", "colour": (0.65, 0.58, 0.45), "cats": {"ground"}, "idcats": {"ground"}, "toks": {"sand", "light"}},
+            "sand_wet": {"id": "sand_wet", "colour": (0.40, 0.38, 0.32), "cats": {"ground"}, "idcats": {"ground"}, "toks": {"sand", "wet"}},
+            "grass_a": {"id": "grass_a", "colour": (0.25, 0.33, 0.15), "cats": {"grass"}, "idcats": {"grass"}, "toks": {"grass"}},
+        }
+        old = pbrmap.library
+        pbrmap.library = lambda: lib
+        try:
+            self.assertEqual(pbrmap.layers("nature/blendsandgrass008a"), [("ground", "sand"), ("grass", "grass")])
+            got = [e["id"] for e in pbrmap.choose_layers("nature/blendsandgrass008a", (0.65, 0.62, 0.5))]
+            self.assertEqual(got, ["sand_light", "grass_a"])
+            # without a colour each layer is its category's typical set, as before
+            self.assertEqual(pbrmap.choose_layers("nature/blendsandgrass008a")[0]["id"], "sand_wet")
+        finally:
+            pbrmap.library = old
+
+
+if __name__ == "__main__":
+    unittest.main()

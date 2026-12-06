@@ -451,13 +451,19 @@ def choose(material, colour, kind_hint=None):
     return pick(lib, cat, colour, _keyword(material, cat), material)
 
 
-def choose_layers(material):
-    """The two library entries a blend texture mixes (first at vertex alpha 0), or []. The pick is each
-    category's typical set, not the nearest colour: a blend's average says nothing of its layers."""
+def choose_layers(material, colour=None):
+    """The two library entries a blend texture mixes (first at vertex alpha 0), or []. The first layer is
+    the set nearest `colour`, the surface's reflectivity, which comes from the base texture alone (bright
+    desert sand took a dark wet beach set when every layer used the typical colour); the second layer,
+    which no colour describes, is its category's typical set."""
     lib = library()
     if lib is None:
         return []
-    return [pick(lib, c, (0.45, 0.42, 0.36) if c != "grass" else (0.25, 0.33, 0.15), w, material) for c, w in layers(material)]
+    out = []
+    for i, (c, w) in enumerate(layers(material)):
+        typical = (0.45, 0.42, 0.36) if c != "grass" else (0.25, 0.33, 0.15)
+        out.append(pick(lib, c, (colour if i == 0 and colour else typical), w, material))
+    return out
 
 
 def cmd(args):

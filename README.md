@@ -166,3 +166,15 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 ## Credits and removal
 
 Converted maps keep their authors' credit and licence; each map's `CREDITS.md` lists them. If you made one of these maps and want it removed, open an issue.
+
+## Status: work in progress
+
+GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
+
+It is also a very large codebase: 94 public repositories in this organisation, many addons and many games built on them, and about 65,000 lines of code in this repo. That size is a big part of why things take time to finish and polish.
+
+- Works today: Reads community maps in the VBSP v19-21 format, inventories a folder of them, and writes each as one documented intermediate JSON that a game's thin adapter turns into that game's own map document.
+- Tested: the scripts have their own tests under `tests/`.
+- In use: games in Zee's Games run it on live servers.
+- Not ready: the API is still moving; the latest tag is `v0.2.13` and any tag can still bring breaking changes.
+- Problems and plans: [issue tracker](https://github.com/gamespice-platform/map-convert/issues).

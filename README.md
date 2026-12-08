@@ -117,7 +117,6 @@ One JSON object. Map units and map axes throughout (Z up, 1 unit = 0.01905 m, Go
 | `counts` | brushes, entities, spawns, lights, static props, displacements |
 | `faces`, `displacements` | only with `--faces` / `--displacements`: drawn world polygons by material, and terrain triangles |
 
-
 ## Games
 
 The adapters in `adapters/` convert a map into each game's own document. A map repository (for example fc-dm-maps or zombie-zone-maps) keeps its data and a thin launcher that calls into this converter.
@@ -167,7 +166,7 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 
 Converted maps keep their authors' credit and licence; each map's `CREDITS.md` lists them. If you made one of these maps and want it removed, open an issue.
 
-## Status: work in progress
+## Status
 
 GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
 

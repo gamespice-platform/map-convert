@@ -4,7 +4,7 @@ This is a tool in the [GameSpice](https://gamespice.net) family, MIT licensed an
 
 It is the one place the family reads VBSP maps. A map repository keeps only its data and a thin adapter; the reader, the brush cutter, the texture, model and sound mapping and the audits live here, so a fix reaches every game.
 
-## Quick start
+## Install / Getting started
 
 Always run it as `python3 -P` (never `-I`, which hides numpy): maps are downloads, and `-P` stops a planted module beside one from being imported. Archives are read in memory; nothing is extracted to disk.
 
@@ -19,7 +19,7 @@ python3 -P bsp.py unmapped ~/mapsrc --top 40               # textures that hit n
 
 The converter finds the gs-map addon it writes into as the sibling checkout `../gs-map` (or `$GS_MAP_DIR`). A game finds the converter as `../gs-map-convert` (gs-bootstrap makes it) or `$GSBSP_PATH`. Python 3, standard library only, plus `unrar` or `7z` for `.rar`/`.7z` downloads and `fastgmad` for `.gma` workshop archives.
 
-## Commands
+## What it does
 
 | Command | What it does |
 | --- | --- |
@@ -165,6 +165,13 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 ## Credits and removal
 
 Converted maps keep their authors' credit and licence; each map's `CREDITS.md` lists them. If you made one of these maps and want it removed, open an issue.
+
+## Documentation
+
+- [`docs/entity-classes.md`](docs/entity-classes.md): Entity classes, and what the importer makes of each.
+- [`docs/standin-ranking.md`](docs/standin-ranking.md): Stand-in ranking.
+- [`docs/valve-asset-map-gm_fork.md`](docs/valve-asset-map-gm_fork.md): gm_fork: Valve texture and model replacements.
+- [`docs/vpk.md`](docs/vpk.md): Base-game archives (internal only).
 
 ## Status
 

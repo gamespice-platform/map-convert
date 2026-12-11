@@ -72,6 +72,29 @@ class Import(unittest.TestCase):
         self.assertEqual(info["hull_kinds"], {})
         self.assertEqual(info["hull_offset"], 0)
 
+    def test_a_wall_with_sky_sides_keeps_solid_and_names_them(self):
+        # materials cycle per side: +x wall, -x sky, +y wall, -y sky, +z wall, -z sky
+        raw = synth.build(boxes=[(0, 0, 0, 64, 64, 64)], materials=("dev/dev_measuregeneric01", "TOOLS/TOOLSSKYBOX"))
+        with tempfile.NamedTemporaryFile(suffix=".bsp", delete=False) as fh:
+            fh.write(raw)
+        try:
+            bsp = bsp_import.Bsp(fh.name).load()
+        finally:
+            os.unlink(fh.name)
+        _b, info, _s, _o = bsp_import.build_collision(bsp, [], [])
+        self.assertEqual(info["hull_kinds"], {})
+        faces = info["sky_faces"]
+        self.assertEqual(sorted(tuple(f["normal"]) for f in faces), [(-1, 0, 0), (0, -1, 0), (0, 0, 1)])
+        for f in faces:
+            self.assertEqual(len(f["points"]), 4)
+            n = f["normal"]
+            # every corner lies on the face's plane: the outermost along its normal
+            dots = {round(sum(n[a] * p[a] for a in range(3)), 3) for p in f["points"]}
+            self.assertEqual(len(dots), 1)
+        # an all-sky brush is a sky hull and names no face
+        _b, whole, _s, _o = collide([(0, 0, 0, 64, 64, 64)], [2])
+        self.assertNotIn("sky_faces", whole)
+
     def test_glass_contents(self):
         _b, info, _s, _o = collide([(0, 0, 0, 64, 64, 64)], [0], contents=2)
         self.assertEqual(info["hull_kinds"], {"glass": [0]})

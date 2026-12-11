@@ -1394,6 +1394,38 @@ def merge_convex_brushes(bsp, brushes):
     return [(it["pts"], (0.0, 0.0, 0.0), it["contents"], it["kind"]) for it in items if it["alive"]]
 
 
+def brush_sky_faces(bsp, index, offset):
+    """The sky sides of one solid brush that hull_kinds cannot call sky: a wall with one TOOLSSKYBOX side.
+
+    hull_kinds names a whole hull, so a brush with drawn sides stays `solid`, and a shot at its sky side
+    left a hole on the sky. Each such side goes to collision.sky_faces as its outward normal and corners
+    (the hull's corners on that plane), Godot axes in map units, so a game can mark just that side.
+    """
+    first, count, contents = bsp.brushes[index]
+    if not contents & MASK_PLAYERSOLID:
+        return []
+    sides = [s for s in bsp.brushsides[first:first + count] if not s[3] and s[1] >= 0]
+    names = _docboxes.brush_material_names(bsp, index)
+    if _gsmaterials.hull_kind(names, contents) == "sky":
+        return []
+    sky = []
+    for s in sides:
+        name, flags = bsp.side_material(s)
+        if flags & (SURF_SKY | SURF_SKY2D) or "SKYBOX" in name.upper():
+            sky.append(bsp.planes[s[0]])
+    if not sky:
+        return []
+    pts = bsp.brush_hull(index)
+    out = []
+    for pl in sky:
+        on = [p for p in pts if abs(pl[0] * p[0] + pl[1] * p[1] + pl[2] * p[2] - pl[3]) <= 0.1]
+        if len(on) < 3:
+            continue
+        out.append({"normal": [round(c, 4) for c in to_godot(pl[:3])],
+                    "points": [[round(c, 3) for c in to_godot([p[a] + offset[a] for a in range(3)])] for p in on]})
+    return out
+
+
 def build_collision(bsp, notes, props=()):
     """Every solid in the map as convex hulls, plus the displacements as triangles.
 
@@ -1436,6 +1468,9 @@ def build_collision(bsp, notes, props=()):
                           _gsmaterials.hull_kind(_docboxes.brush_material_names(bsp, i), contents)))
 
     add_model(0, (0.0, 0.0, 0.0), "world")
+    sky_faces = []
+    for i in bsp.model_brushes(0):
+        sky_faces += brush_sky_faces(bsp, i, (0.0, 0.0, 0.0))
     world_brushes = sorted(i for i in bsp.model_brushes(0)
                            if bsp.brushes[i][2] & MASK_PLAYERSOLID and len(bsp.brush_hull(i)) >= 4)
     merged_from = len(hulls)
@@ -1455,6 +1490,8 @@ def build_collision(bsp, notes, props=()):
         name = e.get("classname", "?")
         if name in SOLID_BRUSH_ENTITIES and bsp_mechanics.solid_for_players(e):
             add_model(index, tuple(entity_origin(e)), name)
+            for i in bsp.model_brushes(index):
+                sky_faces += brush_sky_faces(bsp, i, tuple(entity_origin(e)))
         elif name in SOLID_BRUSH_ENTITIES:
             skipped[name + " (not solid by its own keys)"] += 1
         else:
@@ -1533,6 +1570,8 @@ def build_collision(bsp, notes, props=()):
         # because nearly every hull is solid and a map has thousands.
         "hull_kinds": dict(kinds),
     }
+    if sky_faces:
+        info["sky_faces"] = sky_faces
     return bytes(blob), info, skipped, solids
 
 

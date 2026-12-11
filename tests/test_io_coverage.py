@@ -5,7 +5,10 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "..", "tools")]
-import io_coverage  # noqa: E402
+try:
+    import io_coverage  # noqa: E402
+except ModuleNotFoundError as e:  # bsp_read lives in the private game-airdrift checkout, absent in CI
+    raise unittest.SkipTest("no game-airdrift checkout (set AIRDRIFT_TOOLS): %s" % e)
 from gsbsp import fidelity, inputs  # noqa: E402
 
 

@@ -7,7 +7,10 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools"), ROOT]
 
-import check_spawns  # noqa: E402
+try:
+    import check_spawns  # noqa: E402
+except ModuleNotFoundError as e:  # bsp_read lives in the private game-airdrift checkout, absent in CI
+    raise unittest.SkipTest("no game-airdrift checkout (set AIRDRIFT_TOOLS): %s" % e)
 
 
 def bsp(ents, bounds):

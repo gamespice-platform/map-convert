@@ -27,6 +27,7 @@ class PicksLicence(unittest.TestCase):
     DENIED = {
         "sf_metal_cabinet_low_poly_105372": "its shared metallic-roughness map is fully metallic and smooth with a mosaic normal map: "
                                             "the resupply locker drew as coloured noise on cp-orange-x3 (video 2026-12-14)",
+        "sf_modern_bench_1_caa451": "spec-gloss glb with a mosaic normal map: the bench drew as coloured checker noise on cp-orange-x3 (roam 2026-12-14)",
     }
 
     def test_no_pick_names_a_model_known_to_render_wrong(self):

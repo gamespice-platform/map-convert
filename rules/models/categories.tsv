@@ -431,8 +431,9 @@ kitchen_stove	kitchen_stove|electric_stove|gas_stove	0.8	0.9	0.6	box	c8c8c0
 ^crate_extrasmallmill$|^crate_extrasmall$	dm_milcrate	0.92	0.92	0.92	box	5a6a40
 ^crate_(extralargemill|extralarge)$	dm_milcratetall	1.84	2.45	1.84	box	5a6a40
 ^car001[ab](_hatchback|_phy)?$|^wagon1(_destroyed)?$	dm_carhatch	3.9	1.45	1.7	box	bdb899
-^car002[ab](_physics)?$|^car005[ab](_physics)?$	dm_carsedan	4.5	1.45	1.8	box	405a8c
-^car003[ab](_physics)?$	dm_carsedanblack	4.5	1.45	1.8	box	121214
+# Judge round (2026-12-14, map-judge-3): the blue and black box sedans read as flat untextured placeholders on crackhouse; the scanned CC0 covered car is first, the box sedan stays the fallback
+^car002[ab](_physics)?$|^car005[ab](_physics)?$	^ph_covered_car$|dm_carsedan	4.5	1.45	1.8	box	405a8c
+^car003[ab](_physics)?$	^ph_covered_car$|dm_carsedanblack	4.5	1.45	1.8	box	121214
 ^car004[ab](_physics)?$	dm_carsedanred	4.5	1.45	1.8	box	a61a1a
 ^police_car_city$	dm_carpolice	4.9	1.5	1.9	box	1f2433
 ^bikibus$	dm_minibus	5.7	3.2	2.2	box	e6b319

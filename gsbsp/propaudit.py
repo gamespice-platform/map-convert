@@ -490,7 +490,8 @@ def failures(results, max_outliers=0, max_blobs=0, max_offscale_share=0.0, max_b
              strict=False, require_support=False):
     fail = []
     if strict:
-        max_bounds_off = max_lifted = max_floating = 1e-9   # any prop at all is over
+        # any prop at all is over, unless a per-kind cap says how many a held map may keep
+        max_bounds_off, max_lifted, max_floating = max_bounds_off or 1e-9, max_lifted or 1e-9, max_floating or 1e-9
     for r in results:
         if require_support and r.get("support_skipped") and r.get("props"):
             fail.append("%s: support not checked (%s)" % (r["map"], r["support_skipped"]))
@@ -569,7 +570,7 @@ def add_parser(sub):
     p.add_argument("--max-bounds-off", type=int, default=0, help="exit 1 when a map has more bounds_off props (0: off)")
     p.add_argument("--max-lifted", type=int, default=0, help="exit 1 when a map has more lifted props (0: off)")
     p.add_argument("--max-floating", type=int, default=0, help="exit 1 when a map has more floating props (0: off)")
-    p.add_argument("--strict", action="store_true", help="exit 1 when any map has any bounds_off, lifted or floating prop (the per-kind caps allow N)")
+    p.add_argument("--strict", action="store_true", help="exit 1 when any map has any bounds_off, lifted or floating prop (a per-kind cap given with it allows that many)")
     p.add_argument("--require-support", action="store_true", help="exit 1 when a world with props could not be support-checked (missing, stale or partial .bin); without it that is only a stderr note")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--json", default=None)

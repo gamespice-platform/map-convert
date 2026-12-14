@@ -173,8 +173,14 @@ class Placement(unittest.TestCase):
         r["floating"] = 3
         self.assertEqual(len(propaudit.failures([r], max_floating=2)), 1)
         self.assertEqual(len(propaudit.failures([r], strict=True)), 2)   # floating and lifted
+        # a held map: strict with a cap lets that many bounds_off through and nothing else
+        self.assertEqual(len(propaudit.failures([r], strict=True, max_floating=3)), 1)   # lifted only
         r["floating"] = r["lifted"] = 0
         self.assertEqual(propaudit.failures([r], strict=True), [])
+        r["bounds_off"] = 5
+        self.assertEqual(len(propaudit.failures([r], strict=True)), 1)
+        self.assertEqual(propaudit.failures([r], strict=True, max_bounds_off=5), [])
+        r["bounds_off"] = 0
         r["support_skipped"] = "x.bin is stale"
         self.assertEqual(propaudit.failures([r], strict=True), [])
         self.assertEqual(len(propaudit.failures([r], require_support=True)), 1)

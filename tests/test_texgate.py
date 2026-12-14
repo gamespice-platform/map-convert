@@ -62,6 +62,9 @@ class TestClassify(unittest.TestCase):
             self.assertEqual(texgate.run(repo, known=known, sets=SETS)["m"]["new"], {})
             # a fixed entry leaves the known list without failing; a fresh one fails
             self.assertEqual(texgate.new_entries({"wrong": {}}, known["m"]), {})
+            # zero-floor classes are never accepted, even when a known list names them
+            self.assertEqual(texgate.new_entries({"devgrid": {"a/grid": 5.0}}, {"devgrid": ["a/grid"]}), {"devgrid": ["a/grid"]})
+            self.assertNotIn("devgrid", texgate.known_of({"m": {"classes": {c: ({"a/grid": 5.0} if c == "devgrid" else {}) for c in texgate.CLASSES}}})["m"])
             self.assertEqual(texgate.new_entries({"flat": {"b/x": 1.0}}, known["m"]), {"flat": ["b/x"]})
 
 

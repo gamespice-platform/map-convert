@@ -14,7 +14,7 @@ A material is listed under each class it falls in, its area summed over the map:
 | `wrong` | the drawn set's average colour is over `WRONG` from the original's (a blend: its first layer, the one the colour describes) |
 
 The gate is a ratchet: `known` (the repository's `tools/texture_gate_known.json`) lists each map's accepted entries,
-and any entry not in it fails, so a regen can only shrink the lists. `--write-known` records the current state.
+and any entry not in it fails, so a regen can only shrink the lists. `untextured` and `devgrid` have a floor of zero: any entry fails. `--write-known` records the current state.
 """
 
 import csv
@@ -25,6 +25,9 @@ import os
 from . import pbrmap
 
 CLASSES = ("untextured", "flat", "unmapped", "opaque", "devgrid", "wrong")
+# Classes with a floor of zero: `known` never accepts an entry. A world drawn with a prototype grid reads as a black void
+# with white lines in the game (cp-orange-x3, video 2026-12-13), and an untextured surface draws nothing.
+ZERO_CLASSES = ("untextured", "devgrid")
 WRONG = 0.2         # sRGB Euclidean distance: 0.2 is a sand read as a dark mud, a grey roof drawn terracotta
 MIN_AREA = 2.0      # m2 under which a material is too small to see as wrong
 
@@ -105,7 +108,8 @@ def new_entries(report, known):
     """{class: [material]} of `report` that `known` (one map's accepted lists) does not hold."""
     out = {}
     for c in CLASSES:
-        extra = sorted(set(report.get(c, {})) - set(known.get(c, [])))
+        accepted = () if c in ZERO_CLASSES else known.get(c, [])
+        extra = sorted(set(report.get(c, {})) - set(accepted))
         if extra:
             out[c] = extra
     return out
@@ -132,4 +136,4 @@ def run(repo, ids=(), known=None, sets=None, wrong=WRONG):
 
 def known_of(result):
     """The `known` file recording `result` as accepted."""
-    return {mid: {c: sorted(r["classes"][c]) for c in CLASSES if r["classes"][c]} for mid, r in sorted(result.items())}
+    return {mid: {c: sorted(r["classes"][c]) for c in CLASSES if r["classes"][c] and c not in ZERO_CLASSES} for mid, r in sorted(result.items())}

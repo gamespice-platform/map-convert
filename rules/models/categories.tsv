@@ -28,6 +28,8 @@
 ^(gclock\d+|grandfatherclock\d+)$	NONE	0.35	1.8	0.4	box	5a3a24
 ^tellermine\w*$	NONE	0.23	0.12	0.23	cyl	4a5040
 ^(windowframe_?\d+\w?|window_front_\d+|external_window_\w+)$	^dm_windowpane$	1.0	1.2	0.1	box	8a8a88
+# combine_barricade_* is a navy painted metal wall in the original (dm-overwatch D1, 2026-12-14, map-judge-3); the grey fence row drew it as a grey slab
+^combine_barricade_\w+$	NONE	1.0	1.0	0.3	box	3c4656
 ^(handrail\w*|railing_stairs\w*|generator_handrail\d+|spytech_stairs\w*)$	^dm_handrail$|^dm_handraillong$|^dm_handrailrise$	1.0	1.0	0.1	box	7a7a78
 ^(shelves_metal\d+)$	steel_frame_shelves	1.0	2.0	0.4	box	7a7a78
 ^(water_barrel_large|bo4ka\d+|betoncilindr\w*|st_betoncilindr\w*|rebar\w*|firepipe\d+|mill_pipe\w*|pipeset\w+|pipecluster\w+|razor_pipes\w*|pipes(_\w+)?|ceiling_pipe\w*|factory_pipe\d+|generator_pipe\d+)$	NONE	0.5	0.5	0.5	cyl	6a6a68

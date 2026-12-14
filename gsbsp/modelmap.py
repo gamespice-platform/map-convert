@@ -126,53 +126,186 @@ def misfits(rows, dims):
     return out
 
 
-def box_glb(w, h, d, rgb):
-    """A box glb (base on y=0, centred on x and z) written with the standard library alone, so a box stand-in can be
-    regenerated on any machine; the same layout the trimesh export gave (8 corners, 12 triangles, one flat colour)."""
+OWN_GEN = "gs-map-convert modelmap 2"     # 2: metre UVs and a tiling PBR set; a glb without it is rewritten
+OWN_TILE = 2.0          # metres one repeat of an own model's texture covers
+# (set, test on the colour's (r, g, b) in 0..1): the first match textures an own model; the colour is kept as the
+# factor over the set's mean, so a category's colour still reads and the surface is no longer one flat fill (the judge's
+# "flat grey wall" and "black furniture" were own boxes, #21783)
+OWN_SETS = (("MetalPlates016B", lambda c: c[2] > c[0] + 0.06),
+            ("PaintedMetal010", lambda c: sum(c) / 3 > 0.6),
+            ("PaintedMetal014", lambda c: True))
+OWN_SET_MEAN = {"MetalPlates016B": (0.321, 0.346, 0.421), "PaintedMetal010": (0.837, 0.827, 0.801), "PaintedMetal014": (0.435, 0.399, 0.360)}
+OWN_SET_CREDIT = {"MetalPlates016B": "https://ambientcg.com/view?id=MetalPlates016B", "PaintedMetal010": "https://ambientcg.com/view?id=PaintedMetal010",
+                  "PaintedMetal014": "https://ambientcg.com/view?id=PaintedMetal014"}
+
+
+def own_set(rgb):
+    """The PBR set an own model of colour `rgb` (0..255) is textured with, and the base colour factor that keeps its mean
+    at that colour (capped at 1)."""
+    c = [v / 255 for v in rgb]
+    sid = next(s for s, test in OWN_SETS if test(c))
+    mean = OWN_SET_MEAN[sid]
+    return sid, [min(c[i] / max(mean[i], 0.01), 1.0) for i in range(3)]
+
+
+def pbr_store(store=None):
+    """The PBR store (`<set>/1k/albedo.webp`) own models are textured from: `$GS_PBR_STORE`, else the model store's sibling
+    `pbr-library` (`.stores/model-library` beside `.stores/pbr-library`), else None (flat colour)."""
+    cands = [os.environ.get("GS_PBR_STORE")] + ([os.path.join(os.path.dirname(os.path.normpath(store)), "pbr-library")] if store else [])
+    return next((c for c in cands if c and os.path.isdir(c)), None)
+
+
+def _box_mesh(w, h, d):
+    """(positions, normals, uvs, indices) of a box, base on y=0, centred on x and z, four corners per face so each face
+    has its own normal and UVs in metres over OWN_TILE."""
+    pos, nor, uv, idx = [], [], [], []
+    hx, hz = w / 2, d / 2
+    # (normal, origin, u axis, v axis): u and v span the face, u x v along the normal (counter-clockwise outside)
+    faces = (((1, 0, 0), (hx, 0, hz), (0, 0, -d), (0, h, 0)), ((-1, 0, 0), (-hx, 0, -hz), (0, 0, d), (0, h, 0)),
+             ((0, 0, 1), (-hx, 0, hz), (w, 0, 0), (0, h, 0)), ((0, 0, -1), (hx, 0, -hz), (-w, 0, 0), (0, h, 0)),
+             ((0, 1, 0), (-hx, h, hz), (w, 0, 0), (0, 0, -d)), ((0, -1, 0), (-hx, 0, -hz), (w, 0, 0), (0, 0, d)))
+    for n, o, u, v in faces:
+        lu, lv = math.sqrt(sum(x * x for x in u)), math.sqrt(sum(x * x for x in v))
+        base = len(pos)
+        for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)):
+            pos.append(tuple(o[i] + a * u[i] + b * v[i] for i in range(3)))
+            nor.append(n)
+            uv.append((a * lu / OWN_TILE, (1 - b) * lv / OWN_TILE))
+        idx += [base, base + 1, base + 2, base, base + 2, base + 3]
+    return pos, nor, uv, idx
+
+
+def _cyl_mesh(w, h, d, sections=24):
+    """A cylinder (axis y, base on y=0) of width w and depth d (an ellipse when they differ), with side and cap UVs in
+    metres over OWN_TILE."""
+    pos, nor, uv, idx = [], [], [], []
+    rx, rz = w / 2, d / 2
+    around = 0.0
+    ring = []
+    for i in range(sections + 1):
+        t = 2 * math.pi * i / sections
+        p = (rx * math.cos(t), rz * math.sin(t))
+        if ring:
+            around += math.hypot(p[0] - ring[-1][0], p[1] - ring[-1][1])
+        ring.append(p)
+        n = (math.cos(t) / max(rx, 1e-4), 0.0, math.sin(t) / max(rz, 1e-4))
+        ln = math.sqrt(n[0] ** 2 + n[2] ** 2)
+        for y in (0.0, h):
+            pos.append((p[0], y, p[1]))
+            nor.append((n[0] / ln, 0.0, n[2] / ln))
+            uv.append((around / OWN_TILE, (h - y) / OWN_TILE))
+    for i in range(sections):
+        a = 2 * i
+        idx += [a, a + 1, a + 3, a, a + 3, a + 2]
+    for y, ny in ((h, 1.0), (0.0, -1.0)):
+        c = len(pos)
+        pos.append((0.0, y, 0.0))
+        nor.append((0.0, ny, 0.0))
+        uv.append((0.0, 0.0))
+        for p in ring[:-1]:
+            pos.append((p[0], y, p[1]))
+            nor.append((0.0, ny, 0.0))
+            uv.append((p[0] / OWN_TILE, p[1] / OWN_TILE))
+        for i in range(sections):
+            j, k = c + 1 + i, c + 1 + (i + 1) % sections
+            idx += [c, k, j] if ny > 0 else [c, j, k]
+    return pos, nor, uv, idx
+
+
+def mesh_glb(mesh, rgb, textures=None, name="box"):
+    """A one-mesh glb written with the standard library alone, so a generated stand-in is the same on any machine. The
+    accessors are indices, positions, normals, UVs, in that order. `textures` is a PBR store; with it the material
+    embeds the set `own_set` picks (albedo, normal, roughness: EXT_texture_webp), without it the colour is flat."""
     import struct
-    xs, zs = (-w / 2, w / 2), (-d / 2, d / 2)
-    corners = [(x, y, z) for x in xs for y in (0.0, h) for z in zs]       # index = x*4 + y*2 + z
-    quads = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))   # outward-facing, counter-clockwise
-    idx = [i for q in quads for i in (q[0], q[1], q[2], q[0], q[2], q[3])]
-    blob = struct.pack("<%dI" % len(idx), *idx) + b"".join(struct.pack("<3f", *c) for c in corners)
-    lo = [min(c[i] for c in corners) for i in range(3)]
-    hi = [max(c[i] for c in corners) for i in range(3)]
-    doc = {"scene": 0, "scenes": [{"nodes": [0]}], "asset": {"version": "2.0", "generator": "gs-map-convert modelmap"},
-           "accessors": [{"componentType": 5125, "type": "SCALAR", "bufferView": 0, "count": len(idx), "max": [7], "min": [0]},
-                         {"componentType": 5126, "type": "VEC3", "byteOffset": 0, "bufferView": 1, "count": 8, "max": hi, "min": lo}],
-           "meshes": [{"name": "box", "primitives": [{"attributes": {"POSITION": 1}, "indices": 0, "mode": 4, "material": 0}]}],
-           "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [v / 255 for v in rgb] + [1.0], "roughnessFactor": 0.8, "metallicFactor": 0.0}}],
-           "nodes": [{"name": "box", "mesh": 0}], "buffers": [{"byteLength": len(blob)}],
-           "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 4 * len(idx)}, {"buffer": 0, "byteOffset": 4 * len(idx), "byteLength": 96}]}
+    pos, nor, uv, idx = mesh
+    chunks, views = [], []
+
+    def view(data, target=None):
+        off = sum(len(c) for c in chunks)
+        chunks.append(data + b"\0" * (-len(data) % 4))
+        v = {"buffer": 0, "byteOffset": off, "byteLength": len(data)}
+        if target:
+            v["target"] = target
+        views.append(v)
+        return len(views) - 1
+
+    vi = view(struct.pack("<%dI" % len(idx), *idx), 34963)
+    vp = view(b"".join(struct.pack("<3f", *p) for p in pos), 34962)
+    vn = view(b"".join(struct.pack("<3f", *n) for n in nor), 34962)
+    vt = view(b"".join(struct.pack("<2f", *t) for t in uv), 34962)
+    lo = [min(p[i] for p in pos) for i in range(3)]
+    hi = [max(p[i] for p in pos) for i in range(3)]
+    doc = {"scene": 0, "scenes": [{"nodes": [0]}], "asset": {"version": "2.0", "generator": OWN_GEN},
+           "accessors": [{"componentType": 5125, "type": "SCALAR", "bufferView": vi, "count": len(idx), "max": [max(idx)], "min": [0]},
+                         {"componentType": 5126, "type": "VEC3", "bufferView": vp, "count": len(pos), "max": hi, "min": lo},
+                         {"componentType": 5126, "type": "VEC3", "bufferView": vn, "count": len(nor)},
+                         {"componentType": 5126, "type": "VEC2", "bufferView": vt, "count": len(uv)}],
+           "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 1, "NORMAL": 2, "TEXCOORD_0": 3}, "indices": 0, "mode": 4, "material": 0}]}],
+           "nodes": [{"name": name, "mesh": 0}]}
+    mat = {"pbrMetallicRoughness": {"baseColorFactor": [v / 255 for v in rgb] + [1.0], "roughnessFactor": 0.8, "metallicFactor": 0.0}}
+    sid, factor = own_set(rgb)
+    folder = os.path.join(textures, sid, "1k") if textures else None
+    if folder and os.path.isfile(os.path.join(folder, "albedo.webp")):
+        doc.update({"extensionsUsed": ["EXT_texture_webp"], "extensionsRequired": ["EXT_texture_webp"], "images": [], "textures": [],
+                    "samplers": [{"wrapS": 10497, "wrapT": 10497, "magFilter": 9729, "minFilter": 9987}]})
+
+        def tex(slot):
+            path = os.path.join(folder, slot + ".webp")
+            if not os.path.isfile(path):
+                return None
+            with open(path, "rb") as f:
+                doc["images"].append({"bufferView": view(f.read()), "mimeType": "image/webp"})
+            doc["textures"].append({"sampler": 0, "extensions": {"EXT_texture_webp": {"source": len(doc["images"]) - 1}}})
+            return {"index": len(doc["textures"]) - 1}
+
+        mat["pbrMetallicRoughness"].update({"baseColorFactor": factor + [1.0], "baseColorTexture": tex("albedo"), "roughnessFactor": 1.0})
+        rough, normal = tex("roughness"), tex("normal")
+        if rough:
+            mat["pbrMetallicRoughness"]["metallicRoughnessTexture"] = rough
+        if normal:
+            mat["normalTexture"] = normal
+        mat["name"] = sid
+    doc["materials"] = [mat]
+    blob = b"".join(chunks)
+    doc["buffers"] = [{"byteLength": len(blob)}]
     js = json.dumps(doc, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     return (struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js
             + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
-def _write_own(folder, ident, kind, w, h, d, colour):
+def box_glb(w, h, d, rgb, textures=None):
+    """A box glb (base on y=0, centred on x and z): `mesh_glb` of `_box_mesh`."""
+    return mesh_glb(_box_mesh(w, h, d), rgb, textures)
+
+
+def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
     """Writes the generated glb and its model.json into the library's own/ folder."""
     os.makedirs(folder, exist_ok=True)
     rgb = [int(colour[i:i + 2], 16) for i in (0, 2, 4)]
     path = os.path.join(folder, ident + ".glb")
-    if kind == "cyl":
-        import trimesh      # only a cylinder needs it; boxes are written without
-        m = trimesh.creation.cylinder(radius=0.5, height=1.0, sections=24)
-        m.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
-        m.apply_scale((w, h, d))
-        m.apply_translation((0, h / 2, 0))
-        m.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
-            baseColorFactor=rgb + [255], metallicFactor=0.0, roughnessFactor=0.8))
-        m.export(path)
-    else:
-        with open(path, "wb") as f:
-            f.write(box_glb(w, h, d, rgb))
+    mesh = _cyl_mesh(w, h, d) if kind == "cyl" else _box_mesh(w, h, d)
+    with open(path, "wb") as f:
+        f.write(mesh_glb(mesh, rgb, textures, kind))
+    rec = {"id": ident, "source": OWN_SOURCE, "url": OWN_URL, "author": OWN_AUTHOR, "licence": "CC0-1.0",
+           "tags": "own,%s" % kind, "dims": [w, h, d], "files": ["own/%s/%s.glb" % (ident, ident)]}
+    if textures:
+        sid = own_set(rgb)[0]
+        rec["texture"] = {"set": sid, "url": OWN_SET_CREDIT[sid], "author": "ambientCG", "licence": "CC0-1.0"}
     with open(os.path.join(folder, "model.json"), "w") as f:
-        json.dump({"id": ident, "source": OWN_SOURCE, "url": OWN_URL, "author": OWN_AUTHOR, "licence": "CC0-1.0",
-                   "tags": "own,%s" % kind, "dims": [w, h, d], "files": ["own/%s/%s.glb" % (ident, ident)]}, f)
+        json.dump(rec, f)
 
 
-def own_model(root, kind, size, colour):
+def _stale(path, textures):
+    """True when the glb at `path` is missing, or older than OWN_GEN while a PBR store is there to texture it."""
+    if not os.path.isfile(path):
+        return True
+    with open(path, "rb") as f:
+        head = f.read(2048)
+    return bool(textures) and OWN_GEN.encode() not in head
+
+
+def own_model(root, kind, size, colour, textures=None):
     """Writes the generated model for the original's size (x, y, z) and returns its manifest record. It is picked at
     no quarter turn, which `distance` pairs as x with the glb's depth: the runtime turns a stand-in's +Z onto the
     original's +X. So the box's depth is the original's x and its width the original's z; written the other way
@@ -181,8 +314,8 @@ def own_model(root, kind, size, colour):
     w, d = z, x
     ident = "own_%s_%dx%dx%d_%s" % (kind, w * 100, h * 100, d * 100, colour)
     folder = os.path.join(root, "own", ident)
-    if not os.path.isfile(os.path.join(folder, ident + ".glb")):
-        _write_own(folder, ident, kind, w, h, d, colour)
+    if _stale(os.path.join(folder, ident + ".glb"), textures):
+        _write_own(folder, ident, kind, w, h, d, colour, textures)
     return {"id": ident, "source": OWN_SOURCE, "url": OWN_URL, "author": OWN_AUTHOR, "licence": "CC0-1.0",
             "dims": (w, h, d), "file": "own/%s/%s.glb" % (ident, ident), "own": True}
 
@@ -190,14 +323,14 @@ def own_model(root, kind, size, colour):
 OWN_ID = re.compile(r"^own_(box|cyl)_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})$")
 
 
-def ensure_own(root, ident):
+def ensure_own(root, ident, textures=None):
     """Regenerates a generated stand-in (`own_box_42x14x43_303030`) the library lacks, from its id alone: the
     picks name it, and the library is not tracked, so a fresh machine rebuilds it rather than copying it."""
     m = OWN_ID.match(ident)
     path = os.path.join(root, "own", ident, ident + ".glb")
-    if m and not os.path.isfile(path):
+    if m and _stale(path, textures):
         w, h, d = (int(m.group(i)) / 100 for i in (2, 3, 4))
-        _write_own(os.path.join(root, "own", ident), ident, m.group(1), w, h, d, m.group(5))
+        _write_own(os.path.join(root, "own", ident), ident, m.group(1), w, h, d, m.group(5), textures)
     return path
 
 
@@ -490,8 +623,9 @@ def ship(row, store, root=None):
     root = root or library_root()
     rel = row["file"]
     src = os.path.join(root, rel)
-    if rel.startswith("own/"):
-        ensure_own(root, os.path.basename(rel)[:-len(".glb")])
+    own = rel.startswith("own/")
+    if own:
+        ensure_own(root, os.path.basename(rel)[:-len(".glb")], pbr_store(store))
     dst = os.path.join(store, rel)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if rel.endswith(".gltf"):
@@ -499,8 +633,8 @@ def ship(row, store, root=None):
         if not os.path.isfile(dst):
             shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
         return rel
-    if not os.path.isfile(dst):
-        shutil.copyfile(src, dst)
+    if not os.path.isfile(dst) or own and os.path.getsize(dst) != os.path.getsize(src):
+        shutil.copyfile(src, dst)     # an own model rewritten (textured) replaces the store's older copy
     for uri in missing_uris(src):
         print("warning: %s refers to %s, which the library lacks (it loads untextured)" % (rel, uri), file=sys.stderr)
     tex = os.path.join(os.path.dirname(src), "Textures")

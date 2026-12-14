@@ -71,6 +71,21 @@ def world_uv(o, tile=1.0):
             uv.data[li].uv = (c[keep[0]] * sc[keep[0]] / tile, c[keep[1]] * sc[keep[1]] / tile)
 
 
+def box_uv(o, tile=1.0):
+    """A box with UVs in metres (planar by the dominant face axis) so a long thin part does not stretch the texture."""
+    me = o.data
+    uv = me.uv_layers.active
+    sx, sy, sz = o.scale
+    for poly in me.polygons:
+        n = poly.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for li in poly.loop_indices:
+            c = me.vertices[me.loops[li].vertex_index].co
+            d = (c.x * sx, c.y * sy, c.z * sz)
+            a, b = [d[i] for i in range(3) if i != ax]
+            uv.data[li].uv = (a / tile, b / tile)
+
+
 def box(parts, x0, x1, y0, y1, z0, z1, m):
     bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
     o = bpy.context.object

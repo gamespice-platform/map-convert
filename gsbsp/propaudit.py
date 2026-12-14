@@ -486,9 +486,14 @@ def unmapped_ranked(results):
     return sorted(agg.values(), key=lambda a: -a["count"])
 
 
-def failures(results, max_outliers=0, max_blobs=0, max_offscale_share=0.0, max_bounds_off=0, max_lifted=0, max_floating=0):
+def failures(results, max_outliers=0, max_blobs=0, max_offscale_share=0.0, max_bounds_off=0, max_lifted=0, max_floating=0,
+             strict=False, require_support=False):
     fail = []
+    if strict:
+        max_bounds_off = max_lifted = max_floating = 1e-9   # any prop at all is over
     for r in results:
+        if require_support and r.get("support_skipped") and r.get("props"):
+            fail.append("%s: support not checked (%s)" % (r["map"], r["support_skipped"]))
         for key, cap, what in (("bounds_off", max_bounds_off, "props boxed off their model's size"),
                                ("lifted", max_lifted, "props drawn off their model's bottom"),
                                ("floating", max_floating, "props floating where the original stood")):
@@ -538,7 +543,7 @@ def cmd(args):
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump({"maps": results, "models": models, "unmapped": um}, f, indent=1, sort_keys=True)
     fail = failures(results, args.max_outliers, args.max_blobs, args.max_offscale_share, args.max_bounds_off, args.max_lifted,
-                    args.max_floating)
+                    args.max_floating, args.strict, args.require_support)
     for line in fail:
         print("FAIL " + line, file=sys.stderr)
     return 1 if fail else 0
@@ -564,6 +569,8 @@ def add_parser(sub):
     p.add_argument("--max-bounds-off", type=int, default=0, help="exit 1 when a map has more bounds_off props (0: off)")
     p.add_argument("--max-lifted", type=int, default=0, help="exit 1 when a map has more lifted props (0: off)")
     p.add_argument("--max-floating", type=int, default=0, help="exit 1 when a map has more floating props (0: off)")
+    p.add_argument("--strict", action="store_true", help="exit 1 when any map has any bounds_off, lifted or floating prop (the per-kind caps allow N)")
+    p.add_argument("--require-support", action="store_true", help="exit 1 when a world with props could not be support-checked (missing, stale or partial .bin); without it that is only a stderr note")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--json", default=None)
     return p

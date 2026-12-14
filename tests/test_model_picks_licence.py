@@ -23,6 +23,16 @@ class PicksLicence(unittest.TestCase):
             self.assertFalse(r[11].lower().endswith((".mdl", ".vtf", ".vmt", ".vvd")), "Valve file: " + model)
             self.assertNotEqual(lib, "")
 
+    # Library models that render wrong in the engine; a pick naming one fails (the model draws as a generated block until a clean one is picked).
+    DENIED = {
+        "sf_metal_cabinet_low_poly_105372": "its shared metallic-roughness map is fully metallic and smooth with a mosaic normal map: "
+                                            "the resupply locker drew as coloured noise on cp-orange-x3 (video 2026-12-14)",
+    }
+
+    def test_no_pick_names_a_model_known_to_render_wrong(self):
+        for r in self.rows():
+            self.assertNotIn(r[1], self.DENIED, "%s -> %s: %s" % (r[0], r[1], self.DENIED.get(r[1])))
+
 
 if __name__ == "__main__":
     unittest.main()

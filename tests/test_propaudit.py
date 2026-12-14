@@ -172,6 +172,12 @@ class Placement(unittest.TestCase):
         self.assertEqual(propaudit.failures([r]), [])
         r["floating"] = 3
         self.assertEqual(len(propaudit.failures([r], max_floating=2)), 1)
+        self.assertEqual(len(propaudit.failures([r], strict=True)), 2)   # floating and lifted
+        r["floating"] = r["lifted"] = 0
+        self.assertEqual(propaudit.failures([r], strict=True), [])
+        r["support_skipped"] = "x.bin is stale"
+        self.assertEqual(propaudit.failures([r], strict=True), [])
+        self.assertEqual(len(propaudit.failures([r], require_support=True)), 1)
 
     def test_sunk_stacked_and_mounted_props_are_held(self):
         class Srf:

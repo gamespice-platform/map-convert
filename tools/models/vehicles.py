@@ -80,14 +80,27 @@ def box(parts, x0, x1, y0, y1, z0, z1, m):
     parts.append(o)
 
 
+def cyl_uv(o, r, w, tile=1.0):
+    """A cylinder (axis = local Z, before its rotation) with UVs in metres: the side wraps r * angle by depth, a cap is the disc."""
+    me = o.data
+    uv = me.uv_layers.active
+    for poly in me.polygons:
+        cap = abs(poly.normal.z) > 0.9
+        for li in poly.loop_indices:
+            c = me.vertices[me.loops[li].vertex_index].co
+            uv.data[li].uv = ((c.x / tile, c.y / tile) if cap else (math.atan2(c.y, c.x) * r / tile, c.z / tile))
+
+
 def wheel(parts, x, y, r, w, m=None):
     bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r, depth=w, location=(x, y, r), rotation=(math.pi / 2, 0, 0))
     o = bpy.context.object
+    cyl_uv(o, r, w)
     o.data.materials.append(m or dark())
     parts.append(o)
     # hub
     bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=r * 0.5, depth=w * 1.05, location=(x, y, r), rotation=(math.pi / 2, 0, 0))
     h = bpy.context.object
+    cyl_uv(h, r * 0.5, w * 1.05)
     h.data.materials.append(steel())
     parts.append(h)
 

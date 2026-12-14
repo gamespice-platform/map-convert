@@ -57,10 +57,25 @@ def steel(): return mat("steel", (0.4, 0.42, 0.45), 0.5, 0.6, tex=True)
 def wood(): return mat("deck", (0.5, 0.36, 0.2), 0.9, tex=True)
 
 
+def world_uv(o, tile=1.0):
+    """Box-project the cube's UVs in metres (one texture tile per `tile` m): the default cube maps every face to 0..1, which stretches a texture over a long thin box (UV anisotropy 9 on the car body)."""
+    me = o.data
+    uv = me.uv_layers.active
+    sc = tuple(o.scale)
+    for poly in me.polygons:
+        n = poly.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        keep = [i for i in range(3) if i != ax]
+        for li in poly.loop_indices:
+            c = me.vertices[me.loops[li].vertex_index].co
+            uv.data[li].uv = (c[keep[0]] * sc[keep[0]] / tile, c[keep[1]] * sc[keep[1]] / tile)
+
+
 def box(parts, x0, x1, y0, y1, z0, z1, m):
     bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
     o = bpy.context.object
     o.scale = (x1 - x0, y1 - y0, z1 - z0)
+    world_uv(o)
     o.data.materials.append(m)
     parts.append(o)
 

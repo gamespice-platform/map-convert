@@ -132,6 +132,11 @@ class ModelMap(unittest.TestCase):
             self.assertEqual(struct.unpack("<I", g[8:12])[0], len(g))
             self.assertEqual(doc["accessors"][1]["max"], [0.21, 0.14, 0.215])
             self.assertEqual(doc["accessors"][1]["min"], [-0.21, 0.0, -0.215])
+            # 6733b3d wrote no bufferViews: every own model failed to parse and was drawn as its flat grey box
+            views = doc.get("bufferViews", [])
+            for a in doc["accessors"] + doc.get("images", []):
+                self.assertLess(a["bufferView"], len(views))
+            self.assertEqual(sum(v["byteLength"] + (-v["byteLength"] % 4) for v in views), doc["buffers"][0]["byteLength"])
             self.assertTrue(os.path.isfile(os.path.join(root, "own", "own_box_42x14x43_303030", "model.json")))
 
     def test_own_box_faces_the_original_at_no_turn(self):

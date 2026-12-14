@@ -126,7 +126,7 @@ def misfits(rows, dims):
     return out
 
 
-OWN_GEN = "gs-map-convert modelmap 2"     # 2: metre UVs and a tiling PBR set; a glb without it is rewritten
+OWN_GEN = "gs-map-convert modelmap 3"     # 3: bufferViews written (2 had none: unreadable); a glb without it is rewritten
 OWN_TILE = 2.0          # metres one repeat of an own model's texture covers
 # (set, test on the colour's (r, g, b) in 0..1): the first match textures an own model; the colour is kept as the
 # factor over the set's mean, so a category's colour still reads and the surface is no longer one flat fill (the judge's
@@ -268,6 +268,7 @@ def mesh_glb(mesh, rgb, textures=None, name="box"):
     doc["materials"] = [mat]
     blob = b"".join(chunks)
     doc["buffers"] = [{"byteLength": len(blob)}]
+    doc["bufferViews"] = views
     js = json.dumps(doc, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     return (struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js

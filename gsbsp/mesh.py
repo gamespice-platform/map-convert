@@ -392,6 +392,7 @@ def _water_underside(bsp, f, name, hit):
 SURF_TRANS = 0x10
 GLASS_CLASSES = ("func_reflective_glass",)
 # Generic ids drawn as a see-through generated pattern (alpha-cut wire, bars, foliage; additive energy) in the glass path.
+CUTOUT_TILES = ("fence", "grate", "bars")
 SEE_THROUGH = ("fence", "grate", "bars", "ladder", "foliage_card", "shield")
 # A displacement is a ground sheet, never a see-through card: gm_fork's river bed is displacements of nature/canal_reeds
 # (an alpha-tested reed texture), which drew as bright green opaque card tiles among the water. It is bed, so mud.
@@ -795,6 +796,10 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
             s.colour = srgb(bsp.texdata[td][0:3])
             s.texels = [tw, th]
         tw, th = tw / uv_scale, th / uv_scale
+        # A cutout kind (bars, grate, fence) is generated as a square tile whatever the source texture's
+        # shape (512x128 metalrail), so both axes divide by the geometric mean or the bars stretch.
+        if s.generic in CUTOUT_TILES and tw != th:
+            tw = th = math.sqrt(tw * th)
 
     def uv(p):
         return ((p[0] * ti[0] + p[1] * ti[1] + p[2] * ti[2] + ti[3]) / tw,

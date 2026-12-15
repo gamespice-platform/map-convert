@@ -101,6 +101,21 @@ class Build(unittest.TestCase):
                 self.assertAlmostEqual(uv[0], p[0] / units.VISUAL / 64.0, places=3)
                 self.assertAlmostEqual(uv[1], p[2] / units.VISUAL / 64.0, places=3)
 
+    def test_a_cutout_tile_is_square_whatever_the_source_texture_was(self):
+        # A bars/fence/grate texture is generated as a square tile, so a 512x128 source must not
+        # stretch it 4:1: both axes divide by sqrt(w*h) = 256. An opaque texture keeps its own size.
+        for mat, kind, su, sv in (("METAL/METALRAIL003A", "bars", 256.0, 256.0), ("CONCRETE/WALL001", None, 512.0, 128.0)):
+            ref = mesh.build(load(materials=(mat,), boxes=((0, 0, 0, 128, 64, 64),)))   # 64x64 source: uv * 64 = world
+            b = load(materials=(mat,), boxes=((0, 0, 0, 128, 64, 64),))
+            b.texdata = [tuple(d[:4]) + (512, 128) + tuple(d[6:]) for d in b.texdata]
+            m = mesh.build(b)
+            if kind:
+                self.assertEqual({s.generic for s in m.surfaces}, {kind}, mat)
+            for s, r in zip(m.surfaces, ref.surfaces):
+                for (_p, _n, uv), (_q, _m, ruv) in zip(s.verts, r.verts):
+                    self.assertAlmostEqual(uv[0] * su, ruv[0] * 64.0, places=3, msg=mat)
+                    self.assertAlmostEqual(uv[1] * sv, ruv[1] * 64.0, places=3, msg=mat)
+
     def test_generic_ids_from_the_table(self):
         m = mesh.build(load())
         self.assertTrue(all(s.generic for s in m.surfaces), [(s.material, s.generic) for s in m.surfaces])

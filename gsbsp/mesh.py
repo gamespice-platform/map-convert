@@ -386,14 +386,19 @@ def _water_underside(bsp, f, name, hit):
     The runtime liquid shader draws without culling, so keeping both draws two overlapping
     translucent sheets; the top alone already shows from below.
     """
-    return _is_water(name, hit[0] if hit is not None else "", f[6] >= 0) and bsp.planes[f[0]][2] < -0.5
+    if not _is_water(name, hit[0] if hit is not None else "", f[6] >= 0):
+        return False
+    # A material named *_beneath is the `$bottommaterial` itself (nature/water_dx70_beneath): it is the sheet seen
+    # from below, whichever way its face points (nature-survival's drew as an opaque pale slab in the cave mouths).
+    return bsp.planes[f[0]][2] < -0.5 or "_BENEATH" in name.upper()
 
 
 SURF_TRANS = 0x10
 GLASS_CLASSES = ("func_reflective_glass",)
 # Generic ids drawn as a see-through generated pattern (alpha-cut wire, bars, foliage; additive energy) in the glass path.
-CUTOUT_TILES = ("fence", "grate", "bars")
 SEE_THROUGH = ("fence", "grate", "bars", "ladder", "foliage_card", "shield")
+# The cutout kinds among them are generated as a square tile (see `_add_face`).
+CUTOUT_TILES = ("fence", "grate", "bars")
 # A displacement is a ground sheet, never a see-through card: gm_fork's river bed is displacements of nature/canal_reeds
 # (an alpha-tested reed texture), which drew as bright green opaque card tiles among the water. It is bed, so mud.
 DISPLACEMENT_CARD_GROUND = "mud"

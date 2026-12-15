@@ -50,6 +50,12 @@ class Liquids(unittest.TestCase):
         self.assertTrue(all(n[1] > -0.5 for n in nor))
         self.assertEqual(mesh.build(load()).skipped["face:water_beneath"], 0)   # a solid floor keeps its underside
 
+    def test_a_beneath_sheet_is_dropped_whichever_way_it_faces(self):
+        # nature/water_dx70_beneath is the bottom material: pinned to plaster it drew as an opaque slab in nature-survival's caves.
+        m = mesh.build(load(materials=("nature/water_dx70_beneath",)))
+        self.assertEqual(m.skipped["face:water_beneath"], 6)
+        self.assertEqual(sum(len(s.verts) for s in m.surfaces), 0)
+
     def test_a_water_blend_displacement_is_terrain(self):
         # Source cannot make a displacement liquid; island/blend_sandwatersand is beach.
         self.assertTrue(mesh._is_water("island/blend_sandwatersand", ""))

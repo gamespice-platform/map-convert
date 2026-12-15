@@ -18,11 +18,15 @@ party or Valve art with no mapping, so it must never be published. The rules, al
   5. every material resolves: each `pbr:` / `generated` key the world's surfaces draw has a row in the manifest's
      `licence.textures` whose pack file (`fallback_file` for a PBR set, `file` for a generated one) is in the pack, because
      a shared PBR store is not mounted for a delivered pack and that file is all the surface has; a key with no such file
-     draws as a flat colour.
+     draws as a flat colour;
+  6. the world's mesh is the one its manifest names: worlds/<id>/<bin.file> exists and its sha256 is the manifest's
+     `bin.sha256`. A world whose bin is missing or stale fails the game's integrity check and the map draws its legacy
+     meshes on the grid stand-in everywhere (fc-dm-maps main, 2026-12-14: manifests regenerated, bins never staged).
 
 A missing or empty PACKS_DIR is skipped with a message (exit 0): there is nothing to check until stage_packs.sh has run.
 Exit 1 with one line per offence. Standard library only.
 """
+import hashlib
 import json
 import os
 import re
@@ -86,6 +90,28 @@ def material_offences(root, pid):
     return bad
 
 
+def world_bin_offences(root, pid):
+    """Rule 6: worlds/<id>/<id>.json names a bin (file, sha256) that the pack does not carry byte for byte."""
+    path = os.path.join(root, "worlds", pid, pid + ".json")
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        want = json.load(f).get("bin") or {}
+    if not want.get("sha256"):
+        return []
+    rel = os.path.join("worlds", pid, want.get("file") or pid + ".bin")
+    binp = os.path.join(root, rel)
+    if not os.path.isfile(binp):
+        return ["%s: %s is missing; the world would not read and draws the grid stand-in" % (pid, rel)]
+    h = hashlib.sha256()
+    with open(binp, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    if h.hexdigest() != want["sha256"]:
+        return ["%s: %s does not match its manifest (sha256 %s, manifest %s); the world would not read and draws the grid stand-in" % (pid, rel, h.hexdigest()[:12], want["sha256"][:12])]
+    return []
+
+
 def check_pack(root, pid):
     """Offences (list of strings) for the staged pack at root."""
     bad = []
@@ -102,6 +128,7 @@ def check_pack(root, pid):
         with open(cov, encoding="utf-8") as f:
             unmapped = unmapped_names(json.load(f))
     bad += material_offences(root, pid)
+    bad += world_bin_offences(root, pid)
     for d, _, files in os.walk(root):
         for fn in files:
             rel = os.path.relpath(os.path.join(d, fn), root)

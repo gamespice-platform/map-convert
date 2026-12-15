@@ -95,6 +95,18 @@ class CheckPacks(unittest.TestCase):
         bad = [b for b in check_packs.check_pack(self.root, "m1") if "draws flat" in b]
         self.assertEqual(len(bad), 3, bad)  # a: file missing, b: no row, g: file missing
 
+    def test_world_bin_must_match_its_manifest(self):
+        put(os.path.join(self.root, "worlds", "m1", "m1.bin"), b"mesh")
+        sha = "0d6b5a1bd4f0f1a2ab1e3d2d9bd2f3e8a9b1d0f6d0b5b7b5e8f6c1a0f0e0d0c0"
+        put(os.path.join(self.root, "worlds", "m1", "m1.json"), json.dumps({"bin": {"file": "m1.bin", "sha256": sha}}))
+        self.assertTrue(any("does not match its manifest" in b for b in check_packs.check_pack(self.root, "m1")))
+        import hashlib
+        good = hashlib.sha256(b"mesh").hexdigest()
+        put(os.path.join(self.root, "worlds", "m1", "m1.json"), json.dumps({"bin": {"file": "m1.bin", "sha256": good}}))
+        self.assertEqual([b for b in check_packs.check_pack(self.root, "m1") if "m1.bin" in b], [])
+        os.remove(os.path.join(self.root, "worlds", "m1", "m1.bin"))
+        self.assertTrue(any("m1.bin is missing" in b for b in check_packs.check_pack(self.root, "m1")))
+
     def test_hollow_pack_fails(self):
         os.remove(os.path.join(self.root, "m1.bin"))
         self.assertTrue(any("hollow" in b for b in check_packs.check_pack(self.root, "m1")))

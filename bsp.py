@@ -536,6 +536,8 @@ def main(argv):
     si.add_argument("--tiers", default="placeholder,generated,kenney", help="tiers to list: free,kenney,generated,placeholder")
     si.add_argument("--json", action="store_true")
     si.add_argument("--strict", action="store_true", help="exit 1 while a model of the listed tiers remains")
+    si.add_argument("--wants-pick", action="store_true", help="per world, the props a keyword built-in (a flat Kenney block) draws although picks.tsv or categories.tsv names a library model")
+    si.add_argument("--known", help="with --wants-pick: JSON {world: count}; exit 1 when a world has more (0 when unlisted)")
     sp = sub.add_parser("storepack", help="publish the PBR sets and models maps draw as gs-cloud slices (gsbsp/storepack.py)")
     sp.add_argument("packs", nargs="+", help="a map pack folder (or its manifest.json), regenerated with its stores beside it")
     sp.add_argument("--out", required=True, help="the Godot project folder the slices are built and imported in")

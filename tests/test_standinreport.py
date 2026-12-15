@@ -50,6 +50,37 @@ class Report(unittest.TestCase):
     def test_real_picks_parse(self):
         self.assertGreater(len(standinreport.picks()), 1000)
 
+    def test_wants_pick(self):
+        # a keyword built-in (flat Kenney `tree`) over a model picks.tsv or a category picks is listed; lib picks,
+        # placeholders and models with no pick are not
+        with tempfile.TemporaryDirectory() as d:
+            world(os.path.join(d, "w.json"), [("m/pine.mdl", "tree", 185), ("m/bush.mdl", "bush", 3), ("m/odd.mdl", "chest", 1),
+                                              ("m/ok.mdl", "lib/ph_ok", 2), ("m/box.mdl", "placeholder_box", 1)])
+            per = standinreport.wants_pick(standinreport.manifests([d]), {"m/pine.mdl": "sf_pine"},
+                                           lambda m: "ph_shrub" if m == "m/bush.mdl" else None)
+        self.assertEqual(per, {"w": [("m/pine.mdl", "tree", "stale", "sf_pine"), ("m/bush.mdl", "bush", "unpicked", "ph_shrub")]})
+
+    def test_real_pines_picked(self):
+        # snowbridge-explode's unranked pines drew 185 flat Kenney trees (fc-video-1214-maps): they have a library pick
+        p = standinreport.picks()
+        for m in ("models/props_foliage/tree_pine_01.mdl", "models/props_foliage/tree_pine_03.mdl"):
+            self.assertEqual(p.get(m), "sf_pine_tree_d45218", m)
+
+    def test_known_cap(self):
+        import argparse
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as d:
+            world(os.path.join(d, "w.json"), [("m/bush.mdl", "bush", 3)])
+            known = os.path.join(d, "known.txt")
+            with open(known, "w") as f:
+                json.dump({"w": 1}, f)
+            args = argparse.Namespace(paths=[os.path.join(d, "w.json")], known=known, top=0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(standinreport.wants_pick_cmd(args, lambda m: "ph_shrub"), 0)
+                args.known = None
+                self.assertEqual(standinreport.wants_pick_cmd(args, lambda m: "ph_shrub"), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -8,6 +8,12 @@ candidate), generated (a plain model of the original's size), placeholder (a box
 It also lists the sound rows that stay silent by rule, and where the shipped stand-in differs from
 `rules/models/picks.tsv` (a world that wants regenerating). `--strict` exits 1 while a model of the
 chosen tiers remains.
+
+`--wants-pick` lists, per world, the props a keyword built-in draws (`free_models.tsv`, a flat-colour Kenney
+block such as `tree`) although picks.tsv has a library pick for them (stale: regenerate) or categories.tsv would
+pick a library model (unpicked: `bsp.py modelmap --only`). snowbridge-explode drew 185 pines as flat Kenney trees
+that way because its pines were never ranked (fc-video-1214-maps). With `--known FILE` ({world: count}) it exits 1
+when a world has more than its known count (0 when unlisted).
 """
 
 import glob
@@ -94,6 +100,79 @@ def build(files, pick_table):
     return {"worlds": worlds, "models": rows, "instances": totals}
 
 
+def wants_pick(files, pick_table, picker):
+    """{world id: [(model, stand_in, "stale" | "unpicked", wanted library id)]}: props a keyword built-in (tier kenney,
+    not lib/) draws although picks.tsv names a library model (stale) or `picker(model)` finds one (unpicked)."""
+    out = {}
+    for f in files:
+        try:
+            with open(f, encoding="utf-8") as fh:
+                doc = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        lic = doc.get("licence") if isinstance(doc, dict) else None
+        if not isinstance(lic, dict) or "models" not in lic:
+            continue
+        rows = []
+        for m in lic["models"]:
+            s = m.get("stand_in") or ""
+            if s.startswith("lib/") or tier(s) != "kenney" or s in ("parts", "box"):
+                continue
+            want = pick_table.get(m["model"])
+            if want:
+                rows.append((m["model"], s, "stale", want))
+                continue
+            want = picker(m["model"])
+            if want:
+                rows.append((m["model"], s, "unpicked", want))
+        out[os.path.splitext(os.path.basename(f))[0]] = rows
+    return out
+
+
+def library_picker():
+    """model -> the library id `bsp.py modelmap` would pick by categories.tsv, or None (no category, a generated
+    model, or a category with no library fit). Raises OSError with no library manifest."""
+    from . import modelmap
+    lib = modelmap.manifest(modelmap.library_root())
+    cats, dims = modelmap.categories(), modeldims.load()
+
+    def pick(model):
+        cat, size, _c, _b = modelmap.target(model, cats, dims)
+        if cat is None or cat is modelmap.GENERIC or not cat["lib"]:
+            return None
+        hit = modelmap.pick(model, size, cat, lib)
+        return hit[0]["id"] if hit else None
+    return pick
+
+
+def wants_pick_cmd(args, picker=None):
+    if picker is None:
+        try:
+            picker = library_picker()
+        except OSError as e:
+            print("standins --wants-pick: no model library (%s); set GS_MODEL_LIBRARY" % e, file=sys.stderr)
+            return 2
+    known = {}
+    if args.known:
+        with open(args.known, encoding="utf-8") as f:
+            known = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+    per = wants_pick(manifests(args.paths), picks(), picker)
+    over = 0
+    for w in sorted(per):
+        rows = per[w]
+        if not rows and w not in known:
+            continue
+        cap = known.get(w, 0)
+        bad = len(rows) > cap
+        over += bad
+        print("%-28s %3d props want a library pick (known %d)%s" % (w, len(rows), cap, "  FAIL" if bad else ""))
+        for r in rows if bad else rows[:args.top]:
+            print("    %-56s %-12s %-8s -> %s" % r)
+    print("standins --wants-pick: %d worlds, %d props, %d worlds over their known count" % (
+        len(per), sum(len(r) for r in per.values()), over))
+    return 1 if over else 0
+
+
 def text(rep, top, tiers):
     lines = []
     total = sum(rep["instances"].values()) or 1
@@ -109,6 +188,8 @@ def text(rep, top, tiers):
 
 
 def cmd(args):
+    if getattr(args, "wants_pick", False):
+        return wants_pick_cmd(args)
     here = os.path.dirname(os.path.abspath(__file__))
     rep = build(manifests(args.paths), picks())
     tiers = tuple(args.tiers.split(","))

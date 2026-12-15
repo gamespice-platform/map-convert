@@ -229,7 +229,8 @@
 ^tire001b_truck$	^ph_old_tyre$	0.26	0.94	0.94	cyl	202020
 ^canal_bridge02$	^dm_steeltrestle$	6.06	5.49	19.51	box	4a3328
 ^scaffolding01a$	^dm_scaffoldbay$	1.62	2.70	4.88	box	909090
-^tree_pine04(_snow|_lowdetail_cluster|_lowdetail_cluster_skybox)?$	^sf_pine_tree_d45218$	3.0	8.0	3.0	cyl	3a5a28
+# Unranked pines (2026-12-15, fc-video-1214-maps): tree_pine_01/03 (snowbridge, vigilance) had no pick and fell to the keyword table, a flat-colour Kenney tree (92 flat props on a staging roam); they take the same modelled pine
+^tree_pine(04|_0[1-3])(_snow|_lowdetail_cluster|_lowdetail_cluster_skybox)?$	^sf_pine_tree_d45218$	3.0	8.0	3.0	cyl	3a5a28
 ^crane_(docks|body_lod)$	kenney_factory_kit_crane|ph_overhead_crane	4.4	25.3	19.6	box	8a6a20
 ^crane_frame(_interior)?$	^dm_latticetower$	5.4	9.6	5.4	box	7a6a30
 ^project_building0\d_skybox$	kenney_city_kit_commercial_building_\w|kenney_city_kit_industrial_building_\w	3.0	4.0	3.0	box	8a8070

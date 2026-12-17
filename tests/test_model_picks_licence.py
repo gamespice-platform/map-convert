@@ -6,7 +6,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from gsbsp import licence  # noqa: E402
+from gsbsp import licence, modelmap  # noqa: E402
+
+
+DENIED = modelmap.denied()  # rules/models/denied.tsv
 
 
 class PicksLicence(unittest.TestCase):
@@ -23,16 +26,14 @@ class PicksLicence(unittest.TestCase):
             self.assertFalse(r[11].lower().endswith((".mdl", ".vtf", ".vmt", ".vvd")), "Valve file: " + model)
             self.assertNotEqual(lib, "")
 
-    # Library models that render wrong in the engine; a pick naming one fails (the model draws as a generated block until a clean one is picked).
-    DENIED = {
-        "sf_metal_cabinet_low_poly_105372": "its shared metallic-roughness map is fully metallic and smooth with a mosaic normal map: "
-                                            "the resupply locker drew as coloured noise on cp-orange-x3 (video 2026-12-14)",
-        "sf_modern_bench_1_caa451": "spec-gloss glb with a mosaic normal map: the bench drew as coloured checker noise on cp-orange-x3 (roam 2026-12-14)",
-    }
-
     def test_no_pick_names_a_model_known_to_render_wrong(self):
         for r in self.rows():
-            self.assertNotIn(r[1], self.DENIED, "%s -> %s: %s" % (r[0], r[1], self.DENIED.get(r[1])))
+            self.assertNotIn(r[1], DENIED, "%s -> %s: %s" % (r[0], r[1], DENIED.get(r[1])))
+
+    def test_denied_models_are_never_picked_by_category(self):
+        lib = [{"id": k, "own": False, "source": "x", "dims": (1, 1, 1)} for k in DENIED]
+        cat = {"lib": [__import__("re").compile(".")], "reach": 99}
+        self.assertIsNone(modelmap._pick("m", (1, 1, 1), cat, lib, 99))
 
 
 if __name__ == "__main__":

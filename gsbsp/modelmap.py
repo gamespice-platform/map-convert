@@ -53,6 +53,18 @@ def manifest(root=None):
     return out
 
 
+def denied(path=None):
+    """{library id: reason} from rules/models/denied.tsv: library models that render wrong in the engine. No pick (modelmap, the
+    wants-pick report) names one; the prop draws as the next-best fit or a generated block instead."""
+    out = {}
+    with open(path or os.path.join(RULES, "denied.tsv"), encoding="utf-8") as f:
+        for line in f.read().splitlines():
+            if line and not line.startswith("#"):
+                c = line.split("\t")
+                out[c[0]] = c[1] if len(c) > 1 else ""
+    return out
+
+
 def categories(path=None):
     rows = []
     with open(path or os.path.join(RULES, CATEGORIES), encoding="utf-8") as f:
@@ -349,8 +361,9 @@ def pick(model, size, cat, lib):
 def _pick(model, size, cat, lib, reach):
     best = None
     scored = []
+    deny = denied()
     for m in lib:
-        if m["own"]:
+        if m["own"] or m["id"] in deny:
             continue
         name = _snake(m["id"])
         if SKIP_KITS.search(name):

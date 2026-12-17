@@ -1,0 +1,4 @@
+# Library models that render wrong in the engine. No pick names one: modelmap and `standins --wants-pick` skip them (the prop draws as the next-best fit or a Kenney stand-in), and tests/test_model_picks_licence.py fails a picks.tsv row that names one.
+# library id	reason
+sf_metal_cabinet_low_poly_105372	its shared metallic-roughness map is fully metallic and smooth with a mosaic normal map: the resupply locker drew as coloured noise on cp-orange-x3 (video 2026-12-14)
+sf_modern_bench_1_caa451	spec-gloss glb with a mosaic normal map: the bench drew as coloured checker noise on cp-orange-x3 (roam 2026-12-14)

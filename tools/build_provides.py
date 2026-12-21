@@ -5,7 +5,8 @@ A repo's tools/build_provides.py is a thin config that imports this and calls `r
 
     sys.path.insert(0, <gs-map-convert>/tools); import build_provides; sys.exit(build_provides.run(ROOT, ...))
 
-    pack="single": one provides.json at the root, one `map` entry per document in `directory`
+    pack="single": one provides.json at the root, one `map` entry per document in `directory`;
+                   first=[ids] lists those entries first (the rest stay sorted), for a consumer that takes the first two
     pack="each":   maps/<id>/provides.json and licence.json per folder (each folder is its own pack), entry scene = <id>.json;
                    collection="<repo>" names the owner's Workshop page every map pack joins as a member (the site never
                    gives a pack that names one a page of its own), so a bare publish of one map lands in the map pack
@@ -49,7 +50,13 @@ def _unlicensed(root, rel):
     return rel + " has a source but no licence.json entry covers it"
 
 
-def _single(root, title, games, directory, doc_kind, map_kind, argv):
+def _first(entries, first):
+    """Entries named in `first` move to the front in that order; the rest keep their order (a consumer that takes the first entries gets small ones)."""
+    rank = {mid.replace("-", "_"): i for i, mid in enumerate(first or [])}
+    return sorted(entries, key=lambda e: rank.get(e["id"], len(rank)))
+
+
+def _single(root, title, games, directory, doc_kind, map_kind, argv, first=None):
     entries = []
     lic_bad = []
     for name in sorted(os.listdir(os.path.join(root, directory))):
@@ -65,6 +72,7 @@ def _single(root, title, games, directory, doc_kind, map_kind, argv):
             lic_bad.append(miss)
         kind = map_kind(doc) if callable(map_kind) else map_kind
         entries.append(_entry(mid, doc.get("name") or mid, directory + "/" + name, kind))
+    entries = _first(entries, first)
     doc = {"schema": 1, "title": title, "kinds": ["map"], "games": games, "entries": entries}
 
     bad = list(lic_bad)
@@ -180,8 +188,8 @@ def _each(root, games, skip, map_kind, argv, worlds=False, collection=None):
 
 
 def run(root, games, pack="single", title="", directory="maps", doc_kind=None, map_kind=None, skip=(), argv=None, worlds=False,
-        collection=None):
+        collection=None, first=None):
     argv = sys.argv if argv is None else argv
     if pack == "each":
         return _each(root, games, set(skip), map_kind, argv, worlds, collection)
-    return _single(root, title, games, directory, doc_kind, map_kind, argv)
+    return _single(root, title, games, directory, doc_kind, map_kind, argv, first)

@@ -86,5 +86,21 @@ class T(unittest.TestCase):
         self.assertEqual(lic[0]["title"], "real-name (original content)")
 
 
+class First(unittest.TestCase):
+    def _ids(self, **kw):
+        root = _pack({n: {"name": n} for n in ("a", "b", "c", "d")}, [BASE])
+        self.assertEqual(build_provides.run(root, ["g/x"], title="T", directory="maps", map_kind="k", argv=[], **kw), 0)
+        return [e["id"] for e in json.load(open(os.path.join(root, "provides.json")))["entries"]]
+
+    def test_default_is_sorted(self):
+        self.assertEqual(self._ids(), ["a", "b", "c", "d"])
+
+    def test_first_leads_rest_stay_sorted(self):
+        self.assertEqual(self._ids(first=["c", "b"]), ["c", "b", "a", "d"])
+
+    def test_unknown_first_id_ignored(self):
+        self.assertEqual(self._ids(first=["zz", "d"]), ["d", "a", "b", "c"])
+
+
 if __name__ == "__main__":
     unittest.main()

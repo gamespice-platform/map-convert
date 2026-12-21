@@ -100,7 +100,7 @@ def main():
     ap.add_argument("--post", action="store_true")
     ap.add_argument("--item", default="map-conversion-routine")
     a = ap.parse_args()
-    rows = collect(a.root, a.mapsrc, a.roam_roots)
+    rows = collect(a.root, a.mapsrc, ":".join(filter(None, (a.roam_roots, a.mapsrc))))  # roam_batch.py archives under mapsrc/roam
     state_path = os.path.join(a.mapsrc, "progress.json")
     prev = load(state_path)
     text = summary(rows, prev)

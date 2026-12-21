@@ -1,0 +1,89 @@
+"""The refill queue: check output is parsed, a shared defect is systemic and scores no map, and 20 claimers never get one map twice.
+
+    python3 -P tests/test_map_queue.py
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parent.parent / "tools" / "map_queue.py"
+sys.path.insert(0, str(TOOL.parent))
+import map_queue as mq  # noqa: E402
+
+SPAWNS = """ok   dm_a: 40 spawns, 40 tagged
+FAIL surf_a: 48 spawns, 0 tagged; untagged 1
+       untagged source has both sides
+known surf_b: 3 spawns; few 2; high 1
+"""
+
+
+class Queue(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = dict(os.environ, MAP_QUEUE_DIR=self.tmp.name)
+        rows = [{"map": "m%02d" % i, "repo": "fc-dm-maps", "score": 100 - i, "problems": []} for i in range(30)]
+        systemic = [{"key": k, "maps": 9, "count": 9, "examples": ["m00"]} for k in ("a:x", "b:y")]
+        Path(self.tmp.name, "queue.json").write_text(json.dumps({"at": time.time(), "maps": rows, "systemic": systemic}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_tool(self, *args):
+        return subprocess.run([sys.executable, "-P", str(TOOL), *args], env=self.env, capture_output=True, text=True)
+
+    def test_parse(self):
+        self.assertEqual(mq.parse_check(SPAWNS), {"surf_a": {"untagged": (1, False)}, "surf_b": {"few": (2, True), "high": (1, True)}})
+        table = "map      props  unmap  causes\ndm_a        3     12  picks=2\n\nmost frequent flagged models:\n"
+        self.assertEqual(mq.parse_props(table), {"dm_a": {"props": 3, "unmap": 12}})
+
+    def test_shared_defect_is_systemic(self):
+        maps = {"s%d" % i: "fc-surf-dm-maps" for i in range(9)}
+        checks = {("fc-surf-dm-maps", "check_spawns"): {m: {"untagged": (1, False)} for m in maps}}
+        checks[("fc-surf-dm-maps", "check_spawns")]["s0"]["in_pit"] = (2, False)
+        rsi = [{"subject": "fc-surf-dm-maps/maps__s1__worlds__s1__models__dotmap__own_thing", "code": "NO_TEXTURES"}]
+        rows, systemic = mq.rank(maps, checks, {}, {}, rsi, {}, {}, 8)
+        self.assertEqual([r["map"] for r in rows[:2]], ["s0", "s1"])
+        self.assertEqual(sum(1 for r in rows if r["score"]), 2)
+        self.assertEqual([(s["key"], s["maps"]) for s in systemic], [("check_spawns:untagged", 9)])
+
+    def test_failing_check_outranks_held_and_io_scores_nothing(self):
+        maps = {m: "fc-dm-maps" for m in ("bad", "held", "io")}
+        checks = {("fc-dm-maps", "check_spawns"): {"bad": {"few": (1, False)}}}
+        known = {"texture_gate": {"held": {"wrong": ["t%d" % i for i in range(40)]}}, "io": {"io": ["class_unsupported:x"]}}
+        rows, _ = mq.rank(maps, checks, {}, known, [], {}, {}, 8)
+        self.assertEqual([r["map"] for r in rows], ["bad", "held", "io"])
+        self.assertEqual(rows[2]["score"], 0)
+        self.assertTrue(rows[2]["problems"])
+
+    def test_twenty_claimers(self):
+        procs = [subprocess.Popen([sys.executable, "-P", str(TOOL), "next", "a%d" % i], env=self.env, stdout=subprocess.PIPE, text=True) for i in range(20)]
+        got = [p.communicate()[0].split()[0] for p in procs]
+        self.assertEqual(sorted(got), ["m%02d" % i for i in range(20)])
+
+    def test_claim_lifecycle(self):
+        self.assertIn("m00", self.run_tool("next", "a").stdout)
+        self.assertIn("m00", self.run_tool("next", "a").stdout)
+        self.assertNotEqual(self.run_tool("claim", "m00", "b").returncode, 0)
+        self.assertNotEqual(self.run_tool("done", "m00", "b", "--commit", "x").returncode, 0)
+        self.assertNotEqual(self.run_tool("done", "m00", "a").returncode, 0)
+        self.assertEqual(self.run_tool("done", "m00", "a", "--commit", "abc").returncode, 0)
+        self.assertIn("m01", self.run_tool("next", "b").stdout)
+        # an unrenewed claim goes stale and is offered again
+        self.assertIn("m01", self.run_tool("--ttl", "0", "next", "c").stdout)
+        self.assertEqual(self.run_tool("release", "m01", "c").returncode, 0)
+        self.assertIn("m01", self.run_tool("next", "d").stdout)
+
+    def test_one_systemic_holder(self):
+        self.assertIn("a:x", self.run_tool("next", "a", "--systemic").stdout)
+        self.assertNotEqual(self.run_tool("next", "b", "--systemic").returncode, 0)
+        self.assertEqual(self.run_tool("done", "a:x", "a", "--commit", "abc").returncode, 0)
+        self.assertIn("b:y", self.run_tool("next", "b", "--systemic").stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

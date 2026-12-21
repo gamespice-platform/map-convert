@@ -7,6 +7,7 @@
 # Every rebuilt world must pass tools/check_world_mesh.py (surface table fits its .bin) and tools/check_model_store.py (its lib/ props are in the model store it names) or the map exits 1; no model store at all stops the run.
 # Then applies worlds/<id>/<id>.edits.json, the in-game editor's patch, when the map has one (tools/apply_world_edits.py).
 # Then bakes `ffa_spawns` (tools/bake_ffa_spawns.py) into the manifest and the world.
+# An arena manifest with no spawn tagged takes each side from the source's spawn classes (tools/tag_spawn_sides.py).
 # Spawns that face a wall are turned toward open space (tools/face_world_spawns.py), in both documents.
 # Run the arena import first when maps/<id>/<id>.json exists: its settled spawns replace the world's (tools/sync_world_spawns.py).
 # Default ids: every maps/<id>. Writes worlds/<id>/<id>.*; art stores are <repo>/.stores/{pbr,model}-library when
@@ -52,6 +53,8 @@ print("unknown -")' "$ROOT" "$m")
     keep=""; [ -f "$ROOT/worlds/$m/$m.json" ] && { keep="${TMPDIR:-/tmp}/keep-$m.json"; cp "$ROOT/worlds/$m/$m.json" "$keep"; }
     ${HEAVY-heavy --} timeout 1800 python3 -P "$BSP" regen "${entry:-$(sha256sum "$f" | cut -c1-16)}" --out "$ROOT/worlds/$m/$m" --pbr-store "$STORES/pbr-library" --model-store "$STORES/model-library" $([ -f "$ROOT/maps/$m/$m.json" ] && echo --tier-manifest "$ROOT/maps/$m/$m.json") $([ -d "$ROOT/rules/$m" ] && echo --map-rules "$ROOT/rules/$m") > "${TMPDIR:-/tmp}/regen-$m.log" 2>&1 < /dev/null
     r=$?; [ $r -ne 0 ] && rc=1
+    # a manifest imported before the importer tagged sides takes them from the source, before the sync copies its spawns into the world (tools/tag_spawn_sides.py)
+    [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/tag_spawn_sides.py" "$ROOT/maps/$m/$m.json" ${f:+--bsp "$f"} > /dev/null
     # the world's spawns are the arena importer's settled ones (on the floor, facing open space, 16 a team), not the raw BSP entities
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/sync_world_spawns.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" > /dev/null
     [ -n "$keep" ] && { [ $r -eq 0 ] && python3 -P "$HERE/keep_world_fields.py" "$keep" "$ROOT/worlds/$m/$m.json" > /dev/null; rm -f "$keep"; }

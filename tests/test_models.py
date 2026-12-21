@@ -249,6 +249,40 @@ class Reach(unittest.TestCase):
         self.assertEqual(bsp.reads, reads)                      # placements reuse the one measure
         self.assertTrue(any(r.get("shape") or r.get("box") for r in out), out)
 
+    def test_a_map_rule_beats_the_shared_picks(self):
+        from gsbsp import rules, standins
+        name = "models/props/thing.mdl"
+        shared = {name: {"stand_in": "lib/pot_plant", "size": 1.0, "turns": 0, "centre": [0, 0, 0], "base": 0.0, "row": {}}}
+        old = os.environ.get("GS_MODEL_LIBRARY")
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "manifest.tsv"), "w") as f:
+                f.write("big_rock\tPoly Haven\thttps://x/r\tA\tCC0-1.0\trock\t2\t2\t1\tbig_rock/big_rock.glb\n")
+            os.environ["GS_MODEL_LIBRARY"] = d
+            try:
+                def shaped(stand_in=None):
+                    bsp = self.bsp()
+                    tier = os.path.join(d, stand_in.replace("/", "_") if stand_in else "none")
+                    os.makedirs(tier)
+                    if stand_in:
+                        with open(os.path.join(tier, "models.tsv"), "w") as f:
+                            f.write("^props/thing\\.mdl$\t%s\tPoly Haven\thttps://x/r\tA\tCC0-1.0\n" % stand_in)
+                    rs = rules.RuleSet.build(map_rules=tier)
+                    packed = models.measure(bsp)
+                    return packed, standins.shape_matches(bsp, packed=packed, table=rs.models_view(), library=shared)
+                self.assertEqual(shaped()[1][name]["stand_in"], "lib/pot_plant")    # no rule: the shared pick
+                packed, hit = shaped("lib/big_rock")
+                self.assertEqual(hit[name]["stand_in"], "lib/big_rock")
+                self.assertEqual(hit[name]["row"]["file"], "big_rock/big_rock.glb")  # what the pack step ships
+                self.assertGreater(hit[name]["size"], 0.0)
+                self.assertEqual(hit[name]["centre"], packed.get(name)["centre"])
+                self.assertNotIn(name, shaped("crate")[1])                           # drawn by the name table's path
+                with self.assertRaises(ValueError):
+                    shaped("lib/no_such_model")
+            finally:
+                os.environ.pop("GS_MODEL_LIBRARY")
+                if old is not None:
+                    os.environ["GS_MODEL_LIBRARY"] = old
+
 
 if __name__ == "__main__":
     unittest.main()

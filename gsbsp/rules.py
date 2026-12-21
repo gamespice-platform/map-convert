@@ -373,3 +373,9 @@ class _RegexView:
 
     def get(self, name):
         return self.rs._regex(self.kind, str(name or "").lower().replace("\\", "/"))
+
+    def over(self, name):
+        """The row of a tier above the default one (addon, game, map), or None: what beats the shared picks."""
+        n = str(name or "").lower().replace("\\", "/")
+        row = self.get(n)
+        return row if row is not None and self.rs.used[self.kind].get(n) != self.rs.tiers[0].name else None

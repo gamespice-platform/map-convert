@@ -229,6 +229,26 @@ def picks(path=None):
     return out
 
 
+def _ruled_pick(model, row, measured, _cache={}):
+    """A picks.tsv-shaped entry for a `lib/<id>` stand-in a map, game or addon rule names, sized and turned to the
+    original's measure like any pick. An id the library lacks raises: a pin that silently draws something else is worse."""
+    from . import modelmap as _mm
+    root = _mm.library_root()
+    if root not in _cache:
+        _cache[root] = {m["id"]: m for m in _mm.manifest(root)}
+    m = _cache[root].get(row["stand_in"][len("lib/"):])
+    if m is None:
+        raise ValueError("model rule for %s: no library model %s in %s" % (model, row["stand_in"], root))
+    size, turns, centre, base = max(m["dims"]), 0, [0.0, 0.0, 0.0], 0.0
+    if measured and max(measured["size"]) > 0.0:
+        k, turns = _mm.distance(measured["size"], m["dims"])[1:]
+        size, centre = k * max(m["dims"]), measured["centre"]
+        base = centre[1] - measured["size"][1] / 2.0
+    credit = {k: m[k] or row.get(k, "") for k in ("source", "url", "author", "licence")}
+    return {"stand_in": row["stand_in"], "size": round(size, 4), "turns": turns, "centre": list(centre), "base": base,
+            "row": dict(credit, stand_in=row["stand_in"], file=m["file"])}
+
+
 def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None, library=None):
     """{model path: {stand_in, turns, size, centre, row}} for every placed model neither the game's table nor the
     free name table knows and the map packs, matched by measured shape. The model itself is never copied."""
@@ -240,8 +260,15 @@ def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None,
     library = (picks() if PICKS_ON else {}) if library is None else library
     from . import modelmap as _mm
     combined = parts()
+    over = getattr(table, "over", None)      # a RuleSet's view: the row of a tier above the shared tables
     for m in _m.placed(bsp):
         rec = packed.get(m)
+        ruled = over(m.replace("models/", "", 1)) if over and not is_skybox(m) and (game_table is None or game_table.get(m) is None) else None
+        if ruled:
+            # what a map, a game or an addon says of a model beats every shared pick, part and shape match
+            if ruled["stand_in"].startswith("lib/"):
+                out[m] = _ruled_pick(m, ruled, rec or _listed_measure(m))
+            continue
         if PICKS_ON and m not in library and not is_skybox(m) and (game_table is None or game_table.get(m) is None):
             # a weapon prop the ranking has not seen: the same category row picks it
             fixed = _mm.fixed_pick(m)

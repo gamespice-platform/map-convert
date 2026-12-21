@@ -224,6 +224,11 @@ class Defects(unittest.TestCase):
         self.assertLess(licence.name_colour("tools/black")[0], 0.1)
         self.assertGreater(licence.name_colour("metal/white")[0], 0.8)
 
+    def test_toolsblack_is_flat_black(self):
+        for colour in (None, [0.5, 0.5, 0.5]):
+            rec = licence.replacement("concrete", colour, licence.load(), "TOOLS/TOOLSBLACK")
+            self.assertEqual(licence._key(rec), licence.BLACK_FREE)
+
 
 class SmallAlbedo(unittest.TestCase):
     def test_redone_at_the_current_size(self):

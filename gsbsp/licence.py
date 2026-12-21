@@ -49,11 +49,15 @@ def _snap(colour):
     return [round(min(1.0, max(0.0, c)) * 8) / 8 for c in (colour or (0.5, 0.5, 0.5))[:3]]
 
 
+BLACK_TOOL = "tools/toolsblack"
+BLACK_FREE = "generated:flat:000000"
+
+
 def name_colour(material):
     """A colour for a texture the compiler measured as black that its name still tells: `black` is
     black (a dark veil), a `white` light panel is a pale surface. None for any other name."""
     base = str(material or "").lower().replace("\\", "/").rsplit("/", 1)[-1]
-    if base.startswith("black") or base.endswith("_black"):
+    if base.startswith("black") or base.endswith("_black") or base == "toolsblack":
         return (0.04, 0.04, 0.04)
     if base.startswith("white"):
         return (0.9, 0.9, 0.9)
@@ -72,6 +76,8 @@ def replacement(generic, colour, table, material=None):
     """The free replacement record of a surface of this generic id and average colour. A texture
     no row names gets the nearest photo set by name or colour (`how`), else a flat generated image."""
     colour = colour or name_colour(material)
+    if str(material or "").lower() == BLACK_TOOL:    # the original draws it black: never a photo, never the grey of an unmeasured colour
+        colour, generic = (0.0, 0.0, 0.0), "flat"
     row = table.get(generic)
     how = "table" if row else None
     gid = generic

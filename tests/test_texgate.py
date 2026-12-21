@@ -33,6 +33,7 @@ class TestClassify(unittest.TestCase):
             surf("a/none", None),
             surf("a/flat", "generated:flat:aabbcc"),
             surf("a/grid", "pbr:pbr_grid", colour=(0.5, 0.5, 0.5)),
+            surf("tools/toolsblack", "generated:flat:000000"),
             surf("a/good", "pbr:pbr_sand_light"),
             surf("a/dark", "pbr:pbr_sand_wet"),
             surf("a/tiny", "pbr:pbr_sand_wet", area=1.0),

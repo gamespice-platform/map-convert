@@ -7,7 +7,7 @@ A material is listed under each class it falls in, its area summed over the map:
 | class | means |
 |---|---|
 | `untextured` | no free replacement recorded at all |
-| `flat` | drawn as one generated flat colour (`generated:flat`) |
+| `flat` | drawn as one generated flat colour (`generated:flat`); `tools/toolsblack` drawn flat black is correct and not listed |
 | `unmapped` | no rule tier named it (coverage `textures_unmapped`); the colour fallback picked something |
 | `opaque` | see-through in the original, drawn opaque (coverage `surfaces_opaque`) |
 | `devgrid` | drawn with a prototype grid (a pin-only library source) |
@@ -22,7 +22,7 @@ import glob
 import json
 import os
 
-from . import pbrmap
+from . import licence, pbrmap
 
 CLASSES = ("untextured", "flat", "unmapped", "opaque", "devgrid", "wrong")
 # Classes with a floor of zero: `known` never accepts an entry. A world drawn with a prototype grid reads as a black void
@@ -72,7 +72,7 @@ def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
         hits = []
         if not free:
             hits.append("untextured")
-        elif free.startswith("generated:flat"):
+        elif free.startswith("generated:flat") and not (mat == licence.BLACK_TOOL and free == licence.BLACK_FREE):
             hits.append("flat")
         picked = [sets.get(i) for i in (_set_id(free), _set_id(s.get("free2"))) if i]
         picked = [p for p in picked if p]

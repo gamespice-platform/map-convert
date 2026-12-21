@@ -283,6 +283,40 @@ class Reach(unittest.TestCase):
                 if old is not None:
                     os.environ["GS_MODEL_LIBRARY"] = old
 
+    def test_a_lib_row_ships_for_any_model(self):
+        # A model no shared pick knows, one of the sky's and one of the small detail left out: each lib/ row reached the pack
+        # step without the library's file and stopped the regen (KeyError 'file').
+        from gsbsp import licence, rules, standins
+        names = ["models/props/thing.mdl", "models/props/hill_skybox.mdl", "models/props/ceiling_fan.mdl"]
+        self.assertTrue(standins.is_skybox(names[1]) and standins.is_detail(names[2]))
+        old = os.environ.get("GS_MODEL_LIBRARY")
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "big_rock"))
+            open(os.path.join(d, "big_rock", "big_rock.glb"), "wb").write(b"glTF")
+            with open(os.path.join(d, "manifest.tsv"), "w") as f:
+                f.write("big_rock\tPoly Haven\thttps://x/r\tA\tCC0-1.0\trock\t2\t2\t1\tbig_rock/big_rock.glb\n")
+            os.environ["GS_MODEL_LIBRARY"] = d
+            try:
+                for name in names:
+                    for want in ("lib/big_rock", "crate"):
+                        tier = tempfile.mkdtemp(dir=d)
+                        with open(os.path.join(tier, "models.tsv"), "w") as f:
+                            f.write("^%s$\t%s\tPoly Haven\thttps://x/r\tA\tCC0-1.0\n" % (name[len("models/"):].replace(".", "\\."), want))
+                        view = rules.RuleSet.build(map_rules=tier).models_view()
+                        bsp = self.bsp((name,))
+                        shaped = standins.shape_matches(bsp, table=view, library={})
+                        placed = standins.placements(bsp, table=view, shaped=shaped)
+                        self.assertEqual([p.get("stand_in") for p in placed], [want], name)
+                        store = os.path.join(tier, "store")
+                        block = licence.annotate({"surfaces": []}, None, models=[name], free_models=view, shaped=shaped, model_store=store)
+                        self.assertEqual([m["stand_in"] for m in block["models"]], [want], name)
+                        if want.startswith("lib/"):
+                            self.assertTrue(os.path.isfile(os.path.join(store, "big_rock/big_rock.glb")), name)
+            finally:
+                os.environ.pop("GS_MODEL_LIBRARY")
+                if old is not None:
+                    os.environ["GS_MODEL_LIBRARY"] = old
+
 
 if __name__ == "__main__":
     unittest.main()

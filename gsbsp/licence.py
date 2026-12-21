@@ -171,7 +171,8 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
     mods, used_models = [], {}
     for m, n in sorted(counts.items()):
         mine = tbl.get(m)
-        row = None if mine or standins.is_detail(m) else free_models.get(m.replace("models/", "", 1))
+        name = m.replace("models/", "", 1)
+        row = None if mine or standins.is_detail(m) and not standins.ruled(free_models, name) else free_models.get(name)
         hit = (shaped or {}).get(m)
         if hit and hit["stand_in"].startswith("lib/"):
             mine = None

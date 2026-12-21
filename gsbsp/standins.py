@@ -229,6 +229,12 @@ def picks(path=None):
     return out
 
 
+def ruled(table, name):
+    """The row a tier above the shared tables (a map, a game, an addon) has for a model, or None: `table` may be plain."""
+    over = getattr(table, "over", None)
+    return over(name) if over else None
+
+
 def _ruled_pick(model, row, measured, _cache={}):
     """A picks.tsv-shaped entry for a `lib/<id>` stand-in a map, game or addon rule names, sized and turned to the
     original's measure like any pick. An id the library lacks raises: a pin that silently draws something else is worse."""
@@ -260,14 +266,14 @@ def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None,
     library = (picks() if PICKS_ON else {}) if library is None else library
     from . import modelmap as _mm
     combined = parts()
-    over = getattr(table, "over", None)      # a RuleSet's view: the row of a tier above the shared tables
     for m in _m.placed(bsp):
         rec = packed.get(m)
-        ruled = over(m.replace("models/", "", 1)) if over and not is_skybox(m) and (game_table is None or game_table.get(m) is None) else None
-        if ruled:
-            # what a map, a game or an addon says of a model beats every shared pick, part and shape match
-            if ruled["stand_in"].startswith("lib/"):
-                out[m] = _ruled_pick(m, ruled, rec or _listed_measure(m))
+        row = ruled(table, m.replace("models/", "", 1)) if game_table is None or game_table.get(m) is None else None
+        if row:
+            # what a map, a game or an addon says of a model beats every shared pick, part and shape match, and the shared
+            # lists of sky dressing and small detail left out: the row names this very model
+            if row["stand_in"].startswith("lib/"):
+                out[m] = _ruled_pick(m, row, rec or _listed_measure(m))
             continue
         if PICKS_ON and m not in library and not is_skybox(m) and (game_table is None or game_table.get(m) is None):
             # a weapon prop the ranking has not seen: the same category row picks it
@@ -342,9 +348,10 @@ class FreeProps(_props.PropTable):
         self.table = table or models()
 
     def get(self, model, default=None):
-        if is_detail(model):
+        name = _props.norm_model(model).replace("models/", "", 1)
+        if is_detail(model) and not ruled(self.table, name):
             return default
-        row = self.table.get(_props.norm_model(model).replace("models/", "", 1))
+        row = self.table.get(name)
         return row["stand_in"] if row else default
 
 

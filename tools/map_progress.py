@@ -3,7 +3,9 @@
 
 For every map of every `*-maps` repository (its maps.json) it records: the converted world is there, the credit has an author and a
 source page, the original is kept locally (`mapsrc/maps/original/<id>`, a `mapsrc/orig/<id>_orig` pack), and the newest roam report
-(`screenshots/map_roam/<id>/report.json` of any game checkout, variant `original` or `converted` from the folder name `<id>_orig`).
+(`screenshots/map_roam/<id>/report.json` of any game checkout or worktree, variant `original` or `converted` from the folder name `<id>_orig`).
+Roams are made in worktrees, which live beside the root (`wt/`, `claude/wt/`), not in the checkouts under it; `--roam-roots` (or
+$MAP_ROAM_ROOTS, `:`-separated) names other parents of checkouts.
 
     tools/map_progress.py [--root $GS_GODOT_ROOT] [--mapsrc $MAPSRC] [--json] [--post] [--item map-conversion-routine]
 
@@ -26,10 +28,18 @@ def load(path):
         return None
 
 
-def roam_reports(root):
-    """{(map id, variant): {coverage, flags, frames, at}} from every game's screenshots/map_roam, newest wins."""
+def roam_roots(root, extra=""):
+    """Parents of checkouts to search: the root, the worktree folders beside it, and `extra` (`:`-separated)."""
+    home = os.path.dirname(os.path.abspath(root))
+    dirs = [root, os.path.join(home, "wt"), os.path.join(home, "claude", "wt")] + [d for d in extra.split(":") if d]
+    return list(dict.fromkeys(os.path.realpath(d) for d in dirs))
+
+
+def roam_reports(roots):
+    """{(map id, variant): {coverage, flags, frames, at}} from every checkout's screenshots/map_roam, newest wins."""
     found = {}
-    for path in glob.glob(os.path.join(root, "*", "screenshots", "map_roam", "*", "report.json")):
+    paths = [p for root in roots for p in glob.glob(os.path.join(root, "*", "screenshots", "map_roam", "*", "report.json"))]
+    for path in paths:
         name = os.path.basename(os.path.dirname(path))
         variant = "original" if name.endswith("_orig") else "converted"
         mid = name[:-5] if variant == "original" else name
@@ -41,8 +51,8 @@ def roam_reports(root):
     return found
 
 
-def collect(root, mapsrc):
-    roams = roam_reports(root)
+def collect(root, mapsrc, extra=""):
+    roams = roam_reports(roam_roots(root, extra))
     rows = []
     for mj in sorted(glob.glob(os.path.join(root, "*-maps", "maps.json"))):
         repo = os.path.basename(os.path.dirname(mj))
@@ -85,11 +95,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=os.environ.get("GS_GODOT_ROOT", "/home/gamedev/godot"))
     ap.add_argument("--mapsrc", default=os.environ.get("MAPSRC", "/home/gamedev/projects/mapsrc"))
+    ap.add_argument("--roam-roots", default=os.environ.get("MAP_ROAM_ROOTS", ""))
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--post", action="store_true")
     ap.add_argument("--item", default="map-conversion-routine")
     a = ap.parse_args()
-    rows = collect(a.root, a.mapsrc)
+    rows = collect(a.root, a.mapsrc, a.roam_roots)
     state_path = os.path.join(a.mapsrc, "progress.json")
     prev = load(state_path)
     text = summary(rows, prev)

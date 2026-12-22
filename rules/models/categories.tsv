@@ -41,7 +41,7 @@
 ^(coconutpalm03b?|palmachlup0\d|nicepalma|palm03|palmspike|pearpalmb?|palmahight|kokosovnik\d)$	^sf_coconut_palm_\w+$|^sf_palm_tree\w+$	4	7	4	box	4a6a34
 ^(oak_01\w*|oak_02)$	^sf_oak_tree_\w+$|^sf_oak_trees_\w+$	6	8	6	box	4a6a34
 ^(baum04)$	^sf_leaf_tree\w+$|^sf_oak_tree_\w+$	5	7	5	box	4a6a34
-^(sandbags_corner\w+|sandbag_1|sandbag_setup_\d)$	^sf_sandbag_barrier\w+$|^sf_sandbag_ead563$|^sf_sandbags_\w+$	2	1	1	box	8a7a58
+^(sandbags_corner\w+|sandbag_1|sandbag_setup_\d)$	^fxsandbag\w+$|^sf_sandbag_barrier\w+$|^sf_sandbag_ead563$|^sf_sandbags_\w+$	2	1	1	box	8a7a58
 ^(beerbarrel)$	^ph_wine_barrel_01$	0.7	1	0.7	cyl	7a5c3c
 ^(haypile001)$	NONE	2	1	2	box	b8a050
 ^(indoorwindow01_\w+|roofwindow01|roundwindow|wall03window|window_brewery_glow(_single)?)$	^dm_windowpane$	1	1.4	0.1	box	a8b4b8
@@ -654,7 +654,7 @@ tire|tyre|wheel	tyre|tire|wheel	0.7	0.7	0.25	cyl	303030
 boat|ship|canoe|buoy|lifepreserver|lifebuoy|anker|ankerbig	lifebuoy|buoy|boat|canoe|ship	1.0	1.0	1.0	box	a07050
 cargo_container|container|shipping	cargo-container|container|shipping	6.0	2.6	2.4	box	3a5a8a
 sign|street_sign|stop$|trafficcone|traffic_cone|cone|bollard|bumper|road_barrier|jersey|traffic_light|pylon	traffic_cone|cone|concrete_road_barrier|barrier|bollard|sign	0.4	0.7	0.4	cyl	d86020
-concretebags|sandbag|bags|grainbasket|basket|crabpot|cache	sandbag|bag|basket	0.8	0.5	0.8	box	8a7a60
+concretebags|sandbag|bags|grainbasket|basket|crabpot|cache	^fxsandbag\w+$|sandbag|bag|basket	0.8	0.5	0.8	box	8a7a60
 mailbox|hydrant|extinguisher|powerbox|power_box|utility|breaker|transformer|generator|compressor|electrical|gasmeter|gas_pump|fire_plug|gaspump|equipment|gas_?12kg|propane|lpg|jerrycan|gascan|metalgascan|canister|oil_storage|oiltank|tank|boiler|heater|radiator|coolingtank	jerrycan|propane|fire_hydrant|extinguisher|mailbox|power_box|utility_box|generator|radiator|tank	0.4	0.8	0.3	cyl	a03020
 window|wndw|wndg|storefront|bars|porch|awning|shutter|skylight|grill|asylum_window	window|shutter|rollershutter	1.2	1.5	0.1	box	8898a0
 picture|painting|frame|mirror|poster|plaque|eyescanner	picture_frame|mirror|frame	0.8	0.6	0.05	box	705840

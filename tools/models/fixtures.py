@@ -498,6 +498,93 @@ def build_sign_arrow_right_small():
     return arrow_sign(0.91, 0.238, 1)
 
 
+def sandbags(w, h, d, path=None, ragged=0.0, seed=7):
+    """Stacked burlap bags along `path` (plan points, glTF x and z; default a straight run), then fitted to the
+    original's box w x h x d."""
+    rnd = random.Random(seed)
+    cloth = [mat("burlap", (74, 60, 36), 0.95), mat("burlap_dark", (60, 48, 28), 0.95)]
+    path = path or [(-w / 2, 0.0), (w / 2, 0.0)]
+    pts = [mathutils.Vector((x, -z)) for x, z in path]
+    seg = [(a, b - a, (b - a).length) for a, b in zip(pts, pts[1:])]
+    total = sum(n for _a, _v, n in seg)
+
+    def at(s):
+        for a, v, n in seg:
+            if s <= n:
+                break
+            s -= n
+        return a + v * min(s / n, 1.0), math.atan2(v.y, v.x)
+
+    rows = max(int(round(h / 0.19)), 1)
+    count = max(int(round(total / 0.48)), 1)
+    long, high = total / count, h / rows
+    deep = min(d, 0.55) if len(path) > 2 or d < 0.7 else d * 0.7
+    below = set()  # half-bag positions laid in the row under this one
+    for r in range(rows):
+        half = r % 2 and count > 1
+        laid = set()
+        for i in range(count - 1 if half else count):
+            k = 2 * i + (2 if half else 1)
+            # a ragged wall loses bags from the top down: none may float
+            under = [j for j in (k - 1, k + 1) if half or 2 <= j <= 2 * count - 2 or count == 1]
+            if ragged and r > 0 and (any(j not in below for j in under if count > 1) or rnd.random() < ragged * r / rows):
+                continue
+            laid.add(k)
+            p, turn = at((i + (1.0 if half else 0.5)) * long)
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(p.x, p.y, (r + 0.5) * high))
+            o = bpy.context.object
+            o.scale = (long * 1.04, deep * rnd.uniform(0.9, 1.0), high * 1.15)
+            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            bevel = o.modifiers.new("Bevel", "BEVEL")
+            bevel.width, bevel.segments = min(high, long) * 0.42, 1
+            bpy.ops.object.modifier_apply(modifier="Bevel")
+            o.rotation_euler = (rnd.uniform(-0.04, 0.04), rnd.uniform(-0.04, 0.04), turn + rnd.uniform(-0.06, 0.06))
+            finish(o, cloth[rnd.randrange(2)])
+        below = laid
+    bpy.context.view_layer.update()
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    cos = [v.co for o in meshes for v in o.data.vertices]
+    low = [min(c[k] for c in cos) for k in range(3)]
+    size = [max(c[k] for c in cos) - low[k] for k in range(3)]
+    for o in meshes:
+        for v in o.data.vertices:
+            for k, want in enumerate((w, d, h)):
+                v.co[k] = (v.co[k] - low[k]) * want / size[k] - (want / 2 if k < 2 else 0.0)
+    bpy.context.view_layer.update()
+    box_uv()
+    return (w, h, d)
+
+
+def arc(points, centre_x, centre_z):
+    """A path given in the original's map units (x out, y along), as glTF x and z about its box centre."""
+    return [(-(-y * 0.01905 - centre_z), x * 0.01905 - centre_x) for x, y in points]
+
+
+# The corner pieces are shallow C shapes, open toward the original's +x.
+CORNER1 = [(28, -45), (8, -33), (-2, -12), (-2, 22), (7, 44), (28, 58)]
+CORNER2 = [(14, -68), (-16, -66), (-38, -54), (-46, -34), (-46, 34), (-36, 56), (-12, 67), (14, 68)]
+
+# id suffix: the original's box (width, height, depth in m) and how it is laid.
+SANDBAGS = {
+    "one": (0.479, 0.181, 0.331, {}),
+    "line1": (2.772, 0.951, 0.555, {}),
+    "line1tall": (2.745, 1.340, 0.537, {}),
+    "line2": (3.385, 0.951, 0.539, {}),
+    "line2tall": (3.360, 1.333, 0.526, {}),
+    "corner1": (2.402, 0.956, 0.982, {"path": arc(CORNER1, 0.196, -0.1355)}),
+    "corner1tall": (2.391, 1.301, 0.985, {"path": arc(CORNER1, 0.200, -0.146)}),
+    "corner2": (3.019, 0.951, 1.535, {"path": arc(CORNER2, -0.364, -0.023)}),
+    "corner2tall": (2.997, 1.290, 1.530, {"path": arc(CORNER2, -0.370, -0.022)}),
+    "anzio": (3.688, 0.904, 1.073, {"ragged": 0.5}),
+    "woods": (5.645, 1.014, 1.197, {}),
+}
+
+
 BUILDERS = {
     "fxsignarrowl": build_sign_arrow_left, "fxsignarrowr": build_sign_arrow_right,
     "fxsignarrowlsm": build_sign_arrow_left_small, "fxsignarrowrsm": build_sign_arrow_right_small,
@@ -512,6 +599,9 @@ BUILDERS = {
     "fxhedge": build_hedge, "fxhedgelong": build_hedge_long, "fxhedgetall": build_hedge_tall,
     "fxhedgeblock": build_hedge_block, "fxcattails": build_cattails,
 }
+
+
+BUILDERS.update({"fxsandbag%s" % k: (lambda v=v: sandbags(*v[:3], **v[3])) for k, v in SANDBAGS.items()})
 
 
 def main():

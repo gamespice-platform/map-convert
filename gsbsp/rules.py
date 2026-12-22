@@ -140,13 +140,19 @@ def _from_json(tier, doc, where):
     tier.roles.update(doc.get("roles") or {})
 
 
-ENVIRONMENT_KEYS = ("ambient_chroma",)
+# `colour` and `ambient` are the sun record's [r, g, b, brightness] (0..1, and 200 is the map default), for a map whose
+# light reads wrong: chiefly one with no light_environment, whose synthesized daylight is a guess.
+ENVIRONMENT_KEYS = ("ambient_chroma", "colour", "ambient")
 
 
 def _environment(tier, doc, where):
     bad = set(doc) - set(ENVIRONMENT_KEYS)
     if bad:
         raise ValueError("%s: unknown environment keys %s (known: %s)" % (where, ", ".join(sorted(bad)), ", ".join(ENVIRONMENT_KEYS)))
+    for k in ("colour", "ambient"):
+        v = doc.get(k)
+        if k in doc and not (isinstance(v, list) and len(v) == 4 and all(isinstance(x, (int, float)) and x >= 0 for x in v)):
+            raise ValueError("%s: %s must be [r, g, b, brightness], not %r" % (where, k, v))
     tier.environment.update(doc)
 
 

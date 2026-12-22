@@ -153,4 +153,7 @@ def apply_overrides(env, overrides):
     """Merge a rule tier's environment keys (rules.ENVIRONMENT_KEYS) into the sun record; a map with no sun has nothing to tune."""
     if overrides and isinstance(env.get("sun"), dict):
         env["sun"].update(overrides)
+        for k in ("colour", "ambient"):      # a game reads the HDR value first, which would hide the override
+            if k in overrides:
+                env["sun"][k + "_hdr"] = None
     return env

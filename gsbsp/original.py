@@ -83,7 +83,8 @@ def patched_names(pak):
 
 def keys_of(src, name, patched=None):
     """(vmt keys, "") of a material with its `include` chain followed (a patch's own keys win), or (None, why)."""
-    path, keys = reader.clean_material(name), {}
+    path, keys = reader.file_key(reader.clean_material(name)), {}
+    path = path[:-4] if path.endswith(".vmt") else path      # the engine ignores an extension in a material name
     for depth in range(INCLUDES):
         raw = src.get("materials/%s.vmt" % path)
         if raw is None and depth == 0 and patched and path in patched:
@@ -97,7 +98,7 @@ def keys_of(src, name, patched=None):
             keys.setdefault(k, v)
         if not inc:
             return keys, ""
-        path = inc.replace("\\", "/").lower().lstrip("/")
+        path = reader.file_key(inc).lower().lstrip("/")
         path = path[len("materials/"):] if path.startswith("materials/") else path
         path = path[:-4] if path.endswith(".vmt") else path
     return keys, "include chain longer than %d" % INCLUDES
@@ -145,7 +146,7 @@ class Textures:
             else:
                 self.no_texture[name] = "the material has no base texture"
             return None
-        path = base.replace("\\", "/").lower().strip("/")
+        path = reader.file_key(base).lower().strip("/")
         path = "materials/%s.vtf" % (path[:-4] if path.endswith(".vtf") else path)
         if os.path.basename(path).startswith("_rt_"):   # a monitor or mirror: the engine draws it, no file exists
             self.no_texture[name] = "the engine draws it at run time (%s)" % os.path.basename(path)[:-4]

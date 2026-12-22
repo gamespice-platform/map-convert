@@ -112,6 +112,15 @@ class Original(unittest.TestCase):
         self.assertIn("own/wall", o["no_texture"])
         self.assertNotIn("own/wall", o["missing_textures"])
 
+    def test_names_with_backslashes_and_double_slashes(self):
+        pakked = {k.replace("/", "\\"): v for k, v in self.pak.items()}
+        pakked["materials\\own\\wall.vmt"] = VMT % (b"own//wall.vtf", b"")
+        pakked["materials//own/water.vmt"] = pakked.pop("materials\\own\\water.vmt")
+        self.data = synth.build(materials=("own/wall.vmt",) + MATS[2:], faces=True, extra_lumps={40: pak(pakked)}, entities=[{"classname": "worldspawn"}])
+        o = self.convert()[0]["original"]
+        self.assertEqual(list(o["missing_textures"]), ["game/gone"])
+        self.assertEqual(o["textured"], 3)
+
     def test_the_cache_is_shared_and_gives_the_same_files(self):
         cache = os.path.join(self.dir, "cache")
         a, pa = self.convert("a", cache=cache)

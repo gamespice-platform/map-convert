@@ -618,7 +618,13 @@ def _pak_key(info):
     # the mapper's codepage byte for ü into `ⁿ`, so it never matched the material name.
     # Re-read those bytes as Latin-1, as Bsp.texnames is.
     n = info.filename
-    return n if info.flag_bits & 0x800 else n.encode("cp437").decode("latin-1")
+    return file_key(n if info.flag_bits & 0x800 else n.encode("cp437").decode("latin-1"))
+
+
+def file_key(name):
+    """A file name with single forward slashes. Some packing tools wrote `materials\\a\\b.vtf` or `materials//b.vtf`; the engine
+    finds both, and an exact lookup missed every texture and model of such a map."""
+    return re.sub(r"[\\/]+", "/", name)
 
 
 def decompress_lump(raw):

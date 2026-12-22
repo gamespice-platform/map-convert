@@ -46,9 +46,15 @@ def _key(r):
         r["generic"], "".join("%02x" % round(c * 255) for c in r["colour"]))
 
 
-def _snap(colour):
+# Drawn see-through metalwork: its image is all the colour it has, and eight steps turned rusty brown (0.28, 0.19, 0.13)
+# into olive (surf_aim_akcolt's truss, 2026-12-22).
+FINE_COLOUR = ("grate", "bars", "fence", "ladder")
+
+
+def _snap(colour, generic=None):
     """Colour on a coarse grid, so a map's many near-equal averages share one generated image."""
-    return [round(min(1.0, max(0.0, c)) * 8) / 8 for c in (colour or (0.5, 0.5, 0.5))[:3]]
+    steps = 32 if generic in FINE_COLOUR else 8
+    return [round(min(1.0, max(0.0, c)) * steps) / steps for c in (colour or (0.5, 0.5, 0.5))[:3]]
 
 
 def flat_key(colour):
@@ -143,7 +149,7 @@ def replacement(generic, colour, table, material=None, pin=None):
         if e:
             gid, how = pbrmap.GENERIC + e["id"], "library"
             row = {"kind": "pbr", "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"]}
-    r = {"generic": gid, "colour": _snap(colour), "how": how}
+    r = {"generic": gid, "colour": _snap(colour, gid), "how": how}
     r.update(row)
     if r["kind"] == "generated":
         r["file"] = "textures/gen_%s_%s.png" % (r["generic"], "".join("%02x" % round(c * 255) for c in r["colour"]))

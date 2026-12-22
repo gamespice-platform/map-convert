@@ -86,6 +86,13 @@ class Free(unittest.TestCase):
         self.assertNotEqual(a, textures.generate("carpet", [0.8, 0.3, 0.2]))
 
 
+class SeeThroughColour(unittest.TestCase):
+    def test_a_rusty_grate_stays_rusty(self):
+        r = licence.replacement("grate", (0.28, 0.19, 0.13), licence.load(), "metal/metalgrate013a2")
+        self.assertEqual(r["colour"], [0.28125, 0.1875, 0.125])
+        self.assertEqual(licence.flat_key((0.28, 0.19, 0.13)), "generated:flat:404020")
+
+
 class Defects(unittest.TestCase):
     def test_skybox_model_is_recognised(self):
         from gsbsp import standins

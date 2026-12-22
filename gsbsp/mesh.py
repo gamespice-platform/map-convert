@@ -470,12 +470,17 @@ def glass_kind(generic, classname):
 
 def pinned_over_card(surfaces, pinned, texture):
     """A cut-out material with no name hint draws the leaf-card look; where a person pinned a photo set
-    on it (banners, shirts, tapestries, printed signs) it draws that set, solid. `pinned(material)` and
-    `texture(material)` are `rules.RuleSet`'s. Returns the material names changed."""
+    on it (banners, shirts, tapestries, printed signs) it draws that set, solid. So does a pinned face
+    that only the compile flag calls see-through (its material is not at hand: `why` unknown).
+    `pinned(material)` and `texture(material)` are `rules.RuleSet`'s. Returns the material names changed."""
     changed = set()
     for s in surfaces:
-        pin = pinned(s.material) if s.glass == "foliage_card" else None
-        if not str(pin or "").startswith(_pbrmap.GENERIC) or (s.props or {}).get("why") != "alpha_test":
+        why = (s.props or {}).get("why")
+        guessed = why == "alpha_test" and s.glass == "foliage_card"
+        if not guessed and not (why == "unknown" and not s.glass and not s.decal and not s.water):
+            continue
+        pin = pinned(s.material)
+        if not str(pin or "").startswith(_pbrmap.GENERIC):
             continue
         if _materials._card_by_name(s.material.upper()):
             continue

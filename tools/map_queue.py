@@ -44,6 +44,7 @@ GAMES = {
     "fc": game_config(("fc-dm-maps", "fc-surf-dm-maps"), "", "*", "map-conversion-routine"),
     "airdrift": game_config(("airdrift-maps",), "-airdrift", "game-airdrift*", "map-setup-airdrift"),
     "playlot": game_config(("playlot-maps",), "-playlot", "game-playlot*", "map-setup-playlot"),
+    "zombie": game_config(("zombie-zone-maps",), "-zz", "game-zombie-zone*", "zz-map-refill-1"),
 }
 # Checks that print `<map>: <problem>` instead of the FAIL/known lines.
 PLAIN_CHECKS = ("check_worlds", "check_store_stamps")

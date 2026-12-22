@@ -10,7 +10,7 @@ A material is listed under each class it falls in, its area summed over the map:
 | `flat` | drawn as one generated flat colour (`generated:flat`); one whose original is itself that flat colour (`flat_is_right`: a plain black or white) is correct and not listed |
 | `unmapped` | no rule tier named it (coverage `textures_unmapped`); the colour fallback picked something |
 | `opaque` | see-through in the original, drawn opaque (coverage `surfaces_opaque`) |
-| `devgrid` | drawn with a prototype grid (a pin-only library source) |
+| `devgrid` | drawn with a prototype grid (`GRID_SOURCES`) |
 | `wrong` | the drawn set's average colour is over `WRONG` from the original's (a blend: its first layer, the one the colour describes) |
 
 The gate is a ratchet: `known` (the repository's `tools/texture_gate_known.json`) lists each map's accepted entries,
@@ -28,6 +28,8 @@ CLASSES = ("untextured", "flat", "unmapped", "opaque", "devgrid", "wrong")
 # Classes with a floor of zero: `known` never accepts an entry. A world drawn with a prototype grid reads as a black void
 # with white lines in the game (cp-orange-x3, video 2026-12-13), and an untextured surface draws nothing.
 ZERO_CLASSES = ("untextured", "devgrid")
+# Sources that are prototype grids. GameSpice's own sets are drawn hazard stripes, pin-only but no grid.
+GRID_SOURCES = ("kenney",)
 WRONG = 0.2         # sRGB Euclidean distance: 0.2 is a sand read as a dark mud, a grey roof drawn terracotta
 MIN_AREA = 2.0      # m2 under which a material is too small to see as wrong
 
@@ -88,7 +90,7 @@ def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
             hits.append("flat")
         picked = [sets.get(i) for i in (_set_id(free), _set_id(s.get("free2"))) if i]
         picked = [p for p in picked if p]
-        if any(src in pbrmap.PIN_ONLY for _c, src in picked):
+        if any(src in GRID_SOURCES for _c, src in picked):
             hits.append("devgrid")
         first = sets.get(_set_id(free))
         if first and s.get("colour") and distance(s["colour"], first[0]) > wrong:

@@ -69,6 +69,14 @@ class TestClassify(unittest.TestCase):
             self.assertEqual(texgate.new_entries({"flat": {"b/x": 1.0}}, known["m"]), {"flat": ["b/x"]})
 
 
+class TestOwnDrawnSets(unittest.TestCase):
+    def test_hazard_stripes_are_no_grid(self):
+        sets = {"gs_hazard_yellow": ((0.48, 0.38, 0.16), "gamespice")}
+        doc = {"surfaces": [{"material": "props/hazardstrip001a", "area": 9.0, "colour": [0.48, 0.4, 0.2],
+                             "free": "pbr:pbr_gs_hazard_yellow"}]}
+        self.assertEqual(texgate.classify(doc, {}, sets)["devgrid"], {})
+
+
 class TestBlendFirstLayer(unittest.TestCase):
     def test_colour_picks_first_layer_only(self):
         lib = {

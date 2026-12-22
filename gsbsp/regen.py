@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-from . import classes, controlpoints, coverage, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, ramps, reader, rules, scripts, standins, store, units
+from . import classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, ramps, reader, rules, scripts, standins, store, units
 
 
 def _json(path):
@@ -83,8 +83,9 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
     if keep is not None:
         extra = _cropped(extra, keep)
     # Placed before the mesh is written: a staircase prop's ramp is a hull in the .bin (gsbsp.ramps).
-    shaped = standins.shape_matches(bsp, None, table=rs.models_view())
-    props = standins.placements(bsp, None, table=rs.models_view(), scale=scale, y0=y0, shaped=shaped)
+    packed = standins._models_measure(bsp)
+    shaped = standins.shape_matches(bsp, None, table=rs.models_view(), packed=packed)
+    props = standins.placements(bsp, None, table=rs.models_view(), scale=scale, y0=y0, shaped=shaped, packed=packed)
     if keep is not None:
         props = [p for p in props if keep(p["at"])]
     outdir = os.path.dirname(os.path.abspath(out))
@@ -104,6 +105,7 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
         props = standins.sky_room(bsp, sky[2], props, rs.used["models"], scale, y0,
                                   moved=(m.sky["camera"], m.sky["scale"]) if m.sky and m.sky.get("scale") else None)
     stairs(props, m)
+    big_models(bsp, props, m, packed, rs, scale, y0, sky, keep)
     doc = mesh.write(m, out, credit=credit, name=name, extra=extra)
     from . import importer
     from . import models as _models
@@ -156,6 +158,38 @@ def stairs(props, m):
                                              "leads to nothing within 4 m" if gap is None else "stops %.2f m short of its landing" % gap)
             m.notes.append(note)
             print("  STAIRS: " + note, file=sys.stderr)
+
+
+def big_models(bsp, props, m, packed, rs, scale, y0, sky, keep=None):
+    """The solid packed models no stand-in or block fits, from their own collision (gsbsp.phy), and a note for each."""
+    table = rs.textures_view()
+
+    def surface(material, colour):
+        s = mesh.Surface(0, None, "prop_static", "", reader.clean_material(material))
+        hit = table.lookup(docboxes.classify_material(material))
+        if hit is not None and hit[0] != "invisible":
+            s.generic, s.tint = hit[0], (list(hit[1]) if hit[1] else None)
+        s.colour = [round(c, 4) for c in colour[:3]] if colour else None
+        return s
+
+    def left_out(model):
+        return standins.is_skybox(model) or standins.is_detail(model)
+
+    room = None
+    if sky is not None:
+        lo, hi = sky[2]
+        a, b = reader.to_metres(lo, scale), reader.to_metres(hi, scale)
+        room = [min(a[i], b[i]) for i in range(3)], [max(a[i], b[i]) for i in range(3)]
+
+    def stands(at):
+        at_abs = (at[0], at[1] + y0, at[2])
+        if room is not None and all(room[0][i] <= at_abs[i] <= room[1][i] for i in range(3)):
+            return False        # the sky room is scenery (standins.sky_room)
+        return keep is None or keep(at)
+
+    for model, (count, hulls) in sorted(phy.add_lost_models(bsp, props, m, packed, surface, scale, y0,
+                                                           skip=left_out, keep=stands).items()):
+        m.notes.append("%s x%d has no stand-in: %s" % (model, count, "%d collision pieces drawn" % hulls if hulls else "drawn as a thin block"))
 
 
 def _model_box(bsp, model):

@@ -606,7 +606,8 @@ PARKING_LOT/ESCALLATORSTEP	metal
 PARKING_LOT/EXTINGUSHER	metal
 PARKING_LOT/HEKERWALL	plaster_worn
 PARKING_LOT/INTERIORBOARDS	wood_planks
-PARKING_LOT/PUDDLEFLOOR	water
+# a glossy concrete floor (LightmappedGeneric with an envmap), not water, whatever its name says
+PARKING_LOT/PUDDLEFLOOR	concrete
 PARKING_LOT/SALEBANNER	flat
 PARKING_LOT/STOREBILLBOARD2	metal
 PARKING_LOT/STORECHILLER	metal

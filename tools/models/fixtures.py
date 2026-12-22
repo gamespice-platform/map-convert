@@ -1,5 +1,5 @@
 """Hand-modelled stand-ins for fixtures no free library carries (water cooler, towel rack, shower tray, poster board,
-address sign, tiered fountain, plush doll). Blender, headless:
+address sign, tiered fountain, plush doll, light fittings). Blender, headless:
 
     blender -b --factory-startup --python tools/models/fixtures.py -- <library models dir> [id ...]
 
@@ -13,6 +13,7 @@ import sys
 
 import bpy
 import bmesh
+import mathutils
 
 AUTHOR = "Gamespice (modelled for map)"
 URL = "https://github.com/gamespice-platform/map"
@@ -190,12 +191,169 @@ def build_urinal():
     return (0.34, 0.31, 0.90)
 
 
+# Light fittings (2026-12-22): the picks drew a desk lamp for a ceiling dome, a caged bulkhead for tube wall lights, a
+# searchlight for a flush floor light and rusty blocks for fluorescent trays. Arguments are glTF axes (x, y up, z front).
+def gbox(name, size, at, m, bevel=0.0):
+    return box(name, (size[0], size[2], size[1]), (at[0], -at[2], at[1]), m, bevel)
+
+
+def glow(name, rgb, strength=1.0):
+    m = mat(name, rgb, 0.4)
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Emission Color"].default_value = (*[c / 255.0 for c in rgb], 1.0)
+    b.inputs["Emission Strength"].default_value = strength
+    return m
+
+
+def loft(name, a, b, m, smooth=False):
+    """A closed solid between two rings of the same length, points in glTF axes."""
+    mesh = bpy.data.meshes.new(name)
+    n = len(a)
+    faces = [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, i + n, (i + 1) % n + n, (i + 1) % n] for i in range(n)]
+    mesh.from_pydata([(x, -z, y) for x, y, z in a + b], [], faces)
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(o)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    return finish(o, m, smooth)
+
+
+def rod(a, b, r, m):
+    """A round bar between two glTF points."""
+    va, vb = mathutils.Vector((a[0], -a[2], a[1])), mathutils.Vector((b[0], -b[2], b[1]))
+    o = cyl("rod", r, (vb - va).length, (va + vb) / 2, m, verts=8)
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = mathutils.Vector((0, 0, 1)).rotation_difference(vb - va)
+    return o
+
+
+def build_fluorescent_tray():
+    white = mat("tray_white", (222, 224, 220), 0.45)
+    ring = lambda x: [(x, 0.012, -0.1235), (x, 0.048, -0.1235), (x, 0.119, -0.065), (x, 0.119, 0.065), (x, 0.048, 0.1235), (x, 0.012, 0.1235)]
+    loft("tray", ring(-0.613), ring(0.613), white)
+    gbox("diffuser", (1.17, 0.012, 0.19), (0, 0.006, 0), glow("tray_tube", (245, 248, 235), 1.5))
+    return (1.226, 0.119, 0.247)
+
+
+def floor_light(w, h):
+    steel = mat("floor_rim", (150, 154, 156), 0.4, 0.6)
+    cyl("rim", w / 2, h * 0.85, (0, 0, h * 0.425), steel, r2=w * 0.42)
+    cyl("bezel", w * 0.33, h * 0.1, (0, 0, h * 0.9), mat("floor_bezel", (60, 62, 66), 0.5, 0.4))
+    cyl("lens", w * 0.27, h * 0.1, (0, 0, h * 0.95), glow("floor_lens", (235, 232, 205)))
+    return (w, h, w)
+
+
+def build_floor_light():
+    return floor_light(0.214, 0.042)
+
+
+def build_floor_light_big():
+    return floor_light(0.66, 0.111)
+
+
+def build_dome_light():
+    rim = mat("dome_rim", (176, 165, 128), 0.45, 0.4)
+    cyl("rim", 0.1715, 0.042, (0, 0, 0.113), rim)
+    cyl("lip", 0.160, 0.012, (0, 0, 0.086), rim)
+    glass = glow("dome_glass", (222, 226, 214), 0.6)
+    n, r = 24, 0.150
+    rings = [[(r * f * math.cos(2 * math.pi * i / n), y, r * f * math.sin(2 * math.pi * i / n)) for i in range(n)]
+             for f, y in ((0.45, 0.0), (0.82, 0.026), (1.0, 0.086))]
+    loft("bowl_low", rings[0], rings[1], glass, True)
+    loft("bowl_high", rings[1], rings[2], glass, True)
+    return (0.343, 0.134, 0.343)
+
+
+def wall_bar(body):
+    d = 0.132
+    plate = mat("bar_plate", [int(c * 0.8) for c in body], 0.5, 0.3)
+    shell = mat("bar_body", body, 0.45, 0.3)
+    gbox("plate", (0.524, 0.197, 0.008), (0, 0.0985, -d / 2 + 0.004), plate)
+    ring = lambda y: [(-0.21, y, -d / 2 + 0.008), (0.21, y, -d / 2 + 0.008), (0.21, y, 0.0), (0.14, y, d / 2), (-0.14, y, d / 2), (-0.21, y, 0.0)]
+    loft("body", ring(0.004), ring(0.190), shell)
+    gbox("slot", (0.30, 0.007, 0.062), (0, 0.1935, -0.005), glow("bar_tube", (225, 245, 225), 1.5))
+    gbox("face", (0.24, 0.07, 0.004), (0, 0.097, d / 2), glow("bar_face", (240, 244, 225)))
+    for x in (-0.24, 0.24):
+        for y in (0.025, 0.172):
+            gbox("screw", (0.014, 0.014, 0.004), (x, y, -d / 2 + 0.01), mat("bar_screw", (70, 72, 75), 0.4, 0.6))
+    return (0.524, 0.197, d)
+
+
+def build_wall_bar_white():
+    return wall_bar((214, 216, 214))
+
+
+def build_wall_bar_steel():
+    return wall_bar((128, 132, 126))
+
+
+def build_tube_strip():
+    gbox("housing", (0.728, 0.054, 0.052), (0, 0.027, -0.025), mat("strip_body", (146, 150, 156), 0.4, 0.5), 0.004)
+    rod((-0.33, 0.027, 0.028), (0.33, 0.027, 0.028), 0.022, glow("strip_tube", (240, 248, 255), 2.0))
+    cap = mat("strip_cap", (110, 114, 120), 0.4, 0.5)
+    for x in (-0.345, 0.345):
+        gbox("cap", (0.038, 0.054, 0.052), (x, 0.027, 0.025), cap, 0.004)
+    return (0.728, 0.054, 0.102)
+
+
+def build_uplighter():
+    n = 14
+    shell = mat("uplight_shell", (150, 152, 138), 0.45, 0.5)
+    back = -0.107
+    half = lambda w, d, y: [(w * math.cos(math.pi * i / n), y, back + d * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    low, high = half(0.075, 0.08, 0.0), half(0.205, 0.214, 0.22)
+    inner = half(0.197, 0.205, 0.22)
+    foot = half(0.068, 0.072, 0.012)
+    for i in range(n):
+        loft("wall%d" % i, [low[i], low[i + 1], high[i + 1], high[i]], [foot[i], foot[i + 1], inner[i + 1], inner[i]], shell)
+    loft("floor", half(0.075, 0.08, 0.0), half(0.078, 0.084, 0.014), shell)
+    gbox("plate", (0.15, 0.05, 0.008), (0, 0.03, back + 0.004), shell)
+    cyl("socket", 0.02, 0.06, (0, -(back + 0.075), 0.044), mat("uplight_socket", (60, 50, 40), 0.6))
+    sphere("bulb", 0.036, (0, -(back + 0.075), 0.11), glow("uplight_bulb", (255, 232, 180), 2.0))
+    return (0.41, 0.22, 0.214)
+
+
+def build_bracket_arm():
+    iron = mat("bracket_iron", (74, 52, 40), 0.7, 0.6)
+    front = 0.3705
+    for y, size in ((0.300, 0.061), (0.050, 0.050)):
+        ring = lambda z: [(0, y - size, z), (size, y, z), (0, y + size, z), (-size, y, z)]
+        loft("plate", ring(front - 0.012), ring(front), iron)
+
+    def path(points, r):
+        for a, b in zip(points, points[1:]):
+            rod((0, a[1], a[0]), (0, b[1], b[0]), r, iron)
+
+    path([(front, 0.300), (-0.33, 0.300), (-0.362, 0.322), (-0.362, 0.362), (-0.342, 0.386), (-0.315, 0.378), (-0.31, 0.356)], 0.009)
+    path([(front, 0.050), (0.22, 0.062), (0.11, 0.105), (0.02, 0.180), (-0.09, 0.250), (-0.18, 0.298)], 0.008)
+    path([(0.02, 0.180), (0.07, 0.195), (0.085, 0.228), (0.062, 0.248), (0.04, 0.236)], 0.007)
+    return (0.122, 0.395, 0.741)
+
+
+def build_spot_can():
+    body = mat("spot_body", (86, 90, 94), 0.45, 0.6)
+    along = lambda name, r, a, b, m: rod((0, 0.190, a), (0, 0.190, b), r, m)
+    for name, r, a, b in (("back", 0.130, -0.165, -0.075), ("drum", 0.165, -0.075, 0.095), ("hood", 0.1875, 0.095, 0.214)):
+        o = cyl(name, r, b - a, (0, -(a + b) / 2, 0.190), body, verts=24)
+        o.rotation_euler = (math.radians(90), 0, 0)
+    o = cyl("lens", 0.165, 0.004, (0, -0.2155, 0.190), glow("spot_lens", (255, 244, 210), 2.0), verts=24)
+    o.rotation_euler = (math.radians(90), 0, 0)
+    along("stem", 0.018, -0.215, -0.165, body)
+    return (0.375, 0.379, 0.435)
+
+
 BUILDERS = {
     "fxurinal": build_urinal,
     "fxdrinkfountain": build_drinking_fountain,
     "fxcooler": build_water_cooler, "fxtowelrack": build_towel_rack, "fxshowertray": build_shower_tray,
     "fxadpanel": build_poster_board, "fxplaque": build_address_sign, "fxfountain": build_fountain,
     "fxplushdoll": build_doll,
+    "fxfluorotray": build_fluorescent_tray, "fxfloorlight": build_floor_light, "fxfloorlightbig": build_floor_light_big,
+    "fxdomelight": build_dome_light, "fxwallbar": build_wall_bar_white, "fxwallbarsteel": build_wall_bar_steel,
+    "fxtubestrip": build_tube_strip, "fxuplighter": build_uplighter, "fxbracketarm": build_bracket_arm, "fxspotcan": build_spot_can,
 }
 
 

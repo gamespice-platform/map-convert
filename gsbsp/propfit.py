@@ -24,7 +24,7 @@ TILE_MIN = 0.25     # metres a tile may be long
 TILE_LONG = 1.8     # the box's long side over its other ground side; under this it is an elbow or a heap, not a run
 TILE_FILLS = 0.3    # a row still under this is the wrong stand-in, not a short one
 
-OWN = re.compile(r"^(?:lib/)?own_(?:box|cyl)_(\d+)x(\d+)x(\d+)_")  # a block made to measure: its sides in cm
+OWN = re.compile(r"^(?:lib/)?own_(?:box|cyl|set)_(\d+)x(\d+)x(\d+)_")  # a block made to measure: its sides in cm
 
 # How much further one axis may be scaled than another before the stand-in looks wrong (`stretch`, max/min of the axis
 # scales). A crate or a fence takes it; a tree, a car, a person or anything round does not.

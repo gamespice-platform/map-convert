@@ -90,8 +90,9 @@ class Leftovers(unittest.TestCase):
                ("hatchback", "duck"), ("wood_", "sofa"), ("train_engine", "gate"), ("wrench", "rifle"),
                ("sign", "cone"), ("barrel", "crate"), ("door", "window")]
         for key, row in picks().items():
+            stem = key.lower().rsplit("/", 1)[-1].replace("indoor", "")     # an indoor window is a window, not a door
             for name, lib in bad:
-                self.assertFalse(name in key.lower().rsplit("/", 1)[-1] and lib in row[1].lower(), (key, row[1]))
+                self.assertFalse(name in stem and lib in row[1].lower(), (key, row[1]))
 
     def test_no_model_left_without_a_pick(self):
         """Every ranked FC model is either picked, generated (own_) or deliberately dropped."""

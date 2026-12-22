@@ -37,7 +37,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gsbsp import bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
+from gsbsp import bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
 
 
 def _credit(args):
@@ -525,6 +525,11 @@ def main(argv):
     mp.add_argument("--game-vpk", action="append", help="a game's <name>_dir.vpk to measure stock models from, before the store's pakfiles; repeatable")
     mp.add_argument("--max-parts", type=int, default=0, help="fail when a model splits into more pieces than this (0: unlimited)")
     mp.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules", "models"))
+    ow = sub.add_parser("ownsets", help="give every pick drawn as one generated block a few blocks in the original's shape (rules/models/own_sets.tsv)")
+    ow.add_argument("--root", help="the store; default $GSBSP_STORE or ~/mapsrc/store")
+    ow.add_argument("--only", help="a file of models (one per line): measure only these")
+    ow.add_argument("--game-vpk", action="append", help="a game's <name>_dir.vpk to measure stock models from, before the store's pakfiles; repeatable")
+    ow.add_argument("--out", help="directory of picks.tsv and own_sets.tsv; default rules/models")
     mm = sub.add_parser("modelmap", help="pick a free library model (or generate a plain one) for every ranked prop model (rules/models/picks.tsv)")
     mm.add_argument("--out", help="directory for picks.tsv; default rules/models")
     mm.add_argument("--only", help="a file of models (one per line): pick only these and keep every other picks.tsv row unchanged")
@@ -576,7 +581,7 @@ def main(argv):
     args = ap.parse_args(argv[1:])
     try:
         return {"convert": cmd_convert, "list": cmd_list, "unmapped": cmd_unmapped, "mesh": cmd_mesh,
-                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
+                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "ownsets": ownset.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
     except gma.GmaMissing as e:
         print("bsp.py: %s" % e, file=sys.stderr)
         return 2

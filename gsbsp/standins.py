@@ -235,6 +235,15 @@ def ruled(table, name):
     return over(name) if over else None
 
 
+def _library_row(row):
+    """A rule row naming a library model without the `lib/` in front, as the `lib/` row it means. The runtime has no prop of
+    that name, so the row drew the name table's shape instead of the model it asked for. A gs-map prop's name stays."""
+    ident = row["stand_in"]
+    if not ident or ident.startswith("lib/") or standin_dims(ident) is not None or standin_dims("lib/" + ident) is None:
+        return row
+    return dict(row, stand_in="lib/" + ident)
+
+
 def _ruled_pick(model, row, measured, _cache={}):
     """A picks.tsv-shaped entry for a `lib/<id>` stand-in a map, game or addon rule names, sized and turned to the
     original's measure like any pick. An id the library lacks raises: a pin that silently draws something else is worse."""
@@ -272,6 +281,7 @@ def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None,
         if row:
             # what a map, a game or an addon says of a model beats every shared pick, part and shape match, and the shared
             # lists of sky dressing and small detail left out: the row names this very model
+            row = _library_row(row)
             if row["stand_in"].startswith("lib/"):
                 out[m] = _ruled_pick(m, row, rec or _listed_measure(m))
             continue

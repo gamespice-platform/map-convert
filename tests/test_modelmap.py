@@ -107,10 +107,12 @@ class ModelMap(unittest.TestCase):
                     f.write("m1\t%s\thttps://x\ta\tCC0-1.0\tt\t1\t1\t1\tm1/m1.glb\n" % src)
                 self.assertEqual(modelmap.manifest(root)[0]["own"], own, src)
 
-    def test_generic_shape_pick_skips_weapons(self):
-        lib = [rec("ph_stick_grenade", (0.08, 0.33, 0.08)), rec("ph_candle_holder", (0.08, 0.33, 0.08))]
-        got = modelmap.pick("m", (0.08, 0.33, 0.08), modelmap.GENERIC, lib)
-        self.assertEqual(got[0]["id"], "ph_candle_holder")
+    def test_a_model_nothing_names_is_never_picked_by_size(self):
+        dims = {"models/siren9.mdl": ((0.0, 0.0, 0.0), (0.3, 0.6, 0.3))}
+        cat, size, _centre, _base = modelmap.target("models/siren9.mdl", [], dims)
+        self.assertIs(cat, modelmap.GENERIC)
+        self.assertIsNone(cat["lib"])
+        self.assertEqual(size, [0.3, 0.6, 0.3])
 
     @unittest.skipUnless(importlib.util.find_spec("trimesh"), "needs the trimesh package (pip install trimesh), which writes the generated stand-in models")
     def test_own_model_and_ship(self):

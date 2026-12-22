@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -316,6 +317,24 @@ class Reach(unittest.TestCase):
                 os.environ.pop("GS_MODEL_LIBRARY")
                 if old is not None:
                     os.environ["GS_MODEL_LIBRARY"] = old
+
+    def test_a_row_naming_a_library_model_without_lib(self):
+        # cp-overflow-v4: six rows named library models without `lib/` and drew the name table's tree, bush and rock.
+        from gsbsp import standins
+        dims = {"lib/big_rock": (2, 2, 1), "lib/crate": (1, 1, 1), "crate": (1, 1, 1)}
+        with unittest.mock.patch.object(standins, "_STANDIN_DIMS", dims):
+            got = [standins._library_row({"stand_in": i})["stand_in"] for i in ("big_rock", "crate", "lib/big_rock", "nowhere", "")]
+        self.assertEqual(got, ["lib/big_rock", "crate", "lib/big_rock", "nowhere", ""])
+
+    def test_a_row_may_start_at_the_models_folder(self):
+        # cp-overflow-v4 and cp-science2: nine rows copied the full path from a report and matched nothing.
+        from gsbsp import rules
+        for pat in ("^models/props/thing\\.mdl$", "^props/thing\\.mdl$"):
+            with tempfile.TemporaryDirectory() as d:
+                with open(os.path.join(d, "models.tsv"), "w") as f:
+                    f.write(pat + "\tcrate\tPoly Haven\thttps://x/r\tA\tCC0-1.0\n")
+                row = rules.RuleSet.build(map_rules=d).models_view().over("props/thing.mdl")
+                self.assertEqual((row or {}).get("stand_in"), "crate", pat)
 
 
 if __name__ == "__main__":

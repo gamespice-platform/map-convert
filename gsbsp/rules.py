@@ -117,6 +117,12 @@ def _regex_rows(table, where):
     return rows
 
 
+def _bare(rows):
+    """Model rows whose pattern starts at `models/` made to start after it: names are matched without that folder, so a row
+    copied from a report (which prints the full path) named nothing and was ignored without a word."""
+    return [(re.compile(re.sub(r"^\^models(/|\\/)", "^", rx.pattern), rx.flags), row) for rx, row in rows]
+
+
 def _from_json(tier, doc, where):
     unknown = set(doc) - set(TABLES) - {"note"}
     if unknown:
@@ -126,7 +132,7 @@ def _from_json(tier, doc, where):
     if rows:
         tier.textures = texturemap.TextureMap(rows, where)
     tier.free.update({k: dict(zip(_FREE_COLS, [r.get(c, "") for c in _FREE_COLS])) for k, r in (doc.get("free") or {}).items()})
-    tier.models = Rows(tier.models.rows + _regex_rows(doc.get("models") or {}, where))
+    tier.models = Rows(tier.models.rows + _bare(_regex_rows(doc.get("models") or {}, where)))
     tier.sounds = Rows(tier.sounds.rows + _regex_rows(doc.get("sounds") or {}, where))
     for k, r in (doc.get("classes") or {}).items():
         tier.classes[k] = _class_row(k, [r.get("treatment"), r.get("meaning", ""), r.get("component", "")], where)
@@ -157,7 +163,8 @@ def _from_dir(tier, d):
     for t in ("models", "sounds"):
         p = os.path.join(d, FILES[t])
         if os.path.isfile(p):
-            setattr(tier, t, Rows(standins._load(p) + getattr(tier, t).rows))
+            rows = standins._load(p)
+            setattr(tier, t, Rows((_bare(rows) if t == "models" else rows) + getattr(tier, t).rows))
     p = os.path.join(d, FILES["classes"])
     if os.path.isfile(p):
         for k, c in _kv(p).items():

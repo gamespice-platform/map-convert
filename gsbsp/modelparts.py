@@ -158,20 +158,25 @@ def frame(meshes, scale=units.VISUAL, cell=FRAME_CELL):
     return out
 
 
-def measure(pak, key, weld=0.1, min_side=0.05, frames=False):
-    """[(centre, size)] of the packed or loose model `key`, or raises `mdl.ModelError`. `frames`: only the blocks round
-    its opening (`frame`), and an error when it has none."""
+def read_meshes(pak, key):
+    """The meshes (mdl.Model.meshes) of the packed or loose model `key`, or raises `mdl.ModelError`."""
     stem = key[:-4]
     vtx = pak.get(stem + ".dx90.vtx") or pak.get(stem + ".dx80.vtx") or pak.get(stem + ".sw.vtx")
     if vtx is None or stem + ".vvd" not in pak:
         raise mdl.ModelError("no vvd or vtx beside the mdl")
-    m = mdl.parse(pak.get(key), pak.get(stem + ".vvd"), vtx)
+    return mdl.parse(pak.get(key), pak.get(stem + ".vvd"), vtx).meshes
+
+
+def measure(pak, key, weld=0.1, min_side=0.05, frames=False):
+    """[(centre, size)] of the packed or loose model `key`, or raises `mdl.ModelError`. `frames`: only the blocks round
+    its opening (`frame`), and an error when it has none."""
+    meshes = read_meshes(pak, key)
     if frames:
-        got = frame(m.meshes)
+        got = frame(meshes)
         if not got:
             raise mdl.ModelError("no opening to frame")
         return got
-    return keep(pieces(m.meshes, weld), min_side)
+    return keep(pieces(meshes, weld), min_side)
 
 
 def write(rows, path):
@@ -185,21 +190,21 @@ def write(rows, path):
                 f.write("%s\t%s\t%s\n" % (m, "\t".join("%.3f" % v for v in c), "\t".join("%.3f" % v for v in s)))
 
 
-def cmd(args):
+def walk(wanted, args, fn):
+    """({model: fn(pak, model)}, the models no source has): each of `wanted` read from the first of the games' vpks, the
+    store's pakfiles and the loose content that holds it and that `fn` can measure."""
     from . import models as _models
-    wanted = modeldims._listed(args.models)
     root = args.root or store.default_root()
     with open(os.path.join(root, "index.json")) as f:
         index = json.load(f)
-    loose = [modeldims.Loose(d) for d in (args.content or [])]
-    only = args.maps or []
+    loose = [modeldims.Loose(d) for d in (getattr(args, "content", None) or [])]
+    only = getattr(args, "maps", None) or []
     rows, missing = {}, set(wanted)
-    frames = getattr(args, "frames", False)
     for src in [_vpk.Vpk(p) for p in (getattr(args, "game_vpk", None) or [])]:
         for m in sorted(missing):
             if m in src:
                 try:
-                    rows[m] = measure(src, m, args.weld, args.min_side, frames)
+                    rows[m] = fn(src, m)
                     missing.discard(m)
                 except (mdl.ModelError, IndexError, KeyError) as e:
                     print("modelparts: %s: %s" % (m, e), file=sys.stderr)
@@ -222,12 +227,18 @@ def cmd(args):
                 if m not in src:
                     continue
                 try:
-                    rows[m] = measure(src, m, args.weld, args.min_side, frames)
+                    rows[m] = fn(src, m)
                 except (mdl.ModelError, IndexError, KeyError) as e:
                     print("modelparts: %s: %s" % (m, e), file=sys.stderr)
                     continue
                 missing.discard(m)
                 break
+    return rows, missing
+
+
+def cmd(args):
+    frames = getattr(args, "frames", False)
+    rows, missing = walk(modeldims._listed(args.models), args, lambda src, m: measure(src, m, args.weld, args.min_side, frames))
     if args.max_parts:
         big = {m: len(p) for m, p in rows.items() if len(p) > args.max_parts}
         if big:

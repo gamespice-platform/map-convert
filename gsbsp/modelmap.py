@@ -14,8 +14,9 @@ import math
 import os
 import re
 import sys
+import zlib
 
-from . import modeldims, propfit, standins
+from . import modeldims, ownset, propfit, standins
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = modeldims.RULES
@@ -77,10 +78,9 @@ def categories(path=None):
     return rows
 
 
-# a model with no name to go by (`cyph_prop_13`): its measured shape alone picks a real-sized household prop
-GENERIC = {"name": None, "lib": [re.compile(r"^(?:ph_|sf_|q_|kenney_(?:furniture|survival|food|retro_urban|factory|mini_market))")],
-           "exclude": re.compile(r"grenade|gun|rifle|pistol|knife|sword|chandelier|bomb|mine|skull|body|corpse|ghost|banner|flag"),
-           "reach": 0.3, "scale": (0.7, 1.45), "dims": (0.5, 0.5, 0.5), "shape": "box", "colour": "909088"}
+# a model no category names (`cyph_prop_13`): an own block (then `ownsets`) of its measured size. Size alone never picks a
+# library object: 278 models got one that way and nearly all were the wrong thing (a siren was a cat statue)
+GENERIC = {"name": None, "lib": None, "dims": (0.5, 0.5, 0.5), "shape": "box", "colour": "909088"}
 
 
 FILL_STEP = 0.5   # pick score per e-fold a candidate's worst side is under propfit.UNDERFILLED
@@ -296,12 +296,28 @@ def box_glb(w, h, d, rgb, textures=None):
     return mesh_glb(_box_mesh(w, h, d), rgb, textures)
 
 
+def _set_mesh(w, h, d, blocks):
+    """The boxes of a block set (`ownset`: thousandths of the box) as one mesh, base on y=0, centred on x and z."""
+    pos, nor, uv, idx = [], [], [], []
+    for x0, y0, z0, x1, y1, z1 in blocks:
+        p, n, t, i = _box_mesh(max((x1 - x0) * w, 0.01), max((y1 - y0) * h, 0.01), max((z1 - z0) * d, 0.01))
+        off = ((x0 + x1 - 1) / 2 * w, y0 * h, (z0 + z1 - 1) / 2 * d)
+        idx += [len(pos) + k for k in i]
+        pos += [tuple(q[k] + off[k] for k in range(3)) for q in p]
+        nor += n
+        uv += t
+    return pos, nor, uv, idx
+
+
 def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
     """Writes the generated glb and its model.json into the library's own/ folder."""
+    if kind == "set" and ident not in ownset.load():
+        raise ValueError("%s: no blocks in %s" % (ident, ownset.TABLE))
     os.makedirs(folder, exist_ok=True)
     rgb = [int(colour[i:i + 2], 16) for i in (0, 2, 4)]
     path = os.path.join(folder, ident + ".glb")
-    mesh = _cyl_mesh(w, h, d) if kind == "cyl" else _box_mesh(w, h, d)
+    mesh = (_set_mesh(w, h, d, ownset.load()[ident][1]) if kind == "set" else _cyl_mesh(w, h, d) if kind == "cyl"
+            else _box_mesh(w, h, d))
     with open(path, "wb") as f:
         f.write(mesh_glb(mesh, rgb, textures, kind))
     rec = {"id": ident, "source": OWN_SOURCE, "url": OWN_URL, "author": OWN_AUTHOR, "licence": "CC0-1.0",
@@ -322,14 +338,25 @@ def _stale(path, textures):
     return bool(textures) and OWN_GEN.encode() not in head
 
 
-def own_model(root, kind, size, colour, textures=None):
+def set_id(model, size, colour):
+    """The id of `model`'s block set at the original's `size` (x, y, z): its sides and colour as an own box's id gives
+    them, then the model's name, as two models of one size have different blocks."""
+    x, h, z = (max(round(v, 2), 0.02) for v in size)
+    tag = "%s%06x" % (re.sub(r"[^a-z0-9]", "", model.lower().rsplit("/", 1)[-1][:-4])[:20], zlib.crc32(model.lower().encode()) & 0xffffff)
+    return "own_set_%dx%dx%d_%s_%s" % (z * 100, h * 100, x * 100, colour, tag)
+
+
+def own_model(root, kind, size, colour, textures=None, model=None):
     """Writes the generated model for the original's size (x, y, z) and returns its manifest record. It is picked at
     no quarter turn, which `distance` pairs as x with the glb's depth: the runtime turns a stand-in's +Z onto the
     original's +X. So the box's depth is the original's x and its width the original's z; written the other way
     round, every generated box stood a quarter turn off (606 of 838 picks.tsv rows, #15430)."""
     x, h, z = (max(round(v, 2), 0.02) for v in size)
     w, d = z, x
+    kind = "box" if kind == "set" else kind     # a set whose original was measured again has no blocks at its new size
     ident = "own_%s_%dx%dx%d_%s" % (kind, w * 100, h * 100, d * 100, colour)
+    if model and set_id(model, size, colour) in ownset.load():
+        kind, ident = "set", set_id(model, size, colour)     # the original's own blocks, where `ownsets` measured some
     folder = os.path.join(root, "own", ident)
     if _stale(os.path.join(folder, ident + ".glb"), textures):
         _write_own(folder, ident, kind, w, h, d, colour, textures)
@@ -337,7 +364,7 @@ def own_model(root, kind, size, colour, textures=None):
             "dims": (w, h, d), "file": "own/%s/%s.glb" % (ident, ident), "own": True}
 
 
-OWN_ID = re.compile(r"^own_(box|cyl)_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})$")
+OWN_ID = re.compile(r"^own_(box|cyl|set)_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
 
 
 def ensure_own(root, ident, textures=None):
@@ -420,10 +447,6 @@ def _pick(model, size, cat, lib, reach):
             continue
         if rank is not None:
             d, s, t = distance(size, m["dims"])
-            if "exclude" in cat and cat["exclude"].search(name):
-                continue
-            if "scale" in cat and not cat["scale"][0] <= s <= cat["scale"][1]:
-                continue
             if not fits(size, m["dims"], s):
                 continue
             scored.append((d + _short(size, m["dims"], t) + BIAS.get(m["source"], 0.0) + ALT_STEP * rank, s, t, m))
@@ -476,7 +499,7 @@ def refit(rows, cats, dims, lib, root):
             continue
         cat, size, centre, base = target(r[0], cats, dims)
         own = OWN_ID.match(r[1])
-        m = own_model(root, own.group(1), size, own.group(5)) if cat and own else by_id.get(r[1]) if cat else None
+        m = own_model(root, own.group(1), size, own.group(5), model=r[0]) if cat and own else by_id.get(r[1]) if cat else None
         if m is None:
             out.append(r)
             continue
@@ -583,7 +606,7 @@ def cmd(args):
             sub = "generic" if cat is GENERIC else "plain" if cat["lib"] is None else "nofit"
             instances[sub] = instances.get(sub, 0) + n
             report.append((sub, n, model, "x".join("%.2f" % v for v in size)))
-            m = own_model(root, "cyl" if cat["shape"] == "cyl" else "box", size, cat["colour"])
+            m = own_model(root, "cyl" if cat["shape"] == "cyl" else "box", size, cat["colour"], model=model)
             s, turns = 1.0, 0
             if cat["shape"] == "none":
                 stat["none"] += 1

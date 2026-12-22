@@ -9,7 +9,7 @@
 # `invisible` faces are left out of the mesh (decal overlays, fog cards, screens: drawn opaque they are slabs).
 # `foliage_card`, `fence`, `grate`, `bars`, `ladder` are alpha-cutout cards and `shield` an additive energy sheet: the original's alpha is not
 # shipped, so each is drawn as a generated cutout pattern in the see-through kinds (GSMapBspMesh.GLASS_LOOKS), never as an opaque slab.
-# `decal_*` (lines, graffiti, sign, fade, radial, patch) are decals: drawn alpha-blended over the face under them, a little
+# `decal_*` (lines, graffiti, sign, fade, radial, patch, arrow) are decals: drawn alpha-blended over the face under them, a little
 # toward the camera, from a pattern drawn in code (GSMapBspMesh.DECAL_LOOKS) or the map's own texture in an internal pack.
 TOOLS/*	flat
 # Tool textures Source never draws (clips, invisible walls and displacements): a brush face is left out (its brush hull
@@ -949,7 +949,7 @@ CUSTOMS/MAI_REDONE_CREDITS	flat	0.85,0.8,0.7
 HAPPYSKY/HAPPYSKY	flat	0.6,0.8,0.95
 REFLEX_PSEUDO/MAT_DARK	flat	0.1,0.1,0.12
 DE_PRODIGY/FLOOR01	tile_floor
-DE_CHATEAU/*CXARROW01	flat	0.85,0.85,0.8
+DE_CHATEAU/*CXARROW01	decal_arrow
 NATURE/CAVEWALL005A	rock
 MODELS/COMBINE_CITADEL/*	metal
 MODELS/DEBUG/DEBUGWHITE	flat	0.9,0.9,0.9

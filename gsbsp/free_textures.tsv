@@ -34,6 +34,7 @@ decal_sign	generated	Gamespice decal_texture	https://github.com/gamespice-platfo
 decal_fade	generated	Gamespice decal_texture	https://github.com/gamespice-platform/map/blob/main/addons/gs_map/bsp/gs_map_bsp_mesh.gd	Gamespice (generated)	CC0-1.0
 decal_radial	generated	Gamespice decal_texture	https://github.com/gamespice-platform/map/blob/main/addons/gs_map/bsp/gs_map_bsp_mesh.gd	Gamespice (generated)	CC0-1.0
 decal_patch	generated	Gamespice decal_texture	https://github.com/gamespice-platform/map/blob/main/addons/gs_map/bsp/gs_map_bsp_mesh.gd	Gamespice (generated)	CC0-1.0
+decal_arrow	generated	Gamespice decal_texture	https://github.com/gamespice-platform/map/blob/main/addons/gs_map/bsp/gs_map_bsp_mesh.gd	Gamespice (generated)	CC0-1.0
 rust	rust	ambientCG	https://ambientcg.com/view?id=Rust009	Lennart Demes and contributors	CC0-1.0
 asphalt	asphalt	ambientCG	https://ambientcg.com/view?id=Asphalt012	Lennart Demes and contributors	CC0-1.0
 tile_checker	tile_checker	ambientCG	https://ambientcg.com/view?id=Tiles074	Lennart Demes and contributors	CC0-1.0

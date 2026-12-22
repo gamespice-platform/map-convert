@@ -141,7 +141,7 @@
 ^uniform_locker$	NONE	0.83	1.93	3.75	box	5a6a7a
 ^sign_gameplay01$	NONE	0.06	0.47	1.34	box	c8a020
 # FC footage pass (2026-12-05, fc-footage-fix-converter): the shape-only library pick put a pie on a ceiling light, toilet paper on a rocket, a pine tree on a barrel and traffic cones on signs; these are plain fixtures at the original's measured size instead (own CC0 boxes), or the matching own model
-^sign_gameplay01_(witharrow_[lr](_sm)?|sm|hanging01)$	NONE	0.06	0.47	1.34	box	c8a020
+^sign_gameplay01_(witharrow_[lr](_sm)?|sm|hanging01)$	^fxsignarrow[lr](sm)?$	0.06	0.47	1.34	box	c8a020
 # cp-gallery-b1 props (2026-12-05, fc-footage-fix-converter #15520): the flat own boxes for the arrow, cubes, stand, globe, lights, rocket tube and diagonal beams are own CC0 models (tools/models/gallery_props.py) in the original's proportions
 ^arrow_art$	dm_galleryarrow	1.2	1.4	3.7	box	c85a7a
 ^cubes_art$	dm_gallerycubes	2.7	1.6	1.8	box	8a8a88

@@ -239,11 +239,27 @@ def build_fluorescent_tray():
     return (1.226, 0.119, 0.247)
 
 
+def box_uv():
+    """Metre-scaled box UVs on every mesh: a primitive's own UVs squash on a thin disc."""
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH":
+            continue
+        layer = o.data.uv_layers.active or o.data.uv_layers.new()
+        for p in o.data.polygons:
+            axis = max(range(3), key=lambda k: abs(p.normal[k]))
+            u, v = [k for k in range(3) if k != axis]
+            for i in p.loop_indices:
+                co = o.matrix_world @ o.data.vertices[o.data.loops[i].vertex_index].co
+                layer.data[i].uv = (co[u], co[v])
+
+
 def floor_light(w, h):
     steel = mat("floor_rim", (150, 154, 156), 0.4, 0.6)
     cyl("rim", w / 2, h * 0.85, (0, 0, h * 0.425), steel, r2=w * 0.42)
     cyl("bezel", w * 0.33, h * 0.1, (0, 0, h * 0.9), mat("floor_bezel", (60, 62, 66), 0.5, 0.4))
     cyl("lens", w * 0.27, h * 0.1, (0, 0, h * 0.95), glow("floor_lens", (235, 232, 205)))
+    bpy.context.view_layer.update()
+    box_uv()
     return (w, h, w)
 
 
@@ -449,7 +465,42 @@ def build_cattails():
     return (2 * hx, h, 2 * hy)
 
 
+def arrow_sign(w, h, point):
+    """A framed yellow direction board; `point` -1 is an arrow to the reader's left, 1 to the right."""
+    box("frame", (w, 0.05, h), (0, 0.006, h / 2), mat("sign_frame", (58, 48, 36), 0.7), h * 0.02)
+    box("face", (w - h * 0.16, 0.01, h * 0.84), (0, -0.024, h / 2), mat("sign_face", (200, 160, 32), 0.75))
+    length, tall, neck = min(w * 0.6, h * 2.4), h * 0.6, h * 0.14
+    tip = point * length / 2
+    head = tip - point * tall * 0.7
+    outline = [(tip, 0.0), (head, tall / 2), (head, neck), (-tip, neck), (-tip, -neck), (head, -neck), (head, -tall / 2)]
+    if point < 0:
+        outline.reverse()
+    _quads("arrow", [(x, -0.031, h / 2 + z) for x, z in outline], [list(range(len(outline)))],
+           mat("sign_ink", (34, 28, 22), 0.8))
+    bpy.context.view_layer.update()
+    box_uv()
+    return (w, h, 0.062)
+
+
+def build_sign_arrow_left():
+    return arrow_sign(1.81, 0.467, -1)
+
+
+def build_sign_arrow_right():
+    return arrow_sign(1.81, 0.467, 1)
+
+
+def build_sign_arrow_left_small():
+    return arrow_sign(0.91, 0.238, -1)
+
+
+def build_sign_arrow_right_small():
+    return arrow_sign(0.91, 0.238, 1)
+
+
 BUILDERS = {
+    "fxsignarrowl": build_sign_arrow_left, "fxsignarrowr": build_sign_arrow_right,
+    "fxsignarrowlsm": build_sign_arrow_left_small, "fxsignarrowrsm": build_sign_arrow_right_small,
     "fxurinal": build_urinal,
     "fxdrinkfountain": build_drinking_fountain,
     "fxcooler": build_water_cooler, "fxtowelrack": build_towel_rack, "fxshowertray": build_shower_tray,

@@ -58,6 +58,11 @@ class Systemic(unittest.TestCase):
         self.assertEqual(picks()["models/props_gameplay/door_slide_door.mdl"][1], "dm_slidedoor")
         self.assertTrue(category("door_slide_door")["lib"][0].search("dm_slidedoor"))
 
+    def test_landing_craft_are_open_boats(self):
+        for name in ("open", "closed"):
+            self.assertEqual(picks()["models/props_vehicles/lcvp_%s.mdl" % name][1], "dm_lcvp_" + name)
+            self.assertTrue(category("lcvp_" + name)["lib"][0].search("dm_lcvp_" + name))
+
     def test_light_shafts_glow(self):
         r = rules.RuleSet([rules.load_tier("converter", os.path.join(ROOT, "rules"))])
         for name in ("models/effects/vol_light001", "dormantlemon/vol_light001"):

@@ -84,6 +84,13 @@ class Queue(unittest.TestCase):
         self.assertEqual(self.run_tool("done", "a:x", "a", "--commit", "abc").returncode, 0)
         self.assertIn("b:y", self.run_tool("next", "b", "--systemic").stdout)
 
+    def test_other_games(self):
+        self.assertEqual(mq.parse_plain("pgc_a: spawn outside\npgc_a: cropped\ncheck_worlds: 2 converted maps\n", {"pgc_a"}), {"pgc_a": {"fail": (2, False)}})
+        self.assertEqual(len({g["state"] for g in mq.GAMES.values()}), len(mq.GAMES))
+        self.assertEqual(len({g["review"] for g in mq.GAMES.values()}), len(mq.GAMES))
+        self.assertIn("m00", self.run_tool("--game", "playlot", "next", "a").stdout)
+        self.assertNotEqual(self.run_tool("--game", "nope", "next", "a").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

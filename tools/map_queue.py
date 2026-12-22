@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The work queue of the per-map refill agents: every map of the two combat maps repositories, ranked from data that already exists, with claims that are safe under many agents.
+"""The work queue of the per-map refill agents: every map of one game's maps repositories (`--game` or $MAP_QUEUE_GAME, default fc), ranked from data that already exists, with claims that are safe under many agents.
 
     tools/map_queue.py next <agent>              claim the top open map (again: the one you already hold) and print its problems
     tools/map_queue.py claim <map> <agent>       claim one map; repeating it renews the claim (the heartbeat)
@@ -10,7 +10,7 @@
     tools/map_queue.py show <map> | systemic     one map's problems | the defects shared by many maps
     tools/map_queue.py refresh [--no-run]        re-run the repositories' checks and re-rank (minutes; --no-run reuses the last logs)
 
-A defect that hits `--systemic-min` maps or more is a converter or table defect: it goes on the systemic list and adds nothing to any map's score, so 40 agents never fix one thing 40 times. Sources: each repository's tools/check_*.py (run as gamedev, else the source-map checks are silently skipped), its tools/*_known.json held breakage, open RsiFinding rows, the roam reports and judge verdicts under screenshots/map_roam, and the verdicts of the Nightly review item map-roams. State: $MAP_QUEUE_DIR (claims under one flock, written by rename).
+A defect that hits `--systemic-min` maps or more is a converter or table defect: it goes on the systemic list and adds nothing to any map's score, so 40 agents never fix one thing 40 times. Sources: each repository's tools/check_*.py (run as gamedev, else the source-map checks are silently skipped), its tools/*_known.json held breakage, open RsiFinding rows, the roam reports and judge verdicts under screenshots/map_roam, and the verdicts of the game's Nightly roam review item. State: $MAP_QUEUE_DIR, else one folder per game (claims under one flock, written by rename).
 """
 import argparse
 import fcntl
@@ -31,14 +31,38 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import map_progress  # noqa: E402
 
-REPOS = ("fc-dm-maps", "fc-surf-dm-maps")
-STATE = Path(os.environ.get("MAP_QUEUE_DIR", "/home/christian/claude/fleet/state/map-queue"))
+FLEET_STATE = "/home/christian/claude/fleet/state/"
+
+
+def game_config(repos, suffix, checkouts, item):
+    # `checkouts` keeps one game's roams out of another's ranking: two games can both have a map id.
+    return {"repos": repos, "state": FLEET_STATE + "map-queue" + suffix, "review": "map-roams" + suffix, "checkouts": checkouts, "item": item,
+            "rsi": "fc-%maps/%" if not suffix else repos[0] + "/%"}
+
+
+GAMES = {
+    "fc": game_config(("fc-dm-maps", "fc-surf-dm-maps"), "", "*", "map-conversion-routine"),
+    "airdrift": game_config(("airdrift-maps",), "-airdrift", "game-airdrift*", "map-setup-airdrift"),
+    "playlot": game_config(("playlot-maps",), "-playlot", "game-playlot*", "map-setup-playlot"),
+}
+# Checks that print `<map>: <problem>` instead of the FAIL/known lines.
+PLAIN_CHECKS = ("check_worlds", "check_store_stamps")
 ROOT = os.environ.get("GS_GODOT_ROOT", "/home/gamedev/godot")
 NIGHTLY_SQL = os.environ.get("NIGHTLY_SQL", "/home/christian/claude/fleet/bin/nightly-sql.sh")
 ROAM_ROOTS = os.environ.get("MAP_ROAM_ROOTS", "/home/christian/claude/wt:/home/christian/wt:/home/gamedev/wt")
 SKIP_CHECKS = ("check_packs",)  # needs a staged pack folder; stage_packs.sh runs it at publish time
 SYSTEMIC_SLOT = "__systemic__"
 TTL_H = 4.0
+GAME = REPOS = STATE = None
+
+
+def use_game(name):
+    global GAME, REPOS, STATE
+    if name not in GAMES:
+        sys.exit("map_queue: unknown game %s (one of %s)" % (name, ", ".join(GAMES)))
+    GAME = GAMES[name]
+    REPOS = GAME["repos"]
+    STATE = Path(os.environ.get("MAP_QUEUE_DIR") or GAME["state"])
 LINE = re.compile(r"^(FAIL|known)\s+([\w.\-]+):\s*(.*)$")
 KIND = re.compile(r"(?:^|;)\s*([a-z_]+) (\d+)")
 
@@ -70,6 +94,24 @@ def parse_check(text):
         kinds = KIND.findall(m.group(3)) or [("fail", "1")]
         out[m.group(2)] = {k: (int(n), m.group(1) == "known") for k, n in kinds}
     return out
+
+
+def parse_plain(text, maps):
+    """{map: {"fail": (lines, False)}} from `<map>: <problem>` lines; only names that are maps count."""
+    out = defaultdict(int)
+    for line in text.splitlines():
+        mid, sep, _ = line.partition(": ")
+        if sep and mid in maps:
+            out[mid] += 1
+    return {m: {"fail": (n, False)} for m, n in out.items()}
+
+
+def map_ids(repo):
+    """The repository's maps.json ids, else one per maps/*.json document."""
+    path = os.path.join(ROOT, repo, "maps.json")
+    if os.path.exists(path):
+        return [m["id"] for m in load(path, {}).get("maps", [])]
+    return sorted(Path(p).stem for p in glob.glob(os.path.join(ROOT, repo, "maps", "*.json")))
 
 
 def parse_props(text):
@@ -110,7 +152,7 @@ def run_checks(logs):
 
 
 def rsi_rows():
-    sql = "select subject, code from RsiFinding where status='open' and severity='error' and subject like 'fc-%maps/%'"
+    sql = "select subject, code from RsiFinding where status='open' and severity='error' and subject like '%s'" % GAME["rsi"]
     r = subprocess.run([NIGHTLY_SQL, sql], capture_output=True, text=True, timeout=120)
     if r.returncode:
         sys.exit("map_queue: RsiFinding read failed: " + r.stderr[-300:])
@@ -118,7 +160,7 @@ def rsi_rows():
 
 
 def review_verdicts():
-    r = subprocess.run(["nightly", "review", "open", "map-roams", "--json"], capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["nightly", "review", "open", GAME["review"], "--json"], capture_output=True, text=True, timeout=60)
     try:
         return {x["weapon"]: x.get("note", "") for x in json.loads(r.stdout) if x.get("verdict") == "wrong"}
     except (ValueError, KeyError, TypeError):
@@ -129,10 +171,10 @@ def roams():
     """{map: {flags, defects, ready}} from the newest converted-variant report and judge verdict."""
     roots = map_progress.roam_roots(ROOT, ROAM_ROOTS)
     out = {}
-    for (mid, variant), row in map_progress.roam_reports(roots).items():
+    for (mid, variant), row in map_progress.roam_reports(roots, GAME["checkouts"]).items():
         if variant == "converted":
             out[mid] = {"flags": row["flags"], "coverage": row["coverage_pct"]}
-    paths = [p for root in roots for p in glob.glob(os.path.join(root, "*", "screenshots", "map_roam", "*", "judge", "verdict.json"))]
+    paths = [p for root in roots for p in glob.glob(os.path.join(root, GAME["checkouts"], "screenshots", "map_roam", "*", "judge", "verdict.json"))]
     for path in sorted(paths, key=os.path.getmtime):
         v = load(path, {})
         mid = os.path.basename(os.path.dirname(os.path.dirname(path)))
@@ -247,15 +289,18 @@ def refresh(args):
         run_checks(logs)
     maps, known = {}, defaultdict(dict)
     for repo in REPOS:
-        for m in load(os.path.join(ROOT, repo, "maps.json"), {}).get("maps", []):
-            maps[m["id"]] = repo
+        maps.update(dict.fromkeys(map_ids(repo), repo))
         for name in ("texture_gate", "wants_pick", "io"):
             known[name].update(load(os.path.join(ROOT, repo, "tools", name + "_known.json"), {}))
     checks, props, broken = {}, {}, []
     for path in sorted(logs.glob("*.log")):
         repo, name = path.stem.split(".", 1)
         text = path.read_text(encoding="utf-8", errors="replace")
-        if name == "check_props":
+        if repo not in REPOS:
+            continue
+        if name in PLAIN_CHECKS:
+            found = checks[(repo, name)] = parse_plain(text, maps)
+        elif name == "check_props":
             props.update(parse_props(text))
             found = {}
         else:
@@ -398,11 +443,12 @@ def cmd_status(args):
         text = status_text(q, table, time.time(), args.ttl, args.top)
     print(text)
     if args.post:
-        subprocess.run(["nightly", "note", args.item, "--by", "map-conversion", text], check=True)
+        subprocess.run(["nightly", "note", args.item or GAME["item"], "--by", "map-conversion", text], check=True)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--game", default=os.environ.get("MAP_QUEUE_GAME", "fc"), help="one of %s" % ", ".join(GAMES))
     ap.add_argument("--ttl", type=float, default=TTL_H, help="hours before an unrenewed claim is stale")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("next")
@@ -419,13 +465,14 @@ def main(argv=None):
     p = sub.add_parser("status")
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--post", action="store_true")
-    p.add_argument("--item", default="map-conversion-routine")
+    p.add_argument("--item", default="")
     sub.add_parser("show").add_argument("map")
     sub.add_parser("systemic").add_argument("--top", type=int, default=20)
     p = sub.add_parser("refresh")
     p.add_argument("--no-run", action="store_true")
     p.add_argument("--systemic-min", type=int, default=8)
     a = ap.parse_args(argv)
+    use_game(a.game)
     if a.cmd == "refresh":
         refresh(a)
     elif a.cmd == "next":

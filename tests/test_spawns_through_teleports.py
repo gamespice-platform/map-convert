@@ -57,6 +57,15 @@ class OverPit(unittest.TestCase):
     def test_a_spawn_over_no_pit_is_left_alone(self):
         self.assertEqual(st.move(Box([1100, 0, 0]), world()), 0)
 
+    def test_a_teleport_the_logic_kills_loses_its_pit_and_keeps_the_spawn(self):
+        w = world()
+        w["volumes"][0]["targetname"] = "tele_base"
+        dead = st.killed({"entities": [{"outputs": [{"input": "Kill", "target": "Tele_Base"}]}]})
+        m = Box()
+        self.assertEqual(st.drop_dead(m.doc, w, dead), 1)
+        self.assertEqual(m.doc["zones"], [])
+        self.assertEqual(st.drop_dead(Box().doc, w, set()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

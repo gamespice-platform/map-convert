@@ -20,8 +20,8 @@ def put(path, text="x"):
 class Fake:
     """Stands in for every subprocess: staging, regen, the capture, nightly."""
 
-    def __init__(self, root, bad=(), gpu=True, unpublished=False):
-        self.root, self.bad, self.gpu, self.unpublished, self.captures = root, bad, gpu, unpublished, []
+    def __init__(self, root, bad=(), gpu=True, unpublished=False, lost=False):
+        self.root, self.bad, self.gpu, self.unpublished, self.lost, self.captures = root, bad, gpu, unpublished, lost, []
 
     def __call__(self, cmd, **kw):
         rc = 0
@@ -46,6 +46,9 @@ class Fake:
         if not self.gpu:
             return 76
         shots = os.path.join(cmd[2], "screenshots", "map_roam")
+        if self.lost:  # rendered on the box, but gpu.sh never got the result back
+            put(os.path.join(shots, "capture.log"), "".join("ROAM %s: 1 spawns\n" % m for m in ids))
+            return 76
         hit = [m for m in ids if m in self.bad]
         log = "map_roam: mounting %s failed: broken\n" % hit[0] if hit else ""
         for m in [] if hit else ids:
@@ -69,7 +72,7 @@ def main():
         games = [os.path.join(d, "g1"), os.path.join(d, "g2")]
 
         def go(fake, **kw):
-            a = NS(root=root, mapsrc=src, out=os.path.join(src, "roam"), model_store="", game_dir=games[:1], maps="", batch=4, limit=0,
+            a = NS(root=root, mapsrc=src, out=os.path.join(src, "roam"), model_store="", game_dir=games[:1], maps="", pack="", batch=4, limit=0,
                    timeout=1, key="k", force=False, retry_failed=False, no_publish=False, dry_run=False)
             a.__dict__.update(kw)
             os.makedirs(os.path.join(a.out, "logs"), exist_ok=True)
@@ -78,6 +81,11 @@ def main():
 
         rc, st = go(Fake(root, gpu=False), batch=1)
         assert rc == 76 and {r["state"] for r in st.values()} == {"pending"}, (rc, st)
+
+        fake = Fake(root, lost=True)
+        rc, st = go(fake)
+        assert len(fake.captures) == 1 and {r["state"] for r in st.values()} == {"pending"}, "a lost result blamed the maps: %s %s" % (fake.captures, st)
+        assert [f for f in os.listdir(os.path.join(src, "roam", "logs")) if f.endswith(".capture.log")], "capture log not kept"
 
         fake = Fake(root, bad=("c",))
         rc, st = go(fake)

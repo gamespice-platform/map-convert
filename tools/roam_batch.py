@@ -10,10 +10,10 @@ A map is skipped while its key (lock version, manifest hash, the converted json/
 
 One `--game-dir` (a game-fatal-contact worktree) is one capture job at a time; two is the limit. It needs its
 addon and world links: run `hv <dir> local true` once in a new one. Batches wait in gpu.sh's queues, not for a build slot of this host.
-`--maps a,b`, `--batch 6`, `--limit N`, `--force`, `--retry-failed`, `--no-publish`, `--dry-run`, `--key map-roams`.
+`--maps a,b`, `--pack fc-dm-maps`, `--batch 6`, `--limit N`, `--force`, `--retry-failed`, `--no-publish`, `--dry-run`, `--key map-roams`.
 
 Under `--out` (default $MAPSRC/roam): `status.json` (one row per map: state current|failed|pending, reason, original, original_reason, coverage,
-flags, published), `screenshots/map_roam/<id>[_orig]/` (sheet, clip, coverage map, report), `logs/`. A failed map is not tried again until its key
+flags, published), `screenshots/map_roam/<id>[_orig]/` (sheet, clip, coverage map, report), `logs/` (per batch: the steps, and `.capture.log`). A failed map is not tried again until its key
 changes or `--retry-failed`. Exit 0 all current, 1 some map failed, 2 usage or another run holds the lock, 76 no GPU box took the captures.
 """
 import argparse
@@ -191,7 +191,9 @@ class Batch:
                       "--local-packs", os.path.join(stage, "local"), "--orig-packs", os.path.join(stage, "orig"), "--no-judge", "--require-gpu"],
                      log, {"GPU_SHOT_WAIT": str(max(60, self.a.timeout - SHOT_MAX))}, self.a.timeout + 600)
         try:
-            with open(os.path.join(shots, "capture.log"), encoding="utf-8", errors="replace") as f:
+            # the next capture deletes it, and it is the only record of why this one ended
+            kept = shutil.copyfile(os.path.join(shots, "capture.log"), log[:-4] + ".capture.log")
+            with open(kept, encoding="utf-8", errors="replace") as f:
                 return rc, f.read()
         except OSError:
             return rc, ""
@@ -247,12 +249,13 @@ class Batch:
             if not ready:
                 return []
             rc, text = self.capture(ready, game, stage, log)
-            if "map_roam:" not in text and "ROAM " not in text:
-                # no box, a queue timeout, a lost connection: says nothing about the maps, which stay pending
+            if rc in (NO_GPU, 124) or ("map_roam:" not in text and "ROAM " not in text):
+                # no box, a queue timeout, a lost connection: says nothing about the maps, which stay pending. The log can
+                # still hold ROAM lines then: rendered on the box, but the result never came back (2026-12-21).
                 self.infra += 1
                 self.stop = self.stop or self.infra >= INFRA_LIMIT
                 for mid in ready:
-                    self.save(mid, pack=rows[mid]["pack"], state="pending", reason="capture did not run (exit %d), see %s" % (rc, log))
+                    self.save(mid, pack=rows[mid]["pack"], state="pending", reason="no capture came back (exit %d), see %s" % (rc, log))
                 return []
             self.infra = 0
             again = []
@@ -290,7 +293,7 @@ class Batch:
             if mid not in self.state:
                 self.state[mid] = {"pack": row["pack"], "state": "pending", "reason": "not captured yet"}
         # DM and surf in turn, so both have sheets early
-        by_repo = [[m for m in rows if rows[m]["pack"] == r and (not only or m in only) and self.due(m, rows[m]["key"])] for r in REPOS]
+        by_repo = [[m for m in rows if rows[m]["pack"] == r and self.a.pack in ("", r) and (not only or m in only) and self.due(m, rows[m]["key"])] for r in REPOS]
         todo = [m for _, _, m in sorted((i / max(1, len(ms)), n, m) for n, ms in enumerate(by_repo) for i, m in enumerate(ms))]
         todo = todo[: self.a.limit] if self.a.limit else todo
         print("roam_batch: %d maps, %d to capture" % (len(rows), len(todo)), flush=True)
@@ -326,9 +329,9 @@ class Batch:
             for f in [ex.submit(worker, i) for i in range(len(self.a.game_dir))]:
                 f.result()
         if self.stop:
-            print("roam_batch: stopped, %d captures in a row did not run; the same command resumes" % self.infra, file=sys.stderr)
+            print("roam_batch: stopped, %d captures in a row did not come back; the same command resumes" % self.infra, file=sys.stderr)
             return NO_GPU
-        return 1 if any(self.state[m]["state"] != "current" for m in rows if not only or m in only) else 0
+        return 1 if any(self.state[m]["state"] != "current" for m in rows if (not only or m in only) and self.a.pack in ("", rows[m]["pack"])) else 0
 
 
 def link(src, dst, **_kw):
@@ -387,6 +390,7 @@ def main():
     ap.add_argument("--model-store", default="/home/gamedev/art-library/models")
     ap.add_argument("--game-dir", action="append", default=[])
     ap.add_argument("--maps", default="")
+    ap.add_argument("--pack", default="", choices=("",) + REPOS)
     ap.add_argument("--batch", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--timeout", type=int, default=14400, help="seconds one batch may take, the upload and GPU queues included")

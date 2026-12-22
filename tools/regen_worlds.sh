@@ -55,6 +55,8 @@ print("unknown -")' "$ROOT" "$m")
     r=$?; [ $r -ne 0 ] && rc=1
     # a manifest imported before the importer tagged sides takes them from the source, before the sync copies its spawns into the world (tools/tag_spawn_sides.py)
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/tag_spawn_sides.py" "$ROOT/maps/$m/$m.json" ${f:+--bsp "$f"} > /dev/null
+    # team spawns in a sealed room over a team teleport (wn71) move to that teleport's destination, in the manifest (tools/spawns_through_teleports.py)
+    [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && { python3 -P "$HERE/spawns_through_teleports.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" ${f:+--bsp "$f"} || { r=1; rc=1; }; }
     # the world's spawns are the arena importer's settled ones (on the floor, facing open space, 16 a team), not the raw BSP entities
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/sync_world_spawns.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" > /dev/null
     [ -n "$keep" ] && { [ $r -eq 0 ] && python3 -P "$HERE/keep_world_fields.py" "$keep" "$ROOT/worlds/$m/$m.json" > /dev/null; rm -f "$keep"; }

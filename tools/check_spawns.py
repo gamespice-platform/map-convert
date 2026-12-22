@@ -58,7 +58,7 @@ SIDES = {"info_player_terrorist": "red", "info_player_counterterrorist": "blue"}
 SIDES.update({("info_player_teamspawn", "2"): "red", ("info_player_teamspawn", "3"): "blue"})
 SPAWN_CLASSES = ("info_player_terrorist", "info_player_counterterrorist", "info_player_start",
                  "info_player_teamspawn", "info_player_deathmatch")
-FAILS = ("few", "team_short", "in_pit", "in_teleport", "high", "facing_wall", "sealed",
+FAILS = ("few", "team_short", "in_pit", "over_pit", "in_teleport", "high", "facing_wall", "sealed",
          "untagged", "wrong_team", "disabled_kept")
 
 
@@ -107,6 +107,21 @@ def _disp_height(t, p):
     if min(l1, l2, l3) < -1e-6:
         return None
     return l1 * ay + l2 * by + l3 * cy
+
+
+def over_pit(m, p, drop=24.0):
+    """The top of a destination-less pit the player at p falls into before any floor holds them, or None.
+
+    Only a pit within `drop` under the feet counts (higher spawns may stand on something the hulls lack).
+    Such a pit sends back to the spawn, so a spawn over one is a respawn loop: wn71's team teleports became pits under a
+    box the player could never leave, 4 units under the spawns' feet.
+    """
+    tops = [z["max"][UP] for z in m.zones if z["kind"] == "RESPAWN" and "min" in z and not z.get("destination")
+            and 0.0 <= p[UP] - z["max"][UP] <= drop and all(z["min"][a] <= p[a] <= z["max"][a] for a in (0, 2))]
+    if not tops:
+        return None
+    fl = floor_under(m, p)
+    return max(tops) if fl is None or fl < max(tops) - 1.0 else None
 
 
 def forward(yaw):
@@ -224,6 +239,9 @@ def check(m, bsp, a):
         hit = next((z for z in m.zones if z["kind"] in ("RESPAWN", "TELEPORT") and "min" in z and _inside(feet, z)), None)
         if hit is not None:
             problems.append(("in_pit" if hit["kind"] == "RESPAWN" else "in_teleport", what, p))
+            continue
+        if over_pit(m, p) is not None:
+            problems.append(("over_pit", what, p))
             continue
         fl = floor_under(m, p)
         if fl is not None and p[UP] - fl > a.max_drop:

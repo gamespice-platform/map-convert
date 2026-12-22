@@ -60,6 +60,15 @@ MADE = {"pavement": ("pav", "cobble"), "pavingstones": ("pav", "cobble"), "tile"
         "granite": ("granite",), "travertine": ("travertine",), "cobblestone": ("cobble",), "slab": ("slab",),
         "slabs": ("slab",), "flower": ("flower",)}
 
+# A source rock or cliff face takes solid natural rock only: by the word `rock` and nearest colour alone it took a tiled
+# rock floor, a pebble bed or a dry-stone wall (de_dust/rockwall01 drew as slate floor tiles on banocanyon, 2026-12-22).
+_ROCK_FACE = re.compile(r"rock(?!et)|cliff")
+_ROCK_LAID = re.compile(r"brick|tile|floor|path|cobble|pav|road|gravel|ground|pebble")
+SOLID_ROCK = ("Rock022", "Rock026", "Rock038", "Rock049", "Rock050", "Rock060", "cliff_side", "rock_face",
+              "rock_face_03", "rock_face_04", "rock_boulder_dry", "marble_rock_02")
+# The set a measured rock face is written with, tinted to the original's colour: bright, with the most relief.
+ROCK_SET = "Rock026"
+
 # Library category -> id tokens (and, for Poly Haven, tags) that put a set in it.
 LIBRARY = {
     "brick": "brick bricks paintedbricks",
@@ -233,6 +242,18 @@ def layers(material):
     return out[:2]
 
 
+def rock_face(material):
+    """True for a source name that is a natural rock or cliff face, not masonry or a laid floor."""
+    low = str(material or "").lower().replace("\\", "/")
+    base = low.rsplit("/", 1)[-1]
+    return category(low) == "stone" and bool(_ROCK_FACE.search(base)) and not _ROCK_LAID.search(base)
+
+
+def tint_of(colour, average):
+    """The `r,g,b` tint that draws a set of average `average` in `colour` (a multiply, so never past 1)."""
+    return ",".join("%g" % round(min(1.0, c / max(a, 0.001)), 2) for c, a in zip(colour[:3], average[:3]))
+
+
 def pickable(e, name=None):
     """Whether colour may pick the set `e` for the source `name`: never a MISREAD set, and a PATTERNED one
     only for a name that holds its pattern's word."""
@@ -247,6 +268,11 @@ def pick(lib, cat, colour, word=None, name=None):
     A set the library's id puts in `cat` beats one only a tag does (a tree bark is tagged grass), and one whose id holds `word` beats the rest.
     Sets `pickable` refuses for the source `name` are left out."""
     lib = {k: e for k, e in lib.items() if pickable(e, name)}
+    if cat == "stone" and rock_face(name):
+        solid = [lib[k] for k in SOLID_ROCK if k in lib]
+        if solid:
+            colour = colour or (0.5, 0.5, 0.5)
+            return min(solid, key=lambda e: (sum((a - b) ** 2 for a, b in zip(colour, e["colour"])), e["id"]))
     pool = [e for e in lib.values() if cat in e["cats"]]
     pool = [e for e in pool if cat in e["idcats"]] or pool
     if word:
@@ -313,7 +339,7 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
     from . import licence    # licence imports this module
     lib = load_library(library)
     pins = load_pins(os.path.join(out, "pins.tsv")) if pins is None else pins
-    picks, flat, grid = {}, [], []
+    picks, tints, flat, grid = {}, {}, [], []
     for name, (colour, kind) in sorted(seen(roots).items()):
         sid = pins.get(name.lower())
         if sid is None and licence.dev_grid(name):    # developer measurement textures keep their grid look
@@ -326,6 +352,9 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
         if sid is None and plain(name):    # the name alone: `seen` gives an unmeasured colour as mid grey
             flat.append(name)
             continue
+        if sid is None and rock_face(name) and ROCK_SET in lib:
+            picks[name], tints[name] = lib[ROCK_SET], tint_of(colour, lib[ROCK_SET]["colour"])
+            continue
         picks[name] = lib[sid] if sid is not None else pick(lib, category(name, kind), colour, name=name)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "textures.tsv"), "w", encoding="utf-8") as f:
@@ -333,7 +362,7 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
         other = dict.fromkeys(flat, "flat")
         other.update(dict.fromkeys(grid, licence.DEV_GRID))
         for name in sorted(set(picks) | set(other)):
-            f.write("%s\t%s\t\n" % (_glob_safe(name), GENERIC + picks[name]["id"] if name in picks else other[name]))
+            f.write("%s\t%s\t%s\n" % (_glob_safe(name), GENERIC + picks[name]["id"] if name in picks else other[name], tints.get(name, "")))
     used = {e["id"]: e for e in picks.values()}
     with open(os.path.join(out, "free_textures.tsv"), "w", encoding="utf-8") as f:
         f.write("# generic<TAB>kind<TAB>source<TAB>url<TAB>author<TAB>licence: the library sets pbrmap picked; kind pbr = albedo, normal, roughness, ao shipped beside the map.\n")

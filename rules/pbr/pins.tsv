@@ -130,3 +130,5 @@ signs/hazard_blue001	gs_hazard_blue_white	diagonal hazard stripes, our own drawn
 signs/hazard_yellow001_decal	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
 dev/dev_hazzardstripe01a	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
 props/hazardstrip001a	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+nature/rocks_red_grass	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)
+nature/rocks_red_grass_wvt_patch	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)

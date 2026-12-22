@@ -23,6 +23,8 @@ SETS = [  # id, tags, colour
     ("Tiles02", "tiles", (0.7, 0.7, 0.7)),
     ("Rock062", "rock", (0.45, 0.47, 0.44)),
     ("Rock01", "rock", (0.3, 0.28, 0.25)),
+    ("Rock026", "rock", (0.63, 0.63, 0.62)),
+    ("rock_tile_floor_02", "rock,tiles", (0.3, 0.27, 0.23)),
 ]
 
 
@@ -52,8 +54,18 @@ class Patterns(unittest.TestCase):
         self.assertEqual(pbrmap.pick(self.lib, "tile", (0.85, 0.83, 0.78), name="tile/hex_mosaic_floor")["id"], "Tiles071")
 
     def test_rock062_is_never_picked_by_colour(self):
-        for name in ("bauer/bauer_rockwall001", "nature/rockfloor_hex_mosaic", None):
-            self.assertEqual(pbrmap.pick(self.lib, "stone", (0.45, 0.47, 0.44), name=name)["id"], "Rock01")
+        for name in ("bauer/bauer_stonewall001", "nature/rockfloor_hex_mosaic", None):
+            self.assertNotEqual(pbrmap.pick(self.lib, "stone", (0.45, 0.47, 0.44), name=name)["id"], "Rock062")
+
+    def test_a_rock_face_takes_solid_rock_never_a_laid_floor(self):
+        for name in ("de_dust/rockwall01", "nature/cliffface001a"):
+            self.assertTrue(pbrmap.rock_face(name))
+            self.assertEqual(pbrmap.pick(self.lib, "stone", (0.3, 0.27, 0.23), "rock", name)["id"], "Rock026")
+        for name in ("cncr04s/rock/stonebricks1", "rock/rock_tile_floor", "props/rocket"):
+            self.assertFalse(pbrmap.rock_face(name))
+
+    def test_rock_tint_is_the_original_over_the_set(self):
+        self.assertEqual(pbrmap.tint_of((0.315, 0.9, 0.31), (0.63, 0.6, 0.62)), "0.5,1,0.5")
 
     def test_tool_textures_get_no_set(self):
         self.assertFalse(pbrmap.wants_set("tools/toolsblack"))

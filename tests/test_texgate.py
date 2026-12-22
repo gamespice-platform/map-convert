@@ -69,6 +69,20 @@ class TestClassify(unittest.TestCase):
             self.assertEqual(texgate.new_entries({"flat": {"b/x": 1.0}}, known["m"]), {"flat": ["b/x"]})
 
 
+class TestNeverSkips(unittest.TestCase):
+    """A run without the art library once passed with `wrong` and `devgrid` empty."""
+
+    def test_snapshot_colours_without_the_library(self):
+        with tempfile.TemporaryDirectory() as d:
+            sets = texgate.load_sets(d)
+            self.assertGreater(len(sets), 1000)
+            self.assertTrue(any(src in texgate.GRID_SOURCES for _c, src in sets.values()))
+
+    def test_a_set_without_a_colour_is_reported(self):
+        doc = {"surfaces": [surf("a/new", "pbr:pbr_NotYetListed", free2="pbr:pbr_sand_wet"), surf("a/gen", "generated:flat:000000")]}
+        self.assertEqual(texgate.uncoloured(doc, SETS), ["NotYetListed"])
+
+
 class TestPinTint(unittest.TestCase):
     def test_tint_is_drawn_unless_it_leaves_the_original(self):
         door = {"generic": "pbr_planks", "free": "pbr:pbr_planks", "tint": [0.5, 1.0, 0.5], "colour": [0.3, 0.6, 0.3]}

@@ -34,20 +34,43 @@ WRONG = 0.2         # sRGB Euclidean distance: 0.2 is a sand read as a dark mud,
 MIN_AREA = 2.0      # m2 under which a material is too small to see as wrong
 
 
-def load_sets(root=None):
-    """{library set id: (colour, source)} from the library manifest; {} when there is none."""
-    path = os.path.join(root or pbrmap.library_root(), "manifest.tsv")
+# the library manifest's id, source and colour, committed so a machine without the library (CI, a shell without
+# $GS_ART_LIBRARY) still checks `wrong` and `devgrid`; tools/texture_gate.py --snapshot rewrites it
+SET_COLOURS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rules", "pbr", "set_colours.tsv")
+
+
+def load_sets(root=None, snapshot=SET_COLOURS):
+    """{library set id: (colour, source)}: the committed snapshot, with the library's own manifest over it."""
     out = {}
-    if not os.path.isfile(path):
-        return out
-    with open(path, encoding="utf-8") as f:
-        for row in csv.reader(f, delimiter="\t"):
-            if len(row) >= 9 and not row[0].startswith("#"):
-                try:
-                    out[row[0]] = ((float(row[6]), float(row[7]), float(row[8])), row[1].lower())
-                except ValueError:
-                    continue
+    path = os.path.join(root or pbrmap.library_root(), "manifest.tsv")
+    for path, cols in ((snapshot, (0, 1, 2)), (path, (0, 1, 6))):
+        if not path or not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            for row in csv.reader(f, delimiter="\t"):
+                if len(row) >= cols[2] + 3 and not row[0].startswith("#"):
+                    try:
+                        out[row[cols[0]]] = (tuple(float(v) for v in row[cols[2]:cols[2] + 3]), row[cols[1]].lower())
+                    except ValueError:
+                        continue
     return out
+
+
+def write_snapshot(root=None, path=SET_COLOURS):
+    """Rewrite the committed snapshot from the library manifest; the number of sets, 0 (nothing written) without one."""
+    sets = load_sets(root, snapshot=None)
+    if sets:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("# id<TAB>source<TAB>r<TAB>g<TAB>b of the art library's sets (tools/texture_gate.py --snapshot)\n")
+            for sid, (colour, source) in sorted(sets.items()):
+                f.write("%s\t%s\t%s\n" % (sid, source, "\t".join("%g" % v for v in colour)))
+    return len(sets)
+
+
+def uncoloured(doc, sets):
+    """The library sets `doc` draws that `sets` has no colour for: `wrong` and `devgrid` cannot be judged for them."""
+    ids = (_set_id(s.get(k)) for s in doc.get("surfaces", []) for k in ("free", "free2"))
+    return sorted({i for i in ids if i and i not in sets})
 
 
 def _set_id(free):
@@ -157,7 +180,7 @@ def run(repo, ids=(), known=None, sets=None, wrong=WRONG):
         rep = classify(doc, coverage, sets, wrong)
         total = sum(float(s.get("area") or 0.0) for s in doc.get("surfaces", [])) or 1.0
         out[mid] = {"classes": rep, "new": new_entries(rep, known.get(mid, {})),
-                    "wrong_share": round(sum(rep["wrong"].values()) / total, 4)}
+                    "uncoloured": uncoloured(doc, sets), "wrong_share": round(sum(rep["wrong"].values()) / total, 4)}
     return out
 
 

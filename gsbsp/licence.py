@@ -50,8 +50,14 @@ def _snap(colour):
     return [round(min(1.0, max(0.0, c)) * 8) / 8 for c in (colour or (0.5, 0.5, 0.5))[:3]]
 
 
+def flat_key(colour):
+    """The `free` key of a surface drawn as the generated flat image of `colour`."""
+    return "generated:flat:" + "".join("%02x" % round(c * 255) for c in _snap(colour))
+
+
 BLACK_TOOL = "tools/toolsblack"
 BLACK_FREE = "generated:flat:000000"
+NOT_SOLID = ("invisible", "water")    # a row that says the texture is not a painted surface at all
 
 
 def name_colour(material):
@@ -82,13 +88,16 @@ def _library_row(generic):
     return {"kind": "pbr", "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"]} if e else None
 
 
-def replacement(generic, colour, table, material=None):
+def replacement(generic, colour, table, material=None, pin=None):
     """The free replacement record of a surface of this generic id and average colour. A texture
-    no row names gets the nearest photo set by name or colour (`how`), else a flat generated image."""
+    no row names gets the nearest photo set by name or colour (`how`), else a flat generated image. `pin` is the id a
+    person chose for it, which a plain black or white texture's own flat colour does not beat."""
     generic = str(generic or "").split("+")[0] or None    # a blend's `first+second` on a plain surface: its base texture
-    colour = colour or name_colour(material)
+    measured, colour = colour, colour or name_colour(material)
     if str(material or "").lower() == BLACK_TOOL:    # the original draws it black: never a photo, never the grey of an unmeasured colour
         colour, generic = (0.0, 0.0, 0.0), "flat"
+    elif not pin and generic not in NOT_SOLID and pbrmap.plain(material, measured):
+        colour, generic = pbrmap.plain(material, measured), "flat"
     row = table.get(generic) or _library_row(generic)
     how = "table" if row else None
     gid = generic
@@ -128,7 +137,7 @@ def _blend_records(s, table=None, pin=None):
         out.append(r)
     if pin:
         ids = [g for g in str(pin).split("+") if g][:2]
-        out = [replacement(g, s.get("colour"), table or load(), s.get("material")) for g in ids] + out[len(ids):]
+        out = [replacement(g, s.get("colour"), table or load(), s.get("material"), g) for g in ids] + out[len(ids):]
     return out
 
 
@@ -144,7 +153,8 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
         if not recs:
             # a surface the converter made see-through from its material record draws the look, not its texture's photo
             g = s.get("glass") if s.get("glass") in table else s.get("generic")
-            recs = [replacement(g, s.get("colour"), table, s.get("material"))]
+            kept = s.get("glass") or s.get("decal") or s.get("water") or (pinned(s.get("material")) if pinned else None)
+            recs = [replacement(g, s.get("colour"), table, s.get("material"), kept)]
         s["free"] = _key(recs[0])
         if len(recs) > 1:
             s["free2"] = _key(recs[1])

@@ -312,19 +312,22 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
     its pinned set (ValueError when the library lacks it)."""
     lib = load_library(library)
     pins = load_pins(os.path.join(out, "pins.tsv")) if pins is None else pins
-    picks = {}
+    picks, flat = {}, []
     for name, (colour, kind) in sorted(seen(roots).items()):
         sid = pins.get(name.lower())
         if sid is not None and sid not in lib:
             raise ValueError("pins.tsv: %s -> %s, a set the library %s lacks" % (name, sid, library or library_root()))
         if sid is None and not wants_set(name):
             continue
+        if sid is None and plain(name):    # the name alone: `seen` gives an unmeasured colour as mid grey
+            flat.append(name)
+            continue
         picks[name] = lib[sid] if sid is not None else pick(lib, category(name, kind), colour, name=name)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "textures.tsv"), "w", encoding="utf-8") as f:
         f.write("# Source texture name -> PBR library set (bsp.py pbrmap). A pins.tsv row first, then name words, then the nearest average colour in that category.\n")
-        for name, e in picks.items():
-            f.write("%s\t%s%s\t\n" % (_glob_safe(name), GENERIC, e["id"]))
+        for name in sorted(set(picks) | set(flat)):
+            f.write("%s\t%s\t\n" % (_glob_safe(name), GENERIC + picks[name]["id"] if name in picks else "flat"))
     used = {e["id"]: e for e in picks.values()}
     with open(os.path.join(out, "free_textures.tsv"), "w", encoding="utf-8") as f:
         f.write("# generic<TAB>kind<TAB>source<TAB>url<TAB>author<TAB>licence: the library sets pbrmap picked; kind pbr = albedo, normal, roughness, ao shipped beside the map.\n")
@@ -442,15 +445,40 @@ def library():
     return lib or None
 
 
+WATER_UNDERSIDE = re.compile(r"water[^/]*_?(?:beneath|bottom)")
+
+
 def wants_set(material):
-    """False for a Source tool texture (`tools/toolsblack`, a clip): it is drawn flat or not at all, never as a photo."""
-    return not str(material or "").lower().replace("\\", "/").startswith("tools/")
+    """False for a Source tool texture (`tools/toolsblack`, a clip), drawn flat or not at all, and for the underside
+    of a water sheet, drawn as the water: neither is ever a photo."""
+    low = str(material or "").lower().replace("\\", "/")
+    return not low.startswith("tools/") and not WATER_UNDERSIDE.search(low)
+
+
+# A texture that is one plain black or white by its whole name: `cs_italy/black`, `lights/white001_nochop`. Not a
+# patterned one that only has the word (`blackbrick`, `tile_white`).
+_PLAIN = re.compile(r"(?:(?:fg|dev|flat|plain|pure|solid|sky_fake)_)*(?:tools)?(black|white)(?:low|\d+)?(?:_?(?:unlit|nochop|nop|nofog|neon|low|\d+))*")
+PLAIN_BLACK, PLAIN_WHITE = (0.0, 0.0, 0.0), (0.9, 0.9, 0.9)
+PLAIN_WHITE_MIN = 0.85
+
+
+def plain(material, colour=None):
+    """The one flat colour of a texture that is plain black or white by name and, where it was measured, by colour
+    too; None for any other. The nearest photo to black is a light gravel, so such a texture never takes a set."""
+    m = _PLAIN.fullmatch(str(material or "").lower().replace("\\", "/").rsplit("/", 1)[-1])
+    if not m:
+        return None
+    if m.group(1) == "black":
+        return PLAIN_BLACK if not colour or max(colour[:3]) <= FLAT_BLACK else None
+    if not colour:
+        return PLAIN_WHITE
+    return tuple(colour[:3]) if min(colour[:3]) >= PLAIN_WHITE_MIN else None
 
 
 def choose(material, colour, kind_hint=None):
     """The library entry for a source texture, or None without a library, for a tool texture or for a flat black one."""
     lib = library()
-    if lib is None or not wants_set(material):
+    if lib is None or not wants_set(material) or plain(material, colour):
         return None
     cat = category(material, kind_hint)
     # A flat black dev tile has no material to find: the nearest dark set is a speckled photo.

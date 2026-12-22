@@ -60,7 +60,7 @@ import struct
 
 from . import docboxes, lightmap as _lightmap, materials as _materials, reader, texturemap
 from . import overlays as _overlays, vis as _vis
-from . import units as _units
+from . import pbrmap as _pbrmap, units as _units
 
 FORMAT = "gs-bsp-mesh"
 VERSION = 2
@@ -702,6 +702,8 @@ def _surface_props(s, res, name, flags):
         if kind:
             s.glass = kind
             s.tint = _materials.tint(props) or s.tint
+        if why == "solid":    # flagged see-through, but its alpha is opaque: a wall like any other
+            props = dict(props, translucent=False, alpha_test=False)
         s.props = dict(props, why=why)
     s.two_sided = props["two_sided"] and not s.glass
 
@@ -838,7 +840,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         s.water = _is_water(name, s.generic, disp)
         s.decal = None if s.water else decal_kind(s.generic)
         s.glass = None if s.water or s.decal else glass_kind(s.generic, cls)
-        if res is not None and not s.water and not s.decal and not sky3d and not (hit is not None and hit[0] in ("flat", "invisible")):
+        if res is not None and not s.water and not s.decal and not sky3d and not (hit is not None and (hit[0] == "invisible" or hit[0] == "flat" and not _pbrmap.plain(name))):
             _surface_props(s, res, name, flags)
         s.displacement = disp
         s.collide = disp and not sky3d
@@ -856,7 +858,8 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         # The 3D skybox is drawn `uv_scale` times larger than it was built; its texture is repeated that often
         # so it keeps the texel density of the room it was painted in (not a few huge blurred blocks).
         if s.colour is None:
-            s.colour = srgb(bsp.texdata[td][0:3])
+            # a compiler that measured nothing leaves black; the map's own packed image says what it is
+            s.colour = srgb(bsp.texdata[td][0:3]) or (res.average(name) if res is not None else None)
             s.texels = [tw, th]
         tw, th = tw / uv_scale, th / uv_scale
         # A cutout kind (bars, grate, fence) is generated as a square tile whatever the source texture's

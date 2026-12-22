@@ -7,7 +7,7 @@ A material is listed under each class it falls in, its area summed over the map:
 | class | means |
 |---|---|
 | `untextured` | no free replacement recorded at all |
-| `flat` | drawn as one generated flat colour (`generated:flat`); `tools/toolsblack` drawn flat black is correct and not listed |
+| `flat` | drawn as one generated flat colour (`generated:flat`); one whose original is itself that flat colour (`flat_is_right`: a plain black or white) is correct and not listed |
 | `unmapped` | no rule tier named it (coverage `textures_unmapped`); the colour fallback picked something |
 | `opaque` | see-through in the original, drawn opaque (coverage `surfaces_opaque`) |
 | `devgrid` | drawn with a prototype grid (a pin-only library source) |
@@ -56,6 +56,18 @@ def distance(a, b):
     return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
 
 
+TRUE_BLACK = 0.03    # sRGB: a texture averaging this has no pixel a player tells from black
+
+
+def flat_is_right(material, colour, free):
+    """True when the original is itself one flat colour and `free` draws that colour: `tools/toolsblack`, a texture
+    plain black or white by name and measure, or one measured as black."""
+    if material == licence.BLACK_TOOL or colour and max(colour[:3]) <= TRUE_BLACK:
+        return free == licence.BLACK_FREE
+    own = pbrmap.plain(material, colour)
+    return bool(own) and free == licence.flat_key(own)
+
+
 def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
     """{class: {material: area m2}} of one world manifest `doc` and its coverage record."""
     sets = load_sets() if sets is None else sets
@@ -72,7 +84,7 @@ def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
         hits = []
         if not free:
             hits.append("untextured")
-        elif free.startswith("generated:flat") and not (mat == licence.BLACK_TOOL and free == licence.BLACK_FREE):
+        elif free.startswith("generated:flat") and not flat_is_right(mat, s.get("colour"), free):
             hits.append("flat")
         picked = [sets.get(i) for i in (_set_id(free), _set_id(s.get("free2"))) if i]
         picked = [p for p in picked if p]

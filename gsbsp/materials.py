@@ -105,6 +105,14 @@ class Resolver:
         self._cache[key] = p
         return p
 
+    def average(self, name):
+        """The average sRGB colour of the packed texture of a material, or None when the map does not pack it."""
+        key = ("average", name)
+        if key not in self._cache:
+            t = self._texture(vmt_record(self.pak, name) or {})
+            self._cache[key] = [round(c, 4) for c in t["colour"][:3]] if t and t.get("colour") else None
+        return self._cache[key]
+
     def is_opaque(self, name):
         """True when the packed material record exists and has no alpha: nothing about it is see-through."""
         p = self.properties(name)

@@ -69,6 +69,14 @@ class TestClassify(unittest.TestCase):
             self.assertEqual(texgate.new_entries({"flat": {"b/x": 1.0}}, known["m"]), {"flat": ["b/x"]})
 
 
+class TestPinTint(unittest.TestCase):
+    def test_tint_is_drawn_unless_it_leaves_the_original(self):
+        door = {"generic": "pbr_planks", "free": "pbr:pbr_planks", "tint": [0.5, 1.0, 0.5], "colour": [0.3, 0.6, 0.3]}
+        self.assertEqual(texgate.drawn_colour(door, [0.6, 0.6, 0.6]), [0.3, 0.6, 0.3])
+        self.assertEqual(texgate.drawn_colour(dict(door, colour=[0.6, 0.6, 0.6]), [0.6, 0.6, 0.6]), [0.6, 0.6, 0.6])
+        self.assertEqual(texgate.drawn_colour(dict(door, generic="plaster"), [0.6, 0.6, 0.6]), [0.6, 0.6, 0.6])
+
+
 class TestOwnDrawnSets(unittest.TestCase):
     def test_hazard_stripes_are_no_grid(self):
         sets = {"gs_hazard_yellow": ((0.48, 0.38, 0.16), "gamespice")}

@@ -58,6 +58,7 @@ def distance(a, b):
     return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
 
 
+TINT_SLACK = 0.02    # drawn_colour: how much further from the original a tint may take a set
 TRUE_BLACK = 0.03    # sRGB: a texture averaging this has no pixel a player tells from black
 
 
@@ -68,6 +69,18 @@ def flat_is_right(material, colour, free):
         return free == licence.BLACK_FREE
     own = pbrmap.plain(material, colour) or pbrmap.solid_colour(material, colour, "flat" if str(free).startswith("generated:flat:") else None)
     return bool(own) and free == licence.flat_key(own)
+
+
+def drawn_colour(surface, average):
+    """The colour gs-map draws a set of average `average` in: a map pin's tint on its `pbr_` set multiplies it, unless
+    that takes the set further from the original's colour than untinted (past TINT_SLACK; `GSMapSurfaces.pin_tint`)."""
+    generic, tint = str(surface.get("generic") or ""), surface.get("tint")
+    if tint and generic.startswith(pbrmap.GENERIC) and surface.get("free") == "pbr:" + generic:
+        tinted = [a * t for a, t in zip(average[:3], tint)]
+        colour = surface.get("colour")
+        if not colour or distance(colour, tinted) <= distance(colour, average) + TINT_SLACK:
+            return tinted
+    return average
 
 
 def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
@@ -93,7 +106,7 @@ def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
         if any(src in GRID_SOURCES for _c, src in picked):
             hits.append("devgrid")
         first = sets.get(_set_id(free))
-        if first and s.get("colour") and distance(s["colour"], first[0]) > wrong:
+        if first and s.get("colour") and distance(s["colour"], drawn_colour(s, first[0])) > wrong:
             hits.append("wrong")
         for c in hits:
             out[c][mat] = out[c].get(mat, 0.0) + a

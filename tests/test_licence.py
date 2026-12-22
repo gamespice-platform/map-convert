@@ -142,6 +142,16 @@ class Defects(unittest.TestCase):
         self.assertNotIn("collide", loose)
         self.assertNotIn("bounds", stock)                            # no measure anywhere: nothing to draw
 
+    def test_a_model_drawn_as_parts_is_not_recorded_as_its_name_table_row(self):
+        # the door frames: the name table says `factory/door`, but the world draws jamb and lintel blocks
+        from gsbsp import licence, standins
+        m = "models/props_farm/doorframe001a.mdl"
+        self.assertIsNotNone(standins.models().get(m.replace("models/", "", 1)))
+        shaped = {m: {"stand_in": "parts", "parts": standins.parts()[m], "row": None}}
+        block = licence.annotate({"surfaces": []}, None, models=[m], shaped=shaped)
+        self.assertEqual([r["stand_in"] for r in block["models"]], ["parts"])
+        self.assertEqual(block["model_stand_ins"], [])
+
     def test_a_thing_resting_on_a_packed_model_gets_a_block_of_its_size(self):
         from gsbsp import standins
         k = 1 / 0.01905

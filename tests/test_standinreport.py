@@ -55,8 +55,9 @@ class Report(unittest.TestCase):
         # placeholders and models with no pick are not
         with tempfile.TemporaryDirectory() as d:
             world(os.path.join(d, "w.json"), [("m/pine.mdl", "tree", 185), ("m/bush.mdl", "bush", 3), ("m/odd.mdl", "chest", 1),
-                                              ("m/ok.mdl", "lib/ph_ok", 2), ("m/box.mdl", "placeholder_box", 1)])
-            per = standinreport.wants_pick(standinreport.manifests([d]), {"m/pine.mdl": "sf_pine"},
+                                              ("m/ok.mdl", "lib/ph_ok", 2), ("m/box.mdl", "placeholder_box", 1),
+                                              ("m/door.mdl", "parts", 9)])
+            per = standinreport.wants_pick(standinreport.manifests([d]), {"m/pine.mdl": "sf_pine", "m/door.mdl": "own_set"},
                                            lambda m: "ph_shrub" if m == "m/bush.mdl" else None)
         self.assertEqual(per, {"w": [("m/pine.mdl", "tree", "stale", "sf_pine"), ("m/bush.mdl", "bush", "unpicked", "ph_shrub")]})
 

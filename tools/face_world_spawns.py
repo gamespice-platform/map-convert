@@ -7,7 +7,7 @@
 here) drops players with their nose in a wall. This reads the world's own solid hulls (no source BSP needed), and for each
 spawn whose straight-ahead clearance at eye height is under --near metres (solid props count too, as their measured body or, with
 no measure, an upright column of their largest extent, and so does colliding terrain) tries 16 yaws and keeps the one with the longest
-clearance (only when it is at least 1.5 times better). Rewrites the json in place; --check only reports, exit 1 if any
+clearance (only when it is better, and at least 1.5 times so). Rewrites the json in place; --check only reports, exit 1 if any
 spawn would turn. With --manifest the turned yaws are written to the manifest's `spawns` too (matched by position: origin * 0.01905 = the world's metres; a manifest spawn with no world twin keeps its yaw), since the game reads the manifest. Axes and units as the manifest: Godot, metres, yaw degrees about +y, 0 looks down -z.
 """
 import argparse
@@ -192,7 +192,7 @@ def main(argv=None):
         if cur >= a.near:
             continue
         best = max(((solids.clearance(s["at"], y), y) for y in (k * 22.5 - 180.0 for k in range(16))))
-        if best[0] >= cur * 1.5:
+        if best[0] > cur and best[0] >= cur * 1.5:   # an eye inside a hull sees nothing anywhere: keep the map's own yaw
             s["yaw"] = best[1]
             for m in ms.get(tuple(round(v, 2) for v in s["at"]), ()):
                 m["yaw"] = best[1]

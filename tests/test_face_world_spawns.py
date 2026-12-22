@@ -35,6 +35,19 @@ class PropColumns(unittest.TestCase):
 
 
 class Manifest(unittest.TestCase):
+    def test_a_spawn_with_no_better_direction_keeps_its_yaw(self):
+        import gzip
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            world = {"bin": {"file": "w.bin.gz"}, "hulls": [], "spawns": [{"at": [0.0, 0.0, 0.0], "yaw": -20.0}],
+                     "props": [{"solid": True, "size": 4.0, "at": [0.0, 0.0, 0.0]}]}     # the eye is inside it
+            (d / "w.json").write_text(json.dumps(world))
+            (d / "w.bin.gz").write_bytes(gzip.compress(b""))
+            self.assertEqual(face_world_spawns.main([str(d / "w.json"), "--check"]), 0)
+
     def test_a_turned_spawn_is_turned_in_the_manifest_too(self):
         import gzip
         import json

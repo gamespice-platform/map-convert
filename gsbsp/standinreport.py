@@ -30,6 +30,8 @@ def tier(stand_in):
     """The tier of a `licence.models` stand_in string."""
     if stand_in in ("dropped", "skybox"):
         return "dropped"
+    if stand_in == "parts":
+        return "generated"                      # our own blocks at the model's measured size
     if not stand_in.startswith("lib/"):
         return "placeholder" if stand_in in ("placeholder_box", "detail", "") else "kenney"
     ident = stand_in[4:]
@@ -116,7 +118,7 @@ def wants_pick(files, pick_table, picker):
         rows = []
         for m in lic["models"]:
             s = m.get("stand_in") or ""
-            if s.startswith("lib/") or tier(s) != "kenney" or s in ("parts", "box"):
+            if s.startswith("lib/") or tier(s) != "kenney" or s == "box":
                 continue
             want = pick_table.get(m["model"])
             if want:

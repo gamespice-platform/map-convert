@@ -201,13 +201,15 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
         name = m.replace("models/", "", 1)
         row = None if mine or standins.is_detail(m) and not standins.ruled(free_models, name) else free_models.get(name)
         hit = (shaped or {}).get(m)
-        if hit and hit["stand_in"].startswith("lib/"):
+        if hit and hit.get("parts"):
+            mine = row = None                   # drawn as its own measured blocks: no name-table model to record or credit
+        elif hit and hit["stand_in"].startswith("lib/"):
             mine = None
         elif mine or row:
             hit = None
         if hit and hit["row"]:
             row = dict(hit["row"], stand_in=hit["stand_in"])
-        mods.append({"model": m, "count": n, "stand_in": mine or (row["stand_in"] if row else "skybox" if standins.is_skybox(m) else "dropped" if standins.dropped(m) else "detail" if standins.is_detail(m) and not (hit and hit.get("box")) else "measured_box" if hit and (hit.get("box") or hit.get("parts")) else "placeholder_box")})
+        mods.append({"model": m, "count": n, "stand_in": mine or (row["stand_in"] if row else "skybox" if standins.is_skybox(m) else "dropped" if standins.dropped(m) else "detail" if standins.is_detail(m) and not (hit and hit.get("box")) else "parts" if hit and hit.get("parts") else "measured_box" if hit and hit.get("box") else "placeholder_box")})
         if row:
             used_models.setdefault(row["stand_in"], dict(row, files=[], count=0))
             used_models[row["stand_in"]]["count"] += n

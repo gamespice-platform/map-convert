@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import roam_publish  # noqa: E402
@@ -39,4 +40,10 @@ def main():
     print("test_roam_publish: ok")
 
 
-main()
+class Suite(unittest.TestCase):
+    def test_all(self):
+        main()
+
+
+if __name__ == "__main__":
+    unittest.main()

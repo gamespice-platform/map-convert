@@ -5,6 +5,7 @@ import os
 import shutil
 import sys
 import tempfile
+import unittest
 from types import SimpleNamespace as NS
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
@@ -126,4 +127,10 @@ def main():
     print("test_roam_batch: ok")
 
 
-main()
+class Suite(unittest.TestCase):
+    def test_all(self):
+        main()
+
+
+if __name__ == "__main__":
+    unittest.main()

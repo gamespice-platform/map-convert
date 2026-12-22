@@ -15,7 +15,7 @@ Read README.md first (layout, rule tiers, the lossless store, the intermediate).
 
 ## Checks
 
-Each suite is `python3 -P tests/test_<name>.py` from this directory (all of them are headless and need no maps; `GSBSP_TEST_MAPS=<dir>` adds real ones). `tests/test_defs.py` needs the entity definition checkout only for its optional case. Run the suites that cover what you touched; run all of them once before committing.
+Each suite is `python3 -P tests/test_<name>.py` from this directory (all of them are headless and need no maps; `GSBSP_TEST_MAPS=<dir>` adds real ones). `tests/test_defs.py` needs the entity definition checkout only for its optional case. Run the suites that cover what you touched; run all of them once before committing. All of them: `tools/run_suite.sh` (what CI runs), or `tools/suite_ph.sh` to run it on the build box with the sibling checkouts some suites read.
 
 ## Not here
 

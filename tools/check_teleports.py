@@ -46,7 +46,8 @@ sys.path[:0] = [str(ROOT / "adapters" / "game-airdrift"), str(ROOT), str(HERE)]
 os.environ.setdefault("GSBSP_PATH", str(ROOT))
 for _reader in (os.environ.get("AIRDRIFT_TOOLS", ""), str(ROOT.parent / "game-airdrift" / "tools"),
                 "/home/gamedev/godot/game-airdrift/tools"):
-    if _reader and (Path(_reader) / "bsp_read.py").is_file():
+    # os.path, not Path.is_file: another user's unreadable checkout is absent, not a PermissionError
+    if _reader and os.path.isfile(os.path.join(_reader, "bsp_read.py")):
         sys.path.append(_reader)
         break
 

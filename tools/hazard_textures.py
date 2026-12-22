@@ -31,14 +31,18 @@ ROUGHNESS = 0.6
 DARK = (38, 34, 32)
 COLOURS = {"yellow": (218, 172, 52), "red": (190, 38, 34), "blue": (32, 62, 160), "white": (214, 214, 210),
            "pink": (188, 30, 90), "black": (72, 72, 72)}
-WHITE = (206, 204, 196)
+WHITE = (244, 242, 238)
+# The team signs are mostly white: the originals' reflectivity is pale pink and pale blue, so their stripes are lighter
+# and narrower than the white between them, which keeps the texture gate's colour distance.
+TEAM = {"red": (220, 80, 72), "blue": (72, 116, 206)}
+TEAM_SHARE = 0.375
 # id -> (stripe colour, stripe pairs per repeat, rising, the other stripe's colour)
 SETS = {"gs_hazard_yellow": ("yellow", 4, True, DARK)}
-SETS.update({"gs_hazard_%s_white" % c: (c, 4, True, WHITE) for c in ("red", "blue")})
+SETS.update({"gs_hazard_%s_white" % c: (c, 4, True, WHITE) for c in TEAM})
 SETS.update({"gs_caution_%s" % c: (c, 8, False, DARK) for c in COLOURS})
 
 
-def draw(colour, pairs, rising, other):
+def draw(colour, pairs, rising, other, stripe=None, share=0.5):
     """The albedo of one set; tiles seamlessly because PX holds a whole number of periods."""
     from PIL import Image
     period = PX // pairs
@@ -49,7 +53,7 @@ def draw(colour, pairs, rising, other):
     out = img.load()
     for y in range(PX):
         for x in range(PX):
-            base = COLOURS[colour] if (x + (y if rising else -y)) % period < period // 2 else other
+            base = (stripe or COLOURS[colour]) if (x + (y if rising else -y)) % period < period * share else other
             k = 0.86 + 0.2 * wear[y // cell][x // cell] + 0.12 * (rnd.random() - 0.5)
             out[x, y] = tuple(min(255, int(v * k)) for v in base)
     return img
@@ -62,7 +66,8 @@ def build(library):
     for sid, (colour, pairs, rising, other) in sorted(SETS.items()):
         dest = os.path.join(library, SOURCE, sid)
         os.makedirs(dest, exist_ok=True)
-        im = draw(colour, pairs, rising, other)
+        team = (TEAM[colour], TEAM_SHARE) if sid.startswith("gs_hazard_") and sid.endswith("_white") else ()
+        im = draw(colour, pairs, rising, other, *team)
         im.save(os.path.join(dest, sid + "_Color.png"), optimize=True)
         r, g, b = (c / 255.0 for c in ImageStat.Stat(im).mean)
         Image.new("RGB", (64, 64), (128, 128, 255)).save(os.path.join(dest, sid + "_NormalGL.png"))

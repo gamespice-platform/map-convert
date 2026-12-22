@@ -9,6 +9,8 @@
     python3 -P bsp.py --unmapped <dir | file>...   (the same as `unmapped`)
     python3 -P bsp.py mesh <map.bsp | archive> --out <prefix> [--member NAME] [credit flags]
             [--y0 M] [--coverage] [--allow-unknown]
+    python3 -P bsp.py original <map.bsp | archive> --out <prefix> [--member NAME] [--content DIR]... [--basegame DIR]
+            [--max-side PX] [--cache DIR]      (the map's own textures and models: local reference only)
     python3 -P bsp.py classes [<dir | file>...] [--markdown | --keys]
     python3 -P bsp.py audit <map.bsp> (--mesh <prefix> | --doc <doc.json> --y0 M) [--max-loss 0.002] [--within ..] [--band ..] [--skip ..] [--json F]
     python3 -P bsp.py regen <hash | game/name> --out <prefix> [--game-rules DIR] [--addon-rules DIR]...
@@ -37,7 +39,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gsbsp import bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
+from gsbsp import bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, original, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
 
 
 def _credit(args):
@@ -90,6 +92,11 @@ def _one(args):
         print("%s holds %d maps; name one with --member" % (args.bsp, len(found)), file=sys.stderr)
         return None
     return found[0]
+
+
+def cmd_original(args):
+    src = _one(args)
+    return 2 if src is None else original.cmd(args, src)
 
 
 def cmd_mesh(args):
@@ -578,9 +585,10 @@ def main(argv):
     sa.add_argument("--pbr-store", help="the PBR store; default the manifest's licence.pbr_store")
     sa.add_argument("--px", type=int, default=licence.SMALL_PX, help="side in pixels (default %d)" % licence.SMALL_PX)
     propaudit.add_parser(sub)
+    original.add_parser(sub)
     args = ap.parse_args(argv[1:])
     try:
-        return {"convert": cmd_convert, "list": cmd_list, "unmapped": cmd_unmapped, "mesh": cmd_mesh,
+        return {"convert": cmd_convert, "list": cmd_list, "unmapped": cmd_unmapped, "mesh": cmd_mesh, "original": cmd_original,
                 "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "ownsets": ownset.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
     except gma.GmaMissing as e:
         print("bsp.py: %s" % e, file=sys.stderr)

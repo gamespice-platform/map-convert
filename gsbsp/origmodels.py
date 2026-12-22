@@ -156,9 +156,10 @@ def variant_gltf(doc, bin_name, basis):
     return out
 
 
-def _alpha_modes(doc, rec, src):
-    """Sets glTF alphaMode on the materials whose vmt cuts out ($alphatest: leaves, fences) or blends ($translucent)."""
-    vmt = {m["name"]: m["vmt"] for m in rec.get("materials", [])}
+def _alpha_modes(doc, rec, src, family=None):
+    """Sets glTF alphaMode on the materials whose vmt cuts out ($alphatest: leaves, fences) or blends ($translucent).
+    `family` is a skin's material list; its file keeps family 0's material names, in the same slot order."""
+    vmt = {m["name"]: f["vmt"] for m, f in zip(rec.get("materials", []), family or rec.get("materials", []))}
     for mat in doc.get("materials", []):
         raw = src.get("materials/%s.vmt" % vmt.get(mat.get("name"), mat.get("name")))
         if raw is None:
@@ -179,7 +180,8 @@ def spots(bsp):
 
 
 def convert_all(names, src):
-    """({model: (glb, record, where)} for every model in `names` that converts, {model: why} for the rest)."""
+    """({model: (glb, record, where, skins)} for every model in `names` that converts, {model: why} for the rest).
+    `skins` holds a glb per skin family 1.. (None: it draws family 0's materials)."""
     done, failed, cache = {}, {}, {}
     for name in sorted(names):
         where = src.where(name)
@@ -187,11 +189,12 @@ def convert_all(names, src):
             failed[name] = "not found in the pakfile, the content folders or the base games"
             continue
         try:
-            glb, rec = _models.convert(src, name, cache)
+            skins = []
+            glb, rec = _models.convert(src, name, cache, skin_glbs=skins)
         except (_mdl.ModelError, struct.error, ValueError, IndexError, KeyError) as e:
             failed[name] = "%s: %s" % (type(e).__name__, e)
             continue
-        done[name] = (glb, rec, where)
+        done[name] = (glb, rec, where, skins)
     return done, failed
 
 
@@ -205,24 +208,27 @@ def place(bsp, src, outdir, scale, y0, step=TILT_STEP):
     root = os.path.join(outdir, DIR)
     os.makedirs(root, exist_ok=True)
     base_doc, written, uses, records = {}, {}, {}, []
-    for model, o, ang, sc, sol, *_rest in sp:
+    for model, o, ang, sc, sol, *rest in sp:
         name = _props.norm_model(model)
         if name not in done:
             continue
-        glb, rec, _where = done[name]
-        base = safe(name)
-        if name not in base_doc:
+        glb, rec, _where, skins = done[name]
+        base, family = safe(name), None
+        skin = int(_props._num(rest[0], 0)) if rest else 0
+        if 0 < skin <= len(skins) and skins[skin - 1]:
+            glb, family, base = skins[skin - 1], rec["skins"][skin - 1]["materials"], "%s~s%d" % (base, skin)
+        if base not in base_doc:
             doc, blob = split_glb(glb)
-            _alpha_modes(doc, rec, src)
+            _alpha_modes(doc, rec, src, family)
             with open(os.path.join(root, base + ".bin"), "wb") as f:
                 f.write(blob)
-            base_doc[name] = doc
+            base_doc[base] = doc
         pitch, roll = tilt(ang, step)
         vname = variant_name(base, pitch, roll)
         basis = node_basis(pitch, roll)
         if vname not in written:
             with open(os.path.join(root, vname + ".gltf"), "w") as f:
-                json.dump(variant_gltf(base_doc[name], base + ".bin", basis), f, separators=(",", ":"))
+                json.dump(variant_gltf(base_doc[base], base + ".bin", basis), f, separators=(",", ":"))
             written[vname] = bottom_centre(basis, rec["min"], rec["max"])
         sid = PREFIX + vname
         uses[sid] = uses.get(sid, 0) + 1
@@ -244,7 +250,9 @@ def place(bsp, src, outdir, scale, y0, step=TILT_STEP):
             "from_pak": sum(1 for v in done.values() if v[2] == "pak"),
             "from_content": sum(1 for v in done.values() if v[2] == "content"),
             "from_base": sum(1 for v in done.values() if v[2] == "base"),
-            "missing": {k: failed[k] for k in sorted(failed)}, "note": SOURCE_NOTE}
+            "missing": {k: failed[k] for k in sorted(failed)},
+            "untextured": {k: sorted({m["vmt"] or m["name"] for m in done[k][1].get("materials", []) if m["average"] is None})
+                           for k in sorted(done) if any(m["average"] is None for m in done[k][1].get("materials", []))}, "note": SOURCE_NOTE}
     return records, rows, info
 
 

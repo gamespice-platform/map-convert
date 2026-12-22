@@ -32,6 +32,21 @@ class Fit(unittest.TestCase):
         self.assertEqual(propfit.fit((3.0, 2.0, 0.2), FENCE)[1], 0)
         self.assertEqual(propfit.fit((0.2, 2.0, 3.0), FENCE)[1], 90)
 
+    def test_a_long_stand_in_is_stood_up(self):
+        drawn, _ = propfit.fit((0.25, 2.0, 0.25), (4.0, 0.5, 0.5))
+        self.assertAlmostEqual(propfit.worst_side((0.25, 2.0, 0.25), drawn), 1.0)
+        laid, _ = propfit.fit((2.0, 0.25, 0.25), (0.5, 4.0, 0.5))
+        self.assertAlmostEqual(propfit.worst_side((2.0, 0.25, 0.25), laid), 1.0)
+
+    def test_only_a_straight_run_stretches_like_a_rod(self):
+        self.assertEqual(propfit.stretch_of("props/pipe01.mdl", (0.1, 1.0, 0.1)), propfit.STRETCH_ROD)
+        self.assertEqual(propfit.stretch_of("props/pipe_elbow.mdl", (0.4, 0.4, 0.2)), propfit.STRETCH_FLAT)
+
+    def test_a_quarter_tilted_record_may_stretch_and_an_odd_one_may_not(self):
+        recs = [rec(box=(4.0, 1.0, 0.2), tilt=[90.0, 0.0]), rec(box=(4.0, 1.0, 0.2), tilt=[30.0, 0.0])]
+        self.assertEqual(propfit.mark_stretch(recs, lambda _sid: (0.2, 1.0, 1.0)), 1)
+        self.assertNotIn("stretch", recs[1])
+
     def test_flat_is_none(self):
         self.assertIsNone(propfit.fit((1, 1, 1), (1, 0, 1)))
 

@@ -16,6 +16,7 @@ from . import props as _props
 
 THIN = 0.12         # prop_fit.gd THIN
 TURN_MARGIN = 0.15  # prop_fit.gd TURN_MARGIN
+LONG_AXIS = 3.0     # prop_fit.gd LONG_AXIS
 UNDERFILLED = 0.6   # a worst side under this reads as the wrong size
 MAX_TILES = 8
 TILE_BELOW = 0.8    # a record that fills this much of its box is left whole
@@ -29,6 +30,7 @@ OWN = re.compile(r"^(?:lib/)?own_(?:box|cyl|set)_(\d+)x(\d+)x(\d+)_")  # a block
 # How much further one axis may be scaled than another before the stand-in looks wrong (`stretch`, max/min of the axis
 # scales). A crate or a fence takes it; a tree, a car, a person or anything round does not.
 STRETCH, STRETCH_FLAT, STRETCH_LIVING = 1.35, 2.5, 1.15
+STRETCH_ROD = 4.0   # a straight pipe or beam: longer along its run is the same pipe
 _FLAT = re.compile(r"crate|box|fence|wall|rail|frame|window|door|shutter|panel|pipe|duct|beam|girder|shelf|shelves|cabinet|"
                    r"locker|table|desk|counter|bench|pallet|plank|board|curtain|awning|vent|grate|grill|ladder|gutter|cable|"
                    r"hedge|ivy|sandbag|barrier|barricade|trim|arch|poster|picture|carpet|rug|dumpster|container|stair|sign")
@@ -59,6 +61,7 @@ def fit(box, native, rel=0.0, tilt=None):
             d = _turned([hi[i] - lo[i] for i in range(3)], rel)
         else:
             d = _turned(native, rel + 90.0 + turn)
+        d = _stood(box, d)
         r = [math.log(box[i] / d[i]) for i in range(3) if thick < 2 or box[i] > THIN]
         mean = sum(r) / len(r)
         spread = max(abs(v - mean) for v in r) + (TURN_MARGIN if turn else 0.0)
@@ -66,6 +69,22 @@ def fit(box, native, rel=0.0, tilt=None):
             k = math.exp(min(r))
             best = (spread, [v * k for v in d], int(turn))
     return best[1], best[2]
+
+
+def _long_axis(v):
+    """The axis of `v` at least LONG_AXIS times both others, or None."""
+    i = max(range(3), key=lambda j: v[j])
+    return i if v[i] >= LONG_AXIS * max(v[(i + 1) % 3], v[(i + 2) % 3]) else None
+
+
+def _stood(box, d):
+    """Drawn sides `d` with a long stand-in stood up or laid down to the box's long axis (prop_fit.gd `fit`)."""
+    a, c = _long_axis(box), _long_axis(d)
+    if a is None or c is None or a == c or 1 not in (a, c):
+        return d
+    d = list(d)
+    d[a], d[c] = d[c], d[a]
+    return d
 
 
 def _turned(d, deg):
@@ -83,9 +102,14 @@ def _stem(model):
     return model.lower().replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
 
 
-def stretch_of(model):
+_ROD = re.compile(r"pipe|beam|strut|girder|conduit|rafter")
+
+
+def stretch_of(model, box=None):
     """The `stretch` a stand-in for `model` may be drawn with."""
     stem = _stem(model)
+    if box and _ROD.search(stem) and _long_axis(box) is not None:
+        return STRETCH_ROD
     # living first: a "tree_box" is a tree, a "car_door" is allowed to stay a car's
     return STRETCH_LIVING if _LIVING.search(stem) else STRETCH_FLAT if _FLAT.search(stem) else STRETCH
 
@@ -177,17 +201,22 @@ def tiles(rec, native):
     return best
 
 
+def _square(tilt):
+    """True for no tilt or one in quarter turns, which leaves the stand-in's axes along the box's."""
+    return all(abs(v - 90.0 * round(v / 90.0)) < 1.0 for v in tilt or ())
+
+
 def mark_stretch(records, dims):
-    """Writes `stretch` on each upright record whose stand-in leaves a side of its box short, for a game that can scale
+    """Writes `stretch` on each upright or square-tilted record whose stand-in leaves a side of its box short, for a game that can scale
     per axis (one that cannot ignores it). Returns how many."""
     n = 0
     for rec in records:
         sid = rec.get("stand_in") or ""
-        if rec.get("tilt") or "reroot" in rec or OWN.match(sid):
+        if not _square(rec.get("tilt")) or "reroot" in rec or OWN.match(sid):
             continue
         got = record_fit(rec, dims(sid))
         if got and got[2] is not None and got[2] < 0.95:
-            rec["stretch"] = stretch_of(rec.get("model", ""))
+            rec["stretch"] = stretch_of(rec.get("model", ""), source_box(rec)["box"])
             n += 1
     return n
 

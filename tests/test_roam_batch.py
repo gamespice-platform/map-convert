@@ -20,7 +20,7 @@ def put(path, text="x"):
 class Fake:
     """Stands in for every subprocess: staging, regen, the capture, nightly."""
 
-    def __init__(self, root, bad=(), gpu=True, unpublished=False, lost=False):
+    def __init__(self, root, bad=(), gpu=True, unpublished=False, lost=0):
         self.root, self.bad, self.gpu, self.unpublished, self.lost, self.captures = root, bad, gpu, unpublished, lost, []
 
     def __call__(self, cmd, **kw):
@@ -47,6 +47,7 @@ class Fake:
             return 76
         shots = os.path.join(cmd[2], "screenshots", "map_roam")
         if self.lost:  # rendered on the box, but gpu.sh never got the result back
+            self.lost -= 1
             put(os.path.join(shots, "capture.log"), "".join("ROAM %s: 1 spawns\n" % m for m in ids))
             return 76
         hit = [m for m in ids if m in self.bad]
@@ -61,6 +62,7 @@ class Fake:
 
 
 def main():
+    roam_batch.INFRA_WAIT = 0
     with tempfile.TemporaryDirectory() as d:
         root, src = os.path.join(d, "godot"), os.path.join(d, "mapsrc")
         for repo, ids in (("fc-dm-maps", ["a-b", "c"]), ("fc-surf-dm-maps", ["surf_x", "surf_y"])):
@@ -82,10 +84,17 @@ def main():
         rc, st = go(Fake(root, gpu=False), batch=1)
         assert rc == 76 and {r["state"] for r in st.values()} == {"pending"}, (rc, st)
 
-        fake = Fake(root, lost=True)
+        fake = Fake(root, lost=99)
         rc, st = go(fake)
-        assert len(fake.captures) == 1 and {r["state"] for r in st.values()} == {"pending"}, "a lost result blamed the maps: %s %s" % (fake.captures, st)
+        assert len(fake.captures) == roam_batch.INFRA_LIMIT and {r["state"] for r in st.values()} == {"pending"}, "a lost result blamed the maps: %s %s" % (fake.captures, st)
         assert [f for f in os.listdir(os.path.join(src, "roam", "logs")) if f.endswith(".capture.log")], "capture log not kept"
+
+        out = os.path.join(d, "blip")
+        os.makedirs(out)
+        fake = Fake(root, lost=1)
+        rc, st = go(fake, out=out)
+        assert rc == 0 and len(fake.captures) == 2 and {r["state"] for r in st.values()} == {"current"}, "one lost capture must be repeated in the same run: %s %s" % (rc, st)
+        shutil.rmtree(os.path.join(src, "orig"), ignore_errors=True)
 
         fake = Fake(root, bad=("c",))
         rc, st = go(fake)

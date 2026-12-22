@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -40,7 +41,8 @@ SHEET = "roam_fp_sheet.png"
 KEEP = (SHEET, "roam.mp4", "coverage.png", "report.json")
 NO_GPU = 76
 SHOT_MAX = 3500  # gs_game_visual_qa.sh stops one shot on the box after this
-INFRA_LIMIT = 3
+INFRA_LIMIT = 6  # captures in a row that did not come back before the run stops (about half an hour with INFRA_WAIT)
+INFRA_WAIT = 330  # gpu.sh refuses a box at once for 300 s after two missed answers (GPU_DOWN_S), so an earlier retry is refused too
 
 
 def load(path, default=None):
@@ -227,7 +229,7 @@ class Batch:
             return False
 
     def batch(self, ids, rows, game, tag):
-        """Runs one batch; the ids that need a run of their own (one bad pack ends the whole batch)."""
+        """Runs one batch; the ids that need a run of their own (one bad pack ends the whole batch), None when no capture came back."""
         stage = os.path.join(self.out, "stage", tag)
         log = os.path.join(self.out, "logs", tag + ".log")
         shutil.rmtree(stage, ignore_errors=True)
@@ -256,7 +258,7 @@ class Batch:
                 self.stop = self.stop or self.infra >= INFRA_LIMIT
                 for mid in ready:
                     self.save(mid, pack=rows[mid]["pack"], state="pending", reason="no capture came back (exit %d), see %s" % (rc, log))
-                return []
+                return None
             self.infra = 0
             again = []
             for mid in ready:
@@ -320,9 +322,14 @@ class Batch:
                 except queue.Empty:
                     return
                 n += 1
-                for one in self.batch(ids, rows, self.a.game_dir[slot], "%s-%d-%d" % (stamp, slot, n)):
-                    n += 1
-                    self.batch([one], rows, self.a.game_dir[slot], "%s-%d-%d" % (stamp, slot, n))
+                again = self.batch(ids, rows, self.a.game_dir[slot], "%s-%d-%d" % (stamp, slot, n))
+                if again is None:
+                    jobs.put(ids)
+                    if not self.stop:
+                        print("roam_batch: no capture came back, trying again in %d s" % INFRA_WAIT, flush=True)
+                        time.sleep(INFRA_WAIT)
+                for one in again or []:
+                    jobs.put([one])
                 print("roam_batch: %s" % json.dumps(counts(self.state)), flush=True)
 
         with concurrent.futures.ThreadPoolExecutor(len(self.a.game_dir)) as ex:

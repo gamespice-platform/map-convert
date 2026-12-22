@@ -31,6 +31,42 @@ def vmt(*keys):
     return '"LightmappedGeneric"\n{\n"$basetexture" "%%s"\n%s\n}\n' % "\n".join('"%s" 1' % k for k in keys)
 
 
+class Average(unittest.TestCase):
+    """The colour a surface is matched and tinted to comes from its own pixels (vtf_rgba paints 200, 40, 40)."""
+
+    class Stock:
+        def material(self, name):
+            return ({"$basetexture": name}, vtf_rgba([255] * 16)) if name.startswith("stock/") else (None, None)
+
+        def get(self, path):
+            return vtf_rgba([255] * 16) if path == "materials/stock/base.vtf" else None
+
+    def average(self, name, packed=None):
+        return materials.Resolver(packed or {}, stock=self.Stock()).average(name)
+
+    def test_packed_then_stock_then_none(self):
+        red = [round(c / 255, 3) for c in (200, 40, 40)]
+        own = pak(**{"x/own": (vmt().replace("%s", "x/own"), [255] * 16)})
+        self.assertEqual(self.average("x/own", own), red)
+        self.assertEqual(self.average("stock/brick"), red)
+        over = pak(**{"x/patch": (vmt().replace("%s", "stock/base"), None)})
+        self.assertEqual(self.average("x/patch", over), red)
+        self.assertIsNone(self.average("x/unknown"))
+
+    def test_alpha_is_coverage_only_on_a_see_through_material(self):
+        half = [255] * 8 + [0] * 8
+        masked = pak(**{"x/shine": (vmt().replace("%s", "x/shine"), half)})
+        head = masked["materials/x/shine.vtf"][:80]
+        masked["materials/x/shine.vtf"] = head + bytes((200, 40, 40, 255)) * 8 + bytes((0, 0, 0, 0)) * 8
+        self.assertAlmostEqual(self.average("x/shine", masked)[0], 100 / 255, places=2)
+        masked["materials/x/shine.vmt"] = vmt("$alphatest").replace("%s", "x/shine").encode()
+        self.assertAlmostEqual(self.average("x/shine", masked)[0], 200 / 255, places=2)
+
+    def test_a_multiplied_material_keeps_the_compilers_colour(self):
+        dim = pak(**{"x/dim": (vmt("$color").replace("%s", "x/dim"), [255] * 16)})
+        self.assertIsNone(self.average("x/dim", dim))
+
+
 class Kinds(unittest.TestCase):
     def resolve(self, name, keys, alphas, rows=None, flags=0):
         p = pak(**{name: (vmt(*keys).replace("%s", name), alphas)})

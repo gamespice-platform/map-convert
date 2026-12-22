@@ -629,7 +629,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
             out.hulls.append({"brush": bi, "model": mi, "entity": ei, "classname": cls, "kind": kind,
                               "contents": contents, "points": [g(p, off) for p in pts], "planes": planes})
     if overlays:
-        _add_overlays(bsp, out, surfaces, tmap, classify, (g, g_sky), gn, chunk, dropped, sky)
+        _add_overlays(bsp, out, surfaces, tmap, classify, (g, g_sky), gn, chunk, dropped, sky, res)
     if detail:
         _add_detail(bsp, out, surfaces, tmap, classify, (g, g_sky), gn, chunk, keep, sky, sky_detail)
     out.surfaces = [s for s in surfaces.values() if s.index]
@@ -735,7 +735,7 @@ def _extra_surface(surfaces, key, name, cls, tmap, classify, chunk, sky3d=False)
     return s
 
 
-def _add_overlays(bsp, out, surfaces, tmap, classify, gs, gn, chunk, dropped, sky):
+def _add_overlays(bsp, out, surfaces, tmap, classify, gs, gn, chunk, dropped, sky, res=None):
     """Every `info_overlay` on a drawn world face, cut to its faces and lifted off them by render order; one
     in the 3D skybox room moves out with the room's faces (`gs` is the world and the sky transform)."""
     zero = (0.0, 0.0, 0.0)
@@ -769,7 +769,8 @@ def _add_overlays(bsp, out, surfaces, tmap, classify, gs, gn, chunk, dropped, sk
                                "info_overlay", tmap, classify, cell, in_sky)
             s.page = page
             if s.colour is None:
-                s.colour, s.texels = srgb(bsp.texdata[td][0:3]), [max(1, bsp.texdata[td][4]), max(1, bsp.texdata[td][5])]
+                s.colour = (res.average(name) if res is not None else None) or srgb(bsp.texdata[td][0:3])
+                s.texels = [max(1, bsp.texdata[td][4]), max(1, bsp.texdata[td][5])]
             fti = bsp.texinfo[f[5]]
             ids = [s.vertex(g([p[i] + n[i] * lift for i in range(3)], zero), gn(n), uv,
                             _lightmap.uv2(out.atlas, f, fti, base)[1] if out.atlas is not None else None)
@@ -858,8 +859,9 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         # The 3D skybox is drawn `uv_scale` times larger than it was built; its texture is repeated that often
         # so it keeps the texel density of the room it was painted in (not a few huge blurred blocks).
         if s.colour is None:
-            # a compiler that measured nothing leaves black; the map's own packed image says what it is
-            s.colour = srgb(bsp.texdata[td][0:3]) or (res.average(name) if res is not None else None)
+            # the texture's own pixels first: the compiler's reflectivity can be far brighter than them (brick 0.52 for
+            # 0.39), which tints a dark floor pale
+            s.colour = (res.average(name) if res is not None else None) or srgb(bsp.texdata[td][0:3])
             s.texels = [tw, th]
         tw, th = tw / uv_scale, th / uv_scale
         # A cutout kind (bars, grate, fence) is generated as a square tile whatever the source texture's

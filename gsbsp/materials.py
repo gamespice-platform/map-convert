@@ -9,9 +9,10 @@ and a surface the converter would otherwise draw as an opaque slab is no longer 
 """
 
 import fnmatch
+import os
 import re
 
-from . import reader, vtf
+from . import reader, vpk, vtf
 
 SURF_TRANS = 0x10
 SIDE = 64           # a base texture is read at this size: enough for the share of it that is there
@@ -59,16 +60,29 @@ def _card_by_name(up):
     return None
 
 
+_STOCK = {}
+
+
+def stock_game():
+    """The installed base games' archives (`GS_BASEGAME`, else `vpk.DEFAULT_ROOT`), opened once; empty when none are there."""
+    root = os.environ.get("GS_BASEGAME") or vpk.DEFAULT_ROOT
+    if root not in _STOCK:
+        _STOCK[root] = vpk.BaseGame(root)
+    return _STOCK[root]
+
+
 class Resolver:
     """Surface properties of a map's materials, one lookup per name. `pak` is the map's packed files
     (`reader.Bsp.read_pak`); `rows` an object whose `get(name, generic)` is a `materials.tsv` row or None."""
 
-    def __init__(self, pak=None, rows=None):
+    def __init__(self, pak=None, rows=None, stock=None):
         self.pak, self.rows, self._cache = pak or {}, rows, {}
+        self.stock = stock
 
-    def _texture(self, keys):
+    def _texture(self, keys, data=None, solid=False):
         base = vtf.base_texture("\"$basetexture\" \"%s\"" % keys.get("$basetexture", "")) if keys.get("$basetexture") else None
-        data = self.pak.get("materials/%s.vtf" % base) if base else None
+        if data is None and base:
+            data = self.pak.get("materials/%s.vtf" % base)
         if data is None:
             return None
         try:
@@ -78,7 +92,7 @@ class Resolver:
         n = len(px) or 1
         return {"share": sum(1 for c in px if c[3] >= 128) / n, "mean": sum(c[3] for c in px) / n / 255.0,
                 "mid": sum(1 for c in px if 32 < c[3] < 224) / n,
-                "colour": vtf.average(px)}
+                "colour": vtf.average([c[:3] + (255,) for c in px] if solid else px)}
 
     def properties(self, name, flags=0):
         """{translucent, alpha_test, additive, two_sided, selfillum, source, share?, mean?, colour?}."""
@@ -106,10 +120,24 @@ class Resolver:
         return p
 
     def average(self, name):
-        """The average sRGB colour of the packed texture of a material, or None when the map does not pack it."""
+        """The average sRGB colour of a material's own base texture (the map's packed one, else the stock one), or None
+        when neither has it or the material multiplies it by a `$color`, which the pixels alone do not show."""
         key = ("average", name)
         if key not in self._cache:
-            t = self._texture(vmt_record(self.pak, name) or {})
+            packed = vmt_record(self.pak, name) or {}
+            stock = stock_game() if self.stock is None else self.stock
+            theirs, data = stock.material(name) if stock else (None, None)
+            keys = dict(theirs or {}, **packed)
+            t = None
+            if "$color" not in keys and "$color2" not in keys:
+                # in an opaque material the alpha is a shine mask, not coverage: every pixel counts
+                solid = not any(_flag(keys.get(k, "0")) for k in ("$translucent", "$alphatest", "$additive"))
+                t = self._texture(packed, solid=solid)
+                if t is None and packed.get("$basetexture"):       # a packed material over a stock texture
+                    base = vtf.base_texture('"$basetexture" "%s"' % packed["$basetexture"])
+                    data = stock.get("materials/%s.vtf" % base) if stock else None
+                if t is None and data is not None:
+                    t = self._texture(keys, data, solid)
             self._cache[key] = [round(c, 4) for c in t["colour"][:3]] if t and t.get("colour") else None
         return self._cache[key]
 

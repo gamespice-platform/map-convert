@@ -62,6 +62,8 @@ print("unknown -")' "$ROOT" "$m")
     # the world's spawns are the arena importer's settled ones (on the floor, facing open space, 16 a team), not the raw BSP entities
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/sync_world_spawns.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" > /dev/null
     [ -n "$keep" ] && { [ $r -eq 0 ] && python3 -P "$HERE/keep_world_fields.py" "$keep" "$ROOT/worlds/$m/$m.json" > /dev/null; rm -f "$keep"; }
+    # a stand-in's box that leaves no lane out of a spawn door gives up its last few decimetres (tools/clear_spawn_exits.py)
+    [ $r -eq 0 ] && { python3 -P "$HERE/clear_spawn_exits.py" "$ROOT/worlds/$m/$m.json" || { r=1; rc=1; }; }
     # a surface table that does not fit its bin draws garbage (arches, holes); fail the map rather than ship it
     [ $r -eq 0 ] && { python3 -P "$HERE/check_world_mesh.py" "$ROOT/worlds/$m/$m" || { r=1; rc=1; }; }
     # every lib/ prop's model must be in the store the world names (tools/check_model_store.py)

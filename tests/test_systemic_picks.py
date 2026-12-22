@@ -45,6 +45,15 @@ class Systemic(unittest.TestCase):
         for name in ("02a", "05a", "07a"):
             self.assertIn(rows["models/props_doors/doorframe_%s.mdl" % name][1], sets, name)
 
+    def test_block_set_picks_are_not_replaced_by_flat_part_blocks(self):
+        rows, sets = picks(), ownset.load()
+        both = [m for m, r in rows.items() if r[1] in sets and standins.has_parts(m)]
+        self.assertEqual(both, [])   # part blocks win over a pick and are untextured: grey doorframes (cp_gold_rush)
+
+    def test_wide_sliding_door_is_left_to_the_shape_match(self):
+        self.assertNotIn("models/props_gameplay/door_slide_large_door.mdl", picks())
+        self.assertEqual(category("door_slide_large_door")["shape"], "none")
+
     def test_light_shafts_glow(self):
         r = rules.RuleSet([rules.load_tier("converter", os.path.join(ROOT, "rules"))])
         for name in ("models/effects/vol_light001", "dormantlemon/vol_light001"):

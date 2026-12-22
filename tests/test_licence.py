@@ -143,9 +143,9 @@ class Defects(unittest.TestCase):
         self.assertNotIn("bounds", stock)                            # no measure anywhere: nothing to draw
 
     def test_a_model_drawn_as_parts_is_not_recorded_as_its_name_table_row(self):
-        # the door frames: the name table says `factory/door`, but the world draws jamb and lintel blocks
+        # a door frame: the name table has a row for it, but the world draws jamb and lintel blocks
         from gsbsp import licence, standins
-        m = "models/props_farm/doorframe001a.mdl"
+        m = next(k for k in sorted(standins.parts()) if "door" in k and standins.models().get(k.replace("models/", "", 1)) is not None)
         self.assertIsNotNone(standins.models().get(m.replace("models/", "", 1)))
         shaped = {m: {"stand_in": "parts", "parts": standins.parts()[m], "row": None}}
         block = licence.annotate({"surfaces": []}, None, models=[m], shaped=shaped)

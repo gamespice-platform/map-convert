@@ -128,6 +128,29 @@ class StockRecord(unittest.TestCase):
         self.assertEqual(r.properties("effects/other", materials.SURF_TRANS)["source"], "flags")
 
 
+class StockCutOut(unittest.TestCase):
+    """A stock cut-out the map only names (metal/metaltruss011a, nuke_metalgrate_01) carries no see-through flag."""
+
+    class Stock:
+        def material(self, name):
+            keys = {"$basetexture": name}
+            if not name.endswith("solid"):
+                keys["$alphatest"] = "1"
+            return keys, vtf_rgba([0] * 8 + [255] * 8)
+
+    def look(self, name):
+        r = materials.Resolver({}, stock=self.Stock())
+        return r.kind(name, "pbr_Metal028", r.properties(name))[0]
+
+    def test_a_truss_or_grate_is_see_through(self):
+        self.assertEqual(self.look("metal/metaltruss011a"), "grate")
+        self.assertEqual(self.look("de_nuke/nuke_metalgrate_01"), "grate")
+
+    def test_a_record_without_alpha_and_an_unnamed_cut_out_stay_as_drawn(self):
+        self.assertIsNone(self.look("metal/grate_solid"))
+        self.assertIsNone(self.look("decals/poster"))
+
+
 class OpaqueFence(unittest.TestCase):
     def test_a_plank_fence_without_alpha_is_a_wall_not_a_fence(self):
         r = materials.Resolver({"materials/x/fence.vmt": b'"LightmappedGeneric"\n{\n"$basetexture" "x/fence"\n}'})

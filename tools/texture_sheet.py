@@ -53,6 +53,16 @@ def drawn_file(doc, world, surface):
     return None
 
 
+def pin_tinted(surface, sets, image, out):
+    """`image` as gs-map draws it: a map pin's `rules/<map>/textures.tsv` tint multiplies its set (`texgate.drawn_colour`)."""
+    first = sets.get(texgate._set_id(surface.get("free")))
+    if not image or not first or texgate.drawn_colour(surface, first[0]) == first[0]:
+        return image
+    r, g, b = (float(c) for c in surface["tint"][:3])
+    magick(image + "[0]", "-alpha", "off", "-color-matrix", "%g 0 0 0 %g 0 0 0 %g" % (r, g, b), out)
+    return out
+
+
 def original(material, pak, base, out):
     hit = origtex.pak_material(pak, material, CELL * 2) if pak else None
     if hit is None and base:
@@ -139,7 +149,7 @@ def main(argv=None):
         for n, (m, area, s) in enumerate(picked):
             orig = original(m, pak, base, os.path.join(tmp, "o%d.png" % n))
             missing += orig is None
-            drawn = drawn_file(doc, world, s)
+            drawn = pin_tinted(s, sets, drawn_file(doc, world, s), os.path.join(tmp, "t%d.png" % n))
             cells = [cell(orig, s.get("colour"), os.path.join(tmp, "a%d.png" % n)),
                      cell(drawn, s.get("colour"), os.path.join(tmp, "b%d.png" % n))]
             cells += [cell(c, None, os.path.join(tmp, "c%d_%d.png" % (n, k))) for k, c in enumerate(cands)]

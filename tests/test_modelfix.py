@@ -67,6 +67,26 @@ class Fixed(unittest.TestCase):
         self.assertEqual(doc["nodes"][1]["translation"], [0.0, 0.22, -0.22])
         self.assertLess(doc["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"][0], 0.3)
 
+    def test_the_ivy_curtain_gets_mottled_leaves_even_without_uvs(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        src = os.path.join(d.name, "in.glb")
+        with open(src, "wb") as f:
+            f.write(glb())
+        doc, binary = modelfix._read(src)
+        prim = doc["meshes"][0]["primitives"][0]
+        del prim["attributes"]["TEXCOORD_0"]
+        prim["attributes"]["NORMAL"] = 0
+        rel, out, (doc, binary) = self.fixed("dm_ivy_curtain", modelfix._glb(doc, binary))
+        self.assertEqual(out, "dm_ivy_curtain/dm_ivy_curtain_lv.glb")
+        pbr = doc["materials"][0]["pbrMetallicRoughness"]
+        self.assertIn("baseColorTexture", pbr)
+        self.assertEqual(pbr["baseColorFactor"][0], 1.0)  # 0.5 raised by what the noise takes away, clipped
+        acc = doc["accessors"][doc["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"]]
+        view = doc["bufferViews"][acc["bufferView"]]
+        uv = struct.unpack_from("<6f", binary, view["byteOffset"])
+        self.assertGreater(max(uv) - min(uv), 0.5)
+
     def test_a_rock_loses_its_seams_and_nothing_else_does(self):
         _rel, out, (doc, binary) = self.fixed("dm_rockcliff1", glb(texture_flat_png()))
         self.assertEqual(out, "dm_rockcliff1/dm_rockcliff1_ns.glb")

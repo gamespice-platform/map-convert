@@ -8,8 +8,11 @@ original, never an edit of it: a regen on another box only brings new store file
   over every face. It gets seamless noise at a coarser scale.
 - `_4f.glb`: `dm_truss` is braced on two sides only, so end on it is two posts. A second copy of its mesh turned about
   its length braces the other two, and the steel is darkened.
+- `_lv.glb`: `dm_ivy_curtain` is two plain colours, so it draws as two flat patches. Its leaves get seamless mottling
+  (box-projected by `texture_flat`), with the colour factor raised by what the noise takes away.
 """
 
+import importlib.util
 import io
 import json
 import math
@@ -24,6 +27,8 @@ CUTOUT_URL = "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/%s/%s_alpha_
 NOT_LEAVES = re.compile(r"glass|flame|window", re.I)   # blended on purpose
 NATURAL = re.compile(r"rock(?!et)|cliff|boulder|rubble|stump|driftwood|(?<![a-z])logs?(?![a-z])")
 TRUSS_SHADE = 0.45
+LEAF_CARDS = ("dm_ivy_curtain",)
+NOISE_LIGHT = 0.48  # the seamless noise's mean (0.72 sRGB) in linear light
 NOISE_SIZE = 256
 NOISE_UV = 0.25     # texture_flat repeats every 0.5 m; a rock face repeats every 2 m
 
@@ -262,17 +267,49 @@ def _four_faces(doc):
     return True
 
 
+def _texture_flat():
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "models", "texture_flat.py")
+    spec = importlib.util.spec_from_file_location("texture_flat", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _mottle(src, dst):
+    """Writes `src` to `dst` with every plain material mottled; False when it has none."""
+    tmp = "%s.%d" % (dst, os.getpid())
+    try:
+        with open(src, "rb") as f, open(tmp, "wb") as g:
+            g.write(f.read())
+        tf = _texture_flat()
+        if not tf.texture_glb(tmp, seamless_noise()):
+            return False
+        doc, binary = _read(tmp)
+        for m in doc["materials"]:
+            pbr = m["pbrMetallicRoughness"]
+            c = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+            pbr["baseColorFactor"] = [min(1.0, v / NOISE_LIGHT) for v in c[:3]] + [c[3]]
+        _atomic(dst, _glb(doc, binary))
+        return True
+    finally:
+        if os.path.isfile(tmp):
+            os.remove(tmp)
+
+
 def fixed_glb(src, store, rel):
-    """The store file for the library glb `rel`: `rel`, or a fixed copy (`_4f` truss, `_ns` natural without seams)."""
+    """The store file for the library glb `rel`: `rel`, or a fixed copy (`_4f` truss, `_ns` natural without seams,
+    `_lv` mottled leaves)."""
     stem = os.path.splitext(os.path.basename(rel))[0]
-    truss = stem == "dm_truss"
-    if not truss and not NATURAL.search(stem.lower()):
+    truss, leaves = stem == "dm_truss", stem in LEAF_CARDS
+    if not truss and not leaves and not NATURAL.search(stem.lower()):
         return rel
-    out = "%s_%s.glb" % (os.path.splitext(rel)[0], "4f" if truss else "ns")
+    out = "%s_%s.glb" % (os.path.splitext(rel)[0], "4f" if truss else "lv" if leaves else "ns")
     dst = os.path.join(store, out)
     if os.path.isfile(dst):
         return out
     try:
+        if leaves:
+            return out if _mottle(src, dst) else rel
         doc, binary = _read(src)
         if binary is None or not (_four_faces(doc) if truss else _deseam(doc, binary)):
             return rel

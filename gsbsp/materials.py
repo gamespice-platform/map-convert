@@ -100,11 +100,14 @@ class Resolver:
         if key in self._cache:
             return self._cache[key]
         k, data = vmt_record(self.pak, name), None
-        if k is None and flags & SURF_TRANS and not _card_by_name(name.upper()):
-            # a stock material the map only names: its own record says how it is see-through, else it drew as a slab
+        card = _card_by_name(name.upper())
+        # a stock material the map only names: its own record says how it is see-through, else it drew as a slab.
+        # A cut-out brush face carries no SURF_TRANS, so a grate, truss or fence name is looked up without the flag
+        if k is None and (card or flags & SURF_TRANS):
             stock = stock_game() if self.stock is None else self.stock
             theirs, pixels = stock.material(name) if stock else (None, None)
-            if theirs and any(_flag(theirs.get(x, "0")) for x in ("$translucent", "$additive", "$alphatest", "$mod2x")):
+            marks = ("$alphatest",) if card else ("$translucent", "$additive", "$alphatest", "$mod2x")
+            if theirs and any(_flag(theirs.get(x, "0")) for x in marks):
                 k, data = theirs, pixels
         p = {"translucent": bool(flags & SURF_TRANS), "alpha_test": False, "additive": False, "two_sided": False,
              "selfillum": False, "source": "flags" if flags & SURF_TRANS else "none"}

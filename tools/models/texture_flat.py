@@ -77,15 +77,25 @@ def _acc(j, idx, n):
     return a, bv.get("byteOffset", 0) + a.get("byteOffset", 0), bv.get("byteStride") or n * 4
 
 
-def texture_glb(path):
-    """Texture one glb in place. Returns the number of materials textured (0 = untouched)."""
+def _add_uv(j, binb, at):
+    """Gives the primitive attributes `at` an empty TEXCOORD_0 to be projected into."""
+    n = j["accessors"][at["POSITION"]]["count"]
+    binb += b"\0" * (-len(binb) % 4)
+    j["bufferViews"].append({"buffer": 0, "byteOffset": len(binb), "byteLength": n * 8})
+    binb += bytes(n * 8)
+    j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126, "count": n, "type": "VEC2"})
+    at["TEXCOORD_0"] = len(j["accessors"]) - 1
+
+
+def texture_glb(path, png=None):
+    """Texture one glb in place (with `png`, else the seamed grime). Returns the materials textured (0 = untouched)."""
     j, binb = _read(path)
     mats = j.get("materials", [])
     todo = {i for i, m in enumerate(mats) if "baseColorTexture" not in m.get("pbrMetallicRoughness", {})}
     if not todo:
         return 0
     start = len(binb)
-    png = _png(SIZE, len(mats))
+    png = png or _png(SIZE, len(mats))
     binb += png
     j.setdefault("bufferViews", []).append({"buffer": 0, "byteOffset": start, "byteLength": len(png)})
     j.setdefault("images", []).append({"bufferView": len(j["bufferViews"]) - 1, "mimeType": "image/png"})
@@ -98,7 +108,11 @@ def texture_glb(path):
     for mesh in j.get("meshes", []):
         for p in mesh["primitives"]:
             at = p["attributes"]
-            if p.get("material") not in todo or "TEXCOORD_0" not in at or "NORMAL" not in at or at["TEXCOORD_0"] in done:
+            if p.get("material") not in todo or "NORMAL" not in at:
+                continue
+            if "TEXCOORD_0" not in at:  # exported without UVs: the texture would be one texel, a flat colour again
+                _add_uv(j, binb, at)
+            if at["TEXCOORD_0"] in done:
                 continue
             done.add(at["TEXCOORD_0"])
             pa, pb, ps = _acc(j, at["POSITION"], 3)

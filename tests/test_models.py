@@ -276,6 +276,8 @@ class Reach(unittest.TestCase):
                 self.assertEqual(hit[name]["row"]["file"], "big_rock/big_rock.glb")  # what the pack step ships
                 self.assertGreater(hit[name]["size"], 0.0)
                 self.assertEqual(hit[name]["centre"], packed.get(name)["centre"])
+                turned = shaped("big_rock+2")[1][name]                               # the author turns a model round
+                self.assertEqual((turned["stand_in"], turned["turns"]), ("lib/big_rock", (hit[name]["turns"] + 2) % 4))
                 self.assertNotIn(name, shaped("crate")[1])                           # drawn by the name table's path
                 with self.assertRaises(ValueError):
                     shaped("lib/no_such_model")

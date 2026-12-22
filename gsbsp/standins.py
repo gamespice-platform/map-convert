@@ -238,10 +238,10 @@ def ruled(table, name):
 def _library_row(row):
     """A rule row naming a library model without the `lib/` in front, as the `lib/` row it means. The runtime has no prop of
     that name, so the row drew the name table's shape instead of the model it asked for. A gs-map prop's name stays."""
-    ident = row["stand_in"]
+    ident, plus, turn = row["stand_in"].partition("+")
     if not ident or ident.startswith("lib/") or standin_dims(ident) is not None or standin_dims("lib/" + ident) is None:
         return row
-    return dict(row, stand_in="lib/" + ident)
+    return dict(row, stand_in="lib/" + ident + plus + turn)
 
 
 def _ruled_pick(model, row, measured, _cache={}):
@@ -251,7 +251,9 @@ def _ruled_pick(model, row, measured, _cache={}):
     root = _mm.library_root()
     if root not in _cache:
         _cache[root] = {m["id"]: m for m in _mm.manifest(root)}
-    m = _cache[root].get(row["stand_in"][len("lib/"):])
+    # `lib/<id>+N`: N more quarter turns than the fit found, for a model it left facing the wrong way
+    ident, _, extra = row["stand_in"].partition("+")
+    m = _cache[root].get(ident[len("lib/"):])
     if m is None:
         raise ValueError("model rule for %s: no library model %s in %s" % (model, row["stand_in"], root))
     size, turns, centre, base = max(m["dims"]), 0, [0.0, 0.0, 0.0], 0.0
@@ -260,8 +262,9 @@ def _ruled_pick(model, row, measured, _cache={}):
         size, centre = k * max(m["dims"]), measured["centre"]
         base = centre[1] - measured["size"][1] / 2.0
     credit = {k: m[k] or row.get(k, "") for k in ("source", "url", "author", "licence")}
-    return {"stand_in": row["stand_in"], "size": round(size, 4), "turns": turns, "centre": list(centre), "base": base,
-            "row": dict(credit, stand_in=row["stand_in"], file=m["file"])}
+    turns = (turns + int(extra or 0)) % 4
+    return {"stand_in": ident, "size": round(size, 4), "turns": turns, "centre": list(centre), "base": base,
+            "row": dict(credit, stand_in=ident, file=m["file"])}
 
 
 def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None, library=None):

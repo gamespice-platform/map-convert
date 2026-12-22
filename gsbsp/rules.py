@@ -6,7 +6,7 @@ Each tier is a directory of tables, a JSON file with the same tables, or both:
 | --- | --- | --- | --- |
 | `textures` | `textures.tsv` | texture name glob | generic material id and tint (`texturemap` format) |
 | `free` | `free_textures.tsv` | generic id | the free replacement (kind, source, url, author, licence) |
-| `models` | `models.tsv` | regex on the model path | stand-in id and its credit (`standins` format) |
+| `models` | `models.tsv` | regex on the model path | stand-in id and its credit (`standins` format); `lib/<id>+2` adds two quarter turns to the fitted facing |
 | `sounds` | `sounds.tsv` | regex on the sound name | stand-in id (empty = silent on purpose) |
 | `classes` | `classes.tsv` | class name, or `prefix*` | treatment, meaning, component |
 | `materials` | `materials.tsv` | texture name glob or generic id | `kind`: a see-through look (`materials.KINDS`) or `opaque`, overriding what the material's own record implies |

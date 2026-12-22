@@ -210,5 +210,29 @@ class Placement(unittest.TestCase):
         self.assertFalse(sup.mounted(stacked, 0.08))
 
 
+class Filled(unittest.TestCase):
+    def doc(self, *props):
+        return {"props": list(props), "surfaces": []}
+
+    def prop(self, model, sid, box, **more):
+        return dict({"model": model, "stand_in": sid, "at": [0, 0, 0], "yaw": 0, "scale": 1.0,
+                     "bounds": {"box": list(box), "at": [0, box[1] / 2, 0], "yaw": 0}}, **more)
+
+    def test_worst_per_map_names_the_short_ones_once(self):
+        short = self.prop("a/post.mdl", "lib/own_box_100x100x100_c0ffee", (5.0, 1.0, 1.0))
+        good = self.prop("a/box.mdl", "lib/own_box_100x100x100_c0ffee", (1.0, 1.0, 1.0))
+        out = propaudit.audit_doc(self.doc(short, dict(short), good), "m", propaudit.StandIns(), {})
+        self.assertEqual((out["fitted"], out["underfilled"]), (3, 2))
+        worst = propaudit.worst_per_map(out, 5)
+        self.assertEqual([(w["model"], w["count"], w["fill"]) for w in worst], [("a/post.mdl", 2, 0.2)])
+
+    def test_a_tile_is_boxed_at_its_share(self):
+        dims = {"a/fence.mdl": ((-6.0, 0.0, -0.1), (6.0, 2.0, 0.1))}
+        r = self.prop("a/fence.mdl", "fence", (3.0, 2.0, 0.2), tile=[0, 4, 0])
+        self.assertNotIn("bounds_off", propaudit.placement(r, dims)[0])
+        del r["tile"]
+        self.assertIn("bounds_off", propaudit.placement(r, dims)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

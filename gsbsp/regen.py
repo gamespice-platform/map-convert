@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-from . import classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, ramps, reader, rules, scripts, standins, store, units
+from . import classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, propfit, ramps, reader, rules, scripts, standins, store, units
 
 
 def _json(path):
@@ -124,6 +124,10 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
         origtex.ship(doc, bsp, outdir, max_side=orig_max_side)
     doc["props"] = props
     loose.mark(doc["props"], bsp.entities, scale, y0)
+    # after the matching by position above, before the indexes below are written; an internal original keeps its own size
+    if not orig_models:
+        propfit.tile(doc["props"], standins.standin_dims)
+        propfit.mark_stretch(doc["props"], standins.standin_dims)
     loose.hold(doc["breakables"], doc["props"], lambda mi: _model_box(bsp, mi), scale, y0)
     if orig is not None:
         from . import origmodels

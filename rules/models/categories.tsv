@@ -1,5 +1,32 @@
 # name regex (on the model's file name)	library id regexes, best first, joined by | (NONE = generated only)	default w	h	d (m, when no size is known)	generated shape if nothing fits: box|cyl	colour; an optional 8th column "fixed" ignores the measured size (a weapon header box is an idle-pose hull, not its shape) and uses the default w h d
 # Wrong picks (2026-12-06, bsp-props-float-2): a freight boxcar drew a cardboard box, a cooling tank a fire extinguisher and a street trash bin a trash bag, because a name word matched a smaller thing's category
+# Wrong kind (2026-12-21, converter props): a word inside a longer name chose the kind (s-tree-tsign was a tree, weapon-stripper a rifle, hedge-hog a bush, wall_console a vending machine, stone_window a boulder). These rows name the thing itself; NONE draws an own block of the measured size, which reads better than the wrong object
+^(eyescanner|tracksign\d+|paper_towel_dispenser|gasmeter\w*|cillitbang)$	NONE	0.4	0.5	0.2	box	8a8c8a
+^(carparts_axel\w*|am_axe|circularsaw\d+)$	NONE	1.0	0.15	0.15	box	5a4a3c
+^(macbook_pro|laptop\d*\w?)$	classic_laptop	0.35	0.25	0.3	box	50545a
+^(parking_bumper\w*|curbstone)$	NONE	1.8	0.15	0.2	box	9a9a94
+^(woodtunnel|fireplace01|roof_ac|combine_bridge)$	NONE	1.5	1.5	1.5	box	7a746a
+^substation_transformer\w*$	portable_generator	1.5	2.0	1.5	box	7a8078
+^computer_case\w*$	NONE	0.2	0.45	0.45	box	8a8a86
+^de_inferno_boulder_\d+$	^ph_boulder_01$|^ph_namaqualand_boulder_0[2-5]$	1.0	0.8	1.0	box	707068
+^(vending_turtle|chemicals|ih_glasspanel_\d+|cashy)$	NONE	0.5	0.8	0.5	box	7a8078
+^flash_fence_post$	NONE	0.1	2.0	0.1	box	6a6a68
+^(streetsign\w*|street_sign\w*)$	^kenney_city-kit-roads_road-sign-object-stop$|^kenney_city-kit-roads_road-sign-object-warning$|^kenney_city-kit-roads_road-sign-stop$	0.6	0.6	0.03	box	c8ccd0
+^(weaponstripper|combine_emitter\w*)$	NONE	0.7	2.4	2.4	box	3c4656
+^wall_console\d*\w?$	NONE	0.3	1.8	1.1	box	6a7270
+^(\w*hedgehog\w*)$	NONE	1.5	1.3	1.5	box	5a4a40
+^(\w*(urban_hedge|hedge_medium|hedge_small|hedge_large|hedge_256|hedge256)\w*)$	^kenney_fantasy-town-kit_hedge-large$|^kenney_fantasy-town-kit_hedge$	5.0	2.6	1.4	box	3a5a2c
+^driftwood_0[13]a$	dead_tree_trunk\w*|dm_driftwood1|dm_driftwood2|dm_driftwood3	3.0	0.5	0.6	box	857a66
+^(gar?bage_car[bd]?board\w*|garbage_carboard\w*)$	NONE	0.8	0.02	0.6	box	b8996a
+^\w*church_\w*circular_window\w*$	^kenney_building-kit_wall-window-round$|^kenney_fantasy-town-kit_wall-wood-window-round$	0.2	0.8	0.8	box	8a8a88
+^(inset_windowframe|window00\d|stone_window|medieval_\w*window)\w*_(broken|destroyed)$	dm_boardedwindow|dm_windowpane|dm_woodwallwindow	1.0	1.4	0.15	box	8a8a88
+^(inset_windowframe_\w+|window00\d\w*|\w*church_\w*window\w*|church_window\w*|stone_window\w*|medieval_\w*window\w*|anzio_window\w*|window_large\d*\w*)$	dm_windowpane|dm_shutterwindow|dm_woodwallwindow|dm_woodwallwindowwide	1.0	1.4	0.15	box	8a8a88
+^light_fluorescent_basement\w*$	NONE	0.25	0.12	1.2	box	e8e8e0
+^((sherman|tiger|panther|panzer|halftrack|stug)\w*|\w*_(sherman|halftrack|tiger_tank)\w*)$	dm_armouredcarrier	2.8	2.6	5.8	box	5a5c48
+^lcvp\w*$	NONE	3.3	2.4	11.0	box	6a7070
+^rebar\d+\w*$	NONE	0.1	0.1	1.6	cyl	6a4a3a
+^train_boxcar\w*$	dm_traincar	2.9	3.0	8.4	box	6a4a3a
+^(atm\d*|booth\d+\w*)$	NONE	0.8	1.8	0.8	box	6a7078
 ^(boxcar\d*)$	dm_traincar	2.9	3.0	8.4	box	6a4a3a
 ^coolingtank(01)?$	NONE	4.0	4.5	4.0	cyl	8a8a80
 ^(trashbin\d+[a-z]?)$	dm_indoorbin|trash_can|trashcan	0.5	0.8	0.5	cyl	3a5a3a

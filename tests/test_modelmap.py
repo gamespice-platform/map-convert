@@ -236,6 +236,48 @@ class ShapeFit(unittest.TestCase):
         with mock.patch.object(standins, "standin_dims", lambda s: lib.get(s)):
             self.assertEqual(modelmap.misfits(rows, dims), ["models/a/rail.mdl", "models/a/crate.mdl"])
 
+    def test_a_short_candidate_loses_to_one_that_fills(self):
+        cat = {"lib": [modelmap.re.compile("fence")]}
+        size = (4.0, 1.0, 0.3)
+        short, full = rec("ph_fence_a", (0.3, 1.0, 1.2)), rec("ph_fence_b", (0.3, 1.0, 3.6))
+        self.assertEqual(modelmap.pick("x/fence.mdl", size, cat, [short, full])[0]["id"], "ph_fence_b")
+        self.assertLess(modelmap.fill(size, short["dims"], 0), 0.6)
+        self.assertGreater(modelmap.fill(size, full["dims"], 0), 0.85)
+
+    def test_a_kit_is_picked_only_when_its_row_names_it(self):
+        kit = [rec("kenney_castle-kit_gate", (0.5, 1.0, 1.0), "Kenney")]
+        for word, want in (("gate", None), ("kenney_castle_kit_gate", "kenney_castle-kit_gate")):
+            got = modelmap.pick("x/gate.mdl", (1.0, 1.0, 0.5), {"lib": [modelmap.re.compile(word)]}, kit)
+            self.assertEqual(got and got[0]["id"], want)
+
+    def test_underfilled_repicks_only_for_a_clear_gain(self):
+        cats = [{"name": modelmap.re.compile("fence"), "lib": [modelmap.re.compile("fence")]}]
+        dims = {"x/fence.mdl": ((-2.0, 0.0, -0.15), (2.0, 1.0, 0.15))}
+        short, full = rec("ph_fence_a", (0.3, 1.0, 1.2)), rec("ph_fence_b", (0.3, 1.0, 3.6))
+
+        def row(ident, turns="0"):
+            return ["x/fence.mdl", ident, "1.0", turns, "0", "0", "0", "s", "u", "a", "CC0-1.0", "f"]
+        out, changes = modelmap.underfilled([row("ph_fence_a")], cats, dims, [short, full], "/none")
+        self.assertEqual((out[0][1], len(changes)), ("ph_fence_b", 1))
+        for keep in (row("ph_fence_b"), row("ph_fence_a", "2"), row("own_box_10x10x10_c0ffee")):
+            self.assertEqual(modelmap.underfilled([keep], cats, dims, [short, full], "/none"), ([keep], []))
+        # a toy kit at 1.7 times the fill does not displace a scanned model
+        toy = rec("kenney_nature-kit_fence", (0.3, 1.0, 2.0), "Kenney")
+        self.assertEqual(modelmap.underfilled([row("ph_fence_a")], cats, dims, [short, toy], "/none")[1], [])
+
+    def test_models_named_like_another_thing(self):
+        cats = modelmap.categories()
+        for model in ("props/weaponstripper.mdl", "props_combine/combine_emitter01.mdl", "props/wall_console1.mdl", "props/hedgehog01.mdl"):
+            cat = modelmap.category_of(model, cats)
+            self.assertTrue(cat is None or cat["lib"] is None, model)
+        cat = modelmap.category_of("props/de_inferno/de_inferno_boulder_03.mdl", cats)
+        self.assertTrue(any(rx.search("ph_boulder_01") for rx in cat["lib"]))
+
+    def test_light_cones_are_dropped(self):
+        dropped = [modelmap.re.compile(ln.split("\t")[0]) for ln in open(modelmap.standins.DROPPED_PATH, encoding="utf-8")
+                   if ln.strip() and not ln.startswith("#")]
+        self.assertTrue(any(rx.search("models/effects/light_cone_farm_32.mdl") for rx in dropped))
+
 
 if __name__ == "__main__":
     unittest.main()

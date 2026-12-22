@@ -12,10 +12,11 @@ left out; a flat piece (a wall drawn one-sided) is given `--min-side` of depth s
 """
 
 import json
+import math
 import os
 import sys
 
-from . import mdl, modeldims, reader, store, units
+from . import mdl, modeldims, reader, store, units, vpk as _vpk
 
 PARTS = "model_parts.tsv"
 RULES = modeldims.RULES
@@ -91,13 +92,85 @@ def keep(boxes, min_side=0.05):
     return out
 
 
-def measure(pak, key, weld=0.1, min_side=0.05):
-    """[(centre, size)] of the packed or loose model `key`, or raises `mdl.ModelError`."""
+FRAME_CELL = 0.04        # metres of the grid a frame's front is drawn on
+FRAME_OPEN = (0.6, 1.0)  # metres of width and height an opening needs: a body walks through it
+FRAME_STEPS = 4          # blocks an arched top is stepped into, each side
+
+
+def frame(meshes, scale=units.VISUAL, cell=FRAME_CELL):
+    """[(centre, size)] of a door frame or arch: a jamb each side of the opening and the lintel over it, or [] when
+    nothing is open from its foot up (a closed door, a wall). A frame is one connected mesh, so `pieces` gives one block
+    that walls the doorway shut."""
+    pts, tris = [], []
+    for _mat, vs, ix in meshes:
+        n = len(pts)
+        pts += [(v[0] * scale, v[2] * scale, -v[1] * scale) for v in vs]
+        tris += [(n + ix[t], n + ix[t + 1], n + ix[t + 2]) for t in range(0, len(ix) - 2, 3)]
+    if not tris:
+        return []
+    used = [pts[i] for t in tris for i in t]
+    lo, hi = [min(p[k] for p in used) for k in range(3)], [max(p[k] for p in used) for k in range(3)]
+    across = 0 if hi[0] - lo[0] >= hi[2] - lo[2] else 2
+    nu, nv = (max(1, int(math.ceil((hi[k] - lo[k]) / cell - 1e-6))) for k in (across, 1))
+    if nu * nv > 1000000:
+        return []
+    low = [nv] * nu      # the lowest drawn cell of each column
+    for t in tris:
+        (ax, ay), (bx, by), (cx, cy) = [((pts[i][across] - lo[across]) / cell, (pts[i][1] - lo[1]) / cell) for i in t]
+        area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(area) < 1e-6:
+            continue     # seen edge on
+        for u in range(max(0, int(min(ax, bx, cx))), min(nu, int(max(ax, bx, cx)) + 1)):
+            x = u + 0.5
+            for v in range(max(0, int(min(ay, by, cy))), min(low[u], int(max(ay, by, cy)) + 1)):
+                y = v + 0.5
+                a = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / area
+                b = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / area
+                if a >= -1e-6 and b >= -1e-6 and a + b <= 1 + 1e-6:
+                    low[u] = v
+                    break
+    need = FRAME_OPEN[1] / cell
+    best, at = (0, 0), None
+    for u in range(nu + 1):
+        if u < nu and low[u] >= min(need, nv * 0.4):
+            at = u if at is None else at
+        elif at is not None:
+            best, at = max(best, (u - at, at)), None
+    wide, first = best
+    last = first + wide
+    if wide * cell < FRAME_OPEN[0] or max(low[first:last]) < need or first == 0 or last == nu:
+        return []
+
+    def block(u0, u1, v0):
+        a, b = list(lo), list(hi)
+        a[across], b[across] = lo[across] + u0 * cell, min(hi[across], lo[across] + u1 * cell)
+        a[1] = lo[1] + v0 * cell
+        return [round((p + q) / 2.0, 3) for p, q in zip(a, b)], [round(max(q - p, 0.05), 3) for p, q in zip(a, b)]
+
+    out = [block(0, first, 0), block(last, nu, 0)]
+    flat = max(low[first:last]) - min(low[first:last]) <= 2
+    steps = 1 if flat else FRAME_STEPS * 2
+    for s in range(steps):
+        u0, u1 = first + wide * s // steps, first + wide * (s + 1) // steps
+        v0 = min(low[u0:u1]) if u1 > u0 else nv
+        if v0 < nv - 1:
+            out.append(block(u0, u1, v0))
+    return out
+
+
+def measure(pak, key, weld=0.1, min_side=0.05, frames=False):
+    """[(centre, size)] of the packed or loose model `key`, or raises `mdl.ModelError`. `frames`: only the blocks round
+    its opening (`frame`), and an error when it has none."""
     stem = key[:-4]
     vtx = pak.get(stem + ".dx90.vtx") or pak.get(stem + ".dx80.vtx") or pak.get(stem + ".sw.vtx")
     if vtx is None or stem + ".vvd" not in pak:
         raise mdl.ModelError("no vvd or vtx beside the mdl")
-    m = mdl.parse(pak[key], pak[stem + ".vvd"], vtx)
+    m = mdl.parse(pak.get(key), pak.get(stem + ".vvd"), vtx)
+    if frames:
+        got = frame(m.meshes)
+        if not got:
+            raise mdl.ModelError("no opening to frame")
+        return got
     return keep(pieces(m.meshes, weld), min_side)
 
 
@@ -121,7 +194,18 @@ def cmd(args):
     loose = [modeldims.Loose(d) for d in (args.content or [])]
     only = args.maps or []
     rows, missing = {}, set(wanted)
+    frames = getattr(args, "frames", False)
+    for src in [_vpk.Vpk(p) for p in (getattr(args, "game_vpk", None) or [])]:
+        for m in sorted(missing):
+            if m in src:
+                try:
+                    rows[m] = measure(src, m, args.weld, args.min_side, frames)
+                    missing.discard(m)
+                except (mdl.ModelError, IndexError, KeyError) as e:
+                    print("modelparts: %s: %s" % (m, e), file=sys.stderr)
     for key, h in sorted(index.items()):
+        if not missing:
+            break
         path = os.path.join(root, h, "source.bsp")
         if key.startswith("defs") or not os.path.isfile(path):
             continue
@@ -138,7 +222,7 @@ def cmd(args):
                 if m not in src:
                     continue
                 try:
-                    rows[m] = measure(src, m, args.weld, args.min_side)
+                    rows[m] = measure(src, m, args.weld, args.min_side, frames)
                 except (mdl.ModelError, IndexError, KeyError) as e:
                     print("modelparts: %s: %s" % (m, e), file=sys.stderr)
                     continue

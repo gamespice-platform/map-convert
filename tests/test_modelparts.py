@@ -43,6 +43,30 @@ class Pieces(unittest.TestCase):
         self.assertEqual(flat, [([1.5, 1.0, 0.0], [3.0, 2.0, 0.05])])
         self.assertEqual(len(modelparts.keep(boxes, min_side=0)), 3)   # 0 keeps lines; only the inner piece goes
 
+    def test_a_frame_keeps_its_doorway_open(self):
+        def quad(x0, x1, z0, z1):   # source units, seen from the front (x across, z up), 4 deep
+            vs = [(x, y, z) for y in (0.0, 4.0) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]
+            return vs, [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]
+        def model(*quads):
+            out = []
+            for q in quads:
+                out.append((0, *quad(*q)))
+            return out
+        gate = model((0, 8, 0, 100), (56, 64, 0, 100), (8, 56, 88, 100))
+        got = modelparts.frame(gate, scale=0.025)
+        self.assertEqual(len(got), 3)
+        for c, s in got[:2]:
+            self.assertAlmostEqual(s[1], 2.5, delta=0.05)      # jambs, full height
+            self.assertAlmostEqual(s[0], 0.2, delta=0.05)
+        self.assertAlmostEqual(got[2][0][1] - got[2][1][1] / 2, 2.2, delta=0.05)   # the lintel's underside
+        # nothing crosses the middle of the doorway
+        for c, s in got:
+            inside = abs(c[0] - 0.8) < s[0] / 2 and c[1] - s[1] / 2 < 2.0
+            self.assertFalse(inside)
+        # a door leaf in the frame, or a wall, has no opening
+        self.assertEqual(modelparts.frame(gate + model((8, 56, 0, 88)), scale=0.025), [])
+        self.assertEqual(modelparts.frame(model((0, 64, 0, 100)), scale=0.025), [])
+
     def test_write_replaces_the_given_models_and_keeps_the_rest(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, modelparts.PARTS)

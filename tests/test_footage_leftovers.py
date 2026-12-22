@@ -36,9 +36,11 @@ class Leftovers(unittest.TestCase):
         p = picks()
         for key in ("models/props_lights/flood_light_right001.mdl",
                     "models/props_hydro/3pipe_turn_in.mdl", "models/blackclops/basketball.mdl",
-                    "models/props_2fort/window002.mdl", "models/props/cs_italy/it_wnda.mdl"):
+                    "models/props/cs_italy/it_wnda.mdl"):
             self.assertIn(key, p, key)
             self.assertTrue(p[key][1].startswith("own_"), (key, p[key][1]))
+        # a window with a window model of our own takes it, never a grey block or a stranger
+        self.assertRegex(p["models/props_2fort/window002.mdl"][1], r"^dm_\w*window")
 
     def test_security_fences_are_see_through_lattices(self):
         # An opaque box for a chain-link fence blocks every sightline (cp-orange-superfort-tbr: 24 grey 10 m walls).

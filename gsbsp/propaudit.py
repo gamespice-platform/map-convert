@@ -34,6 +34,9 @@ Then how each record sits against the original placement (model_dims.tsv, the MD
   up to 0.5 m holds) but the original's bottom was held, and `hung` when the original was not held either (a bird, a
   sign: the map's own, not an error). A prop whose top touches a ceiling or a solid prop is mounted and neither.
 
+`underfilled` counts the records the game's own fit into the measured box (`propfit.py`) leaves with a side under 60% of the
+original's; `--worst-per-map N` lists them by model with a place to look at.
+
 `--json PATH` writes every map's numbers and the flagged records; `--max-outliers N`, `--max-blobs N` and
 `--max-offscale-share F`, `--max-bounds-off N`, `--max-lifted N` and `--max-floating N` make the command exit 1 when a map is over (0 turns each check off; none is on by default).
 """
@@ -45,7 +48,7 @@ import os
 import struct
 import sys
 
-from . import modeldims, modelmap, props as _props
+from . import modeldims, modelmap, propfit, props as _props
 
 LOW, HIGH, OUTLIER, DISTORT = 0.8, 1.25, 10.0, 2.5
 BOUNDS_TOL, LIFT_TOL, SINK = 0.02, 0.08, 0.5
@@ -143,7 +146,8 @@ class StandIns:
             return self.cache[ident]
         out = None
         if ident.startswith("lib/"):
-            out = self.lib.get(ident[4:])
+            # a block made to measure is generated, not a library row; its id says its size
+            out = self.lib.get(ident[4:]) or propfit.own_dims(ident)
         elif self.props:
             for ext in (".glb", ".gltf"):
                 p = os.path.join(self.props, ident + ext)
@@ -254,6 +258,10 @@ def model_box(rec, dims_tbl):
         return None
     k = float(rec.get("scale", 1.0))
     lo, hi = [v * k for v in row[0]], [v * k for v in row[1]]
+    if rec.get("tile"):   # one of a row (propfit.tile): its share of the model's length
+        _, n, axis = rec["tile"]
+        mid, half = (lo[axis] + hi[axis]) / 2, (hi[axis] - lo[axis]) / 2 / n
+        lo[axis], hi[axis] = mid - half, mid + half
     t = rec.get("tilt")
     if t and (t[0] or t[1]):
         lo, hi = _props.turned_box(_props.tilt_godot(t[0], t[1]), lo, hi)
@@ -289,7 +297,8 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
     props = doc.get("props", [])
     out = {"map": name, "props": len(props), "boxes": 0, "lib": 0, "lib_unbounded": 0, "kit": 0, "kit_missing": 0, "lib_missing": 0,
            "measured": 0, "unmeasured": 0, "offscale": 0, "outliers": 0, "distorted": 0, "causes": {}, "worst": [], "unmapped_models": {},
-           "licence": {}, "bounds_off": 0, "lifted": 0, "tilted": 0, "skinned": 0, "floating": 0, "hung": 0, "placed": []}
+           "licence": {}, "bounds_off": 0, "lifted": 0, "tilted": 0, "skinned": 0, "floating": 0, "hung": 0, "placed": [],
+           "fitted": 0, "underfilled": 0, "poor": []}
     for m in doc.get("licence", {}).get("models", []):
         label = m["stand_in"] if m["stand_in"] in LABELS else "stand_in"
         out["licence"][label] = out["licence"].get(label, 0) + m["count"]
@@ -312,6 +321,13 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
         if native is None:
             out["lib_missing" if lib else "kit_missing"] += 1
             continue
+        got = propfit.record_fit(rec, native)
+        if got and got[2] is not None:
+            out["fitted"] += 1
+            if got[2] < propfit.UNDERFILLED:
+                out["underfilled"] += 1
+                out["poor"].append({"model": rec.get("model", ""), "stand_in": sid, "at": [round(v, 2) for v in rec["at"]], "fill": round(got[2], 3),
+                                    "source": [round(v, 2) for v in propfit.source_box(rec)["box"]], "drawn": [round(v, 2) for v in got[0]]})
         src, how = source_box(rec, dims_tbl)
         if src is None:
             out["unmeasured"] += 1
@@ -332,6 +348,8 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
                          "size": rec.get("size"), "scale": rec.get("scale", 1.0)})
     rows.sort(key=lambda r: -abs(math.log(max(r["ratio"], 1e-6))))
     out["worst"] = rows
+    # what a visitor notices first: the metres missing, not the share of a door knob
+    out["poor"].sort(key=lambda r: -max(a - b for a, b in zip(r["source"], r["drawn"])))
     out["blobs"] = out["boxes"] + out["lib_missing"] + out["kit_missing"]
     return out
 
@@ -440,6 +458,16 @@ def audit_world(path, stand, dims_tbl, support=False, **kw):
     return out
 
 
+def worst_per_map(result, n):
+    """The `n` poorest filled models of a map, one line per model with its largest instance's place and its count: what
+    to compare against a roam of the original."""
+    seen = {}
+    for r in result["poor"]:
+        a = seen.setdefault((r["model"], r["stand_in"]), dict(r, count=0))
+        a["count"] += 1
+    return list(seen.values())[:n]
+
+
 def _is_world(p):
     try:
         with open(p, "rb") as f:
@@ -530,6 +558,13 @@ def cmd(args):
     print("\n%-24s %6s %6s %6s %6s %6s %6s" % ("map", "bndoff", "lifted", "float", "hung", "tilted", "skin"))
     for r in results:
         print("%-24s %6d %6d %6d %6d %6d %6d" % (r["map"][:24], r["bounds_off"], r["lifted"], r["floating"], r["hung"], r["tilted"], r["skinned"]))
+    print("\n%-24s %6s %6s  (a side drawn under %d%% of the original's by the game's own fit)" % ("map", "fitted", "under", 100 * propfit.UNDERFILLED))
+    for r in results:
+        print("%-24s %6d %6d" % (r["map"][:24], r["fitted"], r["underfilled"]))
+    for r in results if args.worst_per_map else ():
+        r["worst_per_map"] = worst_per_map(r, args.worst_per_map)
+        for w in r["worst_per_map"]:
+            print("WORST %s\t%s\t%s\tx%d\tat %s\t%s -> %s" % (r["map"], w["model"], w["stand_in"], w["count"], w["at"], w["source"], w["drawn"]))
     models = by_model(results)
     print("\nmost frequent flagged models (instances, drawn/source, cause, source box -> drawn box):")
     for a in models[:args.top]:
@@ -572,6 +607,8 @@ def add_parser(sub):
     p.add_argument("--max-floating", type=int, default=0, help="exit 1 when a map has more floating props (0: off)")
     p.add_argument("--strict", action="store_true", help="exit 1 when any map has any bounds_off, lifted or floating prop (a per-kind cap given with it allows that many)")
     p.add_argument("--require-support", action="store_true", help="exit 1 when a world with props could not be support-checked (missing, stale or partial .bin); without it that is only a stderr note")
+    p.add_argument("--worst-per-map", type=int, default=0, metavar="N",
+                   help="also list each map's N worst filled models and where one stands, to check against a roam of the original")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--json", default=None)
     return p

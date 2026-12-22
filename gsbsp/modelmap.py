@@ -15,7 +15,7 @@ import os
 import re
 import sys
 
-from . import modeldims, standins
+from . import modeldims, propfit, standins
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = modeldims.RULES
@@ -82,6 +82,10 @@ GENERIC = {"name": None, "lib": [re.compile(r"^(?:ph_|sf_|q_|kenney_(?:furniture
            "exclude": re.compile(r"grenade|gun|rifle|pistol|knife|sword|chandelier|bomb|mine|skull|body|corpse|ghost|banner|flag"),
            "reach": 0.3, "scale": (0.7, 1.45), "dims": (0.5, 0.5, 0.5), "shape": "box", "colour": "909088"}
 
+
+FILL_STEP = 0.5   # pick score per e-fold a candidate's worst side is under propfit.UNDERFILLED
+FILL_GAIN = 1.25  # how many times better a new pick must fill for `--underfilled` to change a row
+TOY_GAIN = 2.0    # the same when the new pick is a flat kit model and the old one is not
 
 SKIP_KITS = re.compile(r"kenney_(hexagon|tower_defense|marble|platformer|brick|coaster|minigolf|mini_skate|toy_car|cube_pets|blocky|mini_characters|mini_dungeon|mini_forest|mini_arena|prototype|blaster|holiday|road_pack|city_kit_roads|modular|space_kit|space_station|retro_fantasy|castle|fantasy|train|racing|watercraft)")
 
@@ -351,6 +355,50 @@ def _jitter(model):
     return int(hashlib.md5(model.encode()).hexdigest()[:6], 16) / 0xFFFFFF
 
 
+def fill(size, dims, turns):
+    """The share of the original's worst side the game draws with library `dims` (propfit), 0 to 1."""
+    got = propfit.fit(size, dims, 90.0 * turns)
+    worst = propfit.worst_side(size, got[0]) if got else None
+    return 0.0 if got is None else 1.0 if worst is None else worst
+
+
+def _short(size, dims, turns):
+    """What a candidate pays for the side it leaves short: the game fits it inside the original's box, so `distance`'s
+    even split of the error over all sides is not what is drawn."""
+    return FILL_STEP * max(0.0, math.log(propfit.UNDERFILLED / max(fill(size, dims, turns), 0.01)))
+
+
+def underfilled(rows, cats, dims, lib, root):
+    """`rows` of picks.tsv with every pick drawn under UNDERFILLED of its original picked again, a new pick kept only
+    when it fills FILL_GAIN times as much. Rows turned 2 or 3 quarters are a person's and stay, and so does an own
+    block, which fits by make. Returns (rows, changes as (model, old id, old fill, new id, new fill))."""
+    out, changes = [], []
+    for r in rows:
+        out.append(r)
+        if len(r) < 12 or r[3] not in ("0", "1") or OWN_ID.match(r[1]) or r[0] not in dims:
+            continue
+        have = next((m for m in lib if m["id"] == r[1]), None)
+        cat, size, centre, base = target(r[0], cats, dims)
+        if have is None or cat is None or cat["lib"] is None or min(size) <= 1e-3:
+            continue
+        old = fill(size, have["dims"], int(r[3]))
+        if old >= propfit.UNDERFILLED:
+            continue
+        hit = pick(r[0], size, cat, lib)
+        if hit is None or hit[0]["id"] == r[1]:
+            continue
+        m, s, turns, _d = hit
+        new = fill(size, m["dims"], turns)
+        # a flat toy-kit model loses the look of a scanned or modelled one, so it must win by far more, and a tree never does
+        toy = m["source"].startswith("Kenney") and not have["source"].startswith("Kenney")
+        if new < old * (TOY_GAIN if toy else FILL_GAIN) or toy and "tree" in _snake(m["id"]):
+            continue
+        out[-1] = [r[0], m["id"], "%.4f" % (s * max(m["dims"])), str(turns), "%.4f" % centre[0], "%.4f" % centre[2], "%.4f" % base,
+                   m["source"], m["url"], m["author"], m["licence"], m["file"]] + r[12:]
+        changes.append((r[0], r[1], round(old, 2), m["id"], round(new, 2)))
+    return out, changes
+
+
 def pick(model, size, cat, lib):
     """(record, scale, turns, distance) of the best library model for `model`, or None."""
     if "reach" in cat:
@@ -366,9 +414,10 @@ def _pick(model, size, cat, lib, reach):
         if m["own"] or m["id"] in deny:
             continue
         name = _snake(m["id"])
-        if SKIP_KITS.search(name):
-            continue
         rank = next((i for i, rx in enumerate(cat["lib"]) if rx.search(name)), None)
+        # a row that names the kit asked for that very model: the skip is for a loose word finding a toy one
+        if rank is not None and SKIP_KITS.search(name) and "kenney_" not in cat["lib"][rank].pattern:
+            continue
         if rank is not None:
             d, s, t = distance(size, m["dims"])
             if "exclude" in cat and cat["exclude"].search(name):
@@ -377,7 +426,7 @@ def _pick(model, size, cat, lib, reach):
                 continue
             if not fits(size, m["dims"], s):
                 continue
-            scored.append((d + BIAS.get(m["source"], 0.0) + ALT_STEP * rank, s, t, m))
+            scored.append((d + _short(size, m["dims"], t) + BIAS.get(m["source"], 0.0) + ALT_STEP * rank, s, t, m))
     scored.sort(key=lambda r: r[0])
     if scored and scored[0][0] <= reach:
         near = [r for r in scored if r[0] <= scored[0][0] + 0.06][:6]
@@ -489,6 +538,8 @@ def cmd(args):
                 rank.append((c[1], int(c[2])))
     if getattr(args, "refit", False):
         return cmd_refit(args, root, lib, cats, dims, {m for m, _n in rank})
+    if getattr(args, "underfilled", False):
+        return cmd_underfilled(args, root, lib, cats, dims, {m for m, _n in rank})
     if getattr(args, "only", None) or getattr(args, "misfits", False):
         # pick these models only and keep every other picks.tsv row as it is: a map's leftovers are mapped without
         # moving any other map's pick. A listed model the ranking lacks counts once. --misfits adds every row whose
@@ -579,6 +630,22 @@ def cmd_refit(args, root, lib, cats, dims, ranked):
     with open(os.path.join(args.out or RULES, PICKS), "w", encoding="utf-8") as f:
         f.write("".join(ln + "\n" for ln in head) + "".join("\t".join(r) + "\n" for r in out))
     print("refitted %d of %d ranked rows (%d rows set by hand kept)" % (changed, len(mine), len(rows) - len(mine)))
+    return 0
+
+
+def cmd_underfilled(args, root, lib, cats, dims, ranked):
+    """`modelmap --underfilled`: ranked rows whose stand-in is drawn far short of the original get a better one (`underfilled`)."""
+    with open(os.path.join(RULES, PICKS), encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    at = [i for i, ln in enumerate(lines) if ln and not ln.startswith("#") and ln.split("\t")[0] in ranked]
+    done, changes = underfilled([lines[i].split("\t") for i in at], cats, dims, lib, root)
+    for i, r in zip(at, done):
+        lines[i] = "\t".join(r)
+    with open(os.path.join(args.out or RULES, PICKS), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    for c in changes:
+        print("%s\t%s %.2f -> %s %.2f" % c)
+    print("%d of %d ranked rows picked again" % (len(changes), len(at)))
     return 0
 
 

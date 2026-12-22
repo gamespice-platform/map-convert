@@ -134,6 +134,19 @@ class SnapToFloor(unittest.TestCase):
     def test_no_floor_in_radius_stays(self):
         self.assertEqual(self.snap([100, 100, 500], [(5000, 100, 0)]), [100, 100, 500])
 
+    def test_point_on_a_solid_prop_stays(self):
+        # the floor is too far down and another floor sits beside: a flag on a fountain must not move to either
+        from types import SimpleNamespace
+        from gsbsp import audit
+        real = audit.floors
+        audit.floors = lambda b, skip_entity=None: [((100, 100, -128), None), ((300, 100, 0), None)]
+        bsp = SimpleNamespace(static_props=lambda: [{"origin": (104, 100, -100), "solid": 6}])
+        try:
+            got = controlpoints.snap_to_floor(bsp, [("t", 1, "", "", [100, 100, 0])])[0][4]
+        finally:
+            audit.floors = real
+        self.assertEqual(got, [100, 100, 0])
+
     def test_nodraw_tops_are_no_floor(self):
         from gsbsp import audit
         real = audit.floors

@@ -22,6 +22,8 @@ DEFAULT_CAPTURE_RADIUS = 192.0  # map units, when a point has no capture area
 SNAP_RADIUS = 384.0             # a point with no floor under it moves to the nearest standable floor within this many map units sideways
 SNAP_DOWN = 96.0                # a floor this far below the point (or less) counts as the point's own floor
 SNAP_UP = 24.0                  # ... and one this far above it (a marker sunk into the floor)
+PROP_REACH = 64.0               # a solid static prop this near sideways, and at most PROP_DROP below, is what the mapper stood the point on
+PROP_DROP = 160.0
 HIDDEN_KINDS = ("nodraw", "invisible")   # tool-brush tops the snap never lands on
 MIN_CAPTURE_RADIUS = 96.0       # a capture trigger's own box can be a post (some maps measure 6 to 40): too small to stand in
 
@@ -180,10 +182,13 @@ def snap_to_floor(bsp, found):
                     if d <= r:
                         yield d, t
 
+    # a flag on a fountain or a crate stands on the prop: snapping down to the floor would put it inside the prop's collision (dod_sturm)
+    solid = [p["origin"] for p in bsp.static_props() if p.get("solid")] if hasattr(bsp, "static_props") else []
     out = []
     for target, index, name, owner, pos in found:
         x, y, z = pos
-        if any(-SNAP_DOWN <= t[2] - z <= SNAP_UP for d, t in near(x, y, audit.GRID)):
+        on_prop = any(math.hypot(o[0] - x, o[1] - y) <= PROP_REACH and 0.0 <= z - o[2] <= PROP_DROP for o in solid)
+        if on_prop or any(-SNAP_DOWN <= t[2] - z <= SNAP_UP for d, t in near(x, y, audit.GRID)):
             out.append((target, index, name, owner, pos))
             continue
         best = min(near(x, y, SNAP_RADIUS), key=lambda dt: dt[0] + abs(dt[1][2] - z), default=None)

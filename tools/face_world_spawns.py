@@ -5,8 +5,8 @@
 
 `bsp.py regen` copies each spawn's yaw from the BSP entity; a map whose spawns carry no angle (every yaw 0 in Source, -90
 here) drops players with their nose in a wall. This reads the world's own solid hulls (no source BSP needed), and for each
-spawn whose straight-ahead clearance at eye height is under --near metres (solid props count too, as an upright column
-as wide and tall as the prop's largest extent: a crate or tree in the face reads as a wall) tries 16 yaws and keeps the one with the longest
+spawn whose straight-ahead clearance at eye height is under --near metres (solid props count too, as their measured body or, with
+no measure, an upright column of their largest extent, and so does colliding terrain) tries 16 yaws and keeps the one with the longest
 clearance (only when it is at least 1.5 times better). Rewrites the json in place; --check only reports, exit 1 if any
 spawn would turn. With --manifest the turned yaws are written to the manifest's `spawns` too (matched by position: origin * 0.01905 = the world's metres; a manifest spawn with no world twin keeps its yaw), since the game reads the manifest. Axes and units as the manifest: Godot, metres, yaw degrees about +y, 0 looks down -z.
 """
@@ -18,11 +18,14 @@ import struct
 import sys
 from pathlib import Path
 
-EYE, MAXD, STEP = 1.22, 20.0, 0.25
+EYE, MAXD = 1.22, 20.0
+CELL, TRI_CELL = 8.0, 2.0     # metres a side of the lookup grids for hulls and for terrain triangles
 UNIT = 0.01905  # metres per genre unit
 
 
 class Solids:
+    """What a player collides with in a world: its solid, glass and sky hulls, its solid props and its colliding terrain."""
+
     def __init__(self, doc, blob):
         self.hulls = []
         for h in doc.get("hulls", []):
@@ -34,20 +37,92 @@ class Solids:
             self.hulls.append(((min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs)),
                                [pl[i:i + 4] for i in range(0, len(pl), 4)]))
         for pr in doc.get("props", []):
-            # a solid prop as its bounding column: "size" is the stand-in's largest extent, "at" its base
-            if not pr.get("solid") or not isinstance(pr.get("size"), (int, float)) or pr["size"] <= 0:
-                continue
-            r, (x, y, z) = pr["size"] / 2, pr["at"]
-            self.hulls.append(((x - r, y, z - r), (x + r, y + pr["size"], z + r), [(1.0, 0.0, 0.0, x + r), (-1.0, 0.0, 0.0, r - x),
-                                                                                (0.0, 0.0, 1.0, z + r), (0.0, 0.0, -1.0, r - z)]))
+            if pr.get("solid"):
+                box = self._prop(pr)
+                if box:
+                    self.hulls.append(box)
         self.cell = {}
         for i, (lo, hi, _) in enumerate(self.hulls):
-            for cx in range(int(lo[0] // 8), int(hi[0] // 8) + 1):
-                for cz in range(int(lo[2] // 8), int(hi[2] // 8) + 1):
+            for cx in range(int(lo[0] // CELL), int(hi[0] // CELL) + 1):
+                for cz in range(int(lo[2] // CELL), int(hi[2] // CELL) + 1):
                     self.cell.setdefault((cx, cz), []).append(i)
+        self.tris, self.tri_cell = [], {}
+        for s in doc.get("surfaces", []):
+            if s.get("collide") and s.get("displacement") and not s.get("sky3d") and s.get("entity") is None:
+                self._terrain(s, blob)
+
+    @staticmethod
+    def _prop(pr):
+        """A solid prop as (lo, hi, planes): its measured body, else a column from its base as wide and tall as its largest extent."""
+        body = pr.get("collide") or pr.get("bounds")
+        if body:
+            (sx, sy, sz), (x, y, z), a = body["box"], body["at"], math.radians(body.get("yaw", 0.0))
+            y -= sy / 2
+        elif isinstance(pr.get("size"), (int, float)) and pr["size"] > 0:
+            (sx, sy, sz), (x, y, z), a = (pr["size"],) * 3, pr["at"], 0.0
+        else:
+            return None
+        ca, sa = math.cos(a), math.sin(a)
+        rx, rz = (abs(ca) * sx + abs(sa) * sz) / 2, (abs(sa) * sx + abs(ca) * sz) / 2
+        planes = []
+        for ax, az, half in ((ca, -sa, sx / 2), (sa, ca, sz / 2)):
+            d = ax * x + az * z
+            planes += [(ax, 0.0, az, d + half), (-ax, 0.0, -az, half - d)]
+        return (x - rx, y, z - rz), (x + rx, y + sy, z + rz), planes
+
+    def _terrain(self, s, blob):
+        """A colliding displacement carries no hull: the game collides with its triangles."""
+        pos = struct.unpack_from("<%df" % (3 * s["vertex_count"]), blob, s["position_offset"])
+        idx = struct.unpack_from("<%dI" % s["index_count"], blob, s["index_offset"])
+        for t in range(0, len(idx) - 2, 3):
+            a, b, c = (pos[3 * i:3 * i + 3] for i in idx[t:t + 3])
+            for cx in range(int(min(a[0], b[0], c[0]) // TRI_CELL), int(max(a[0], b[0], c[0]) // TRI_CELL) + 1):
+                for cz in range(int(min(a[2], b[2], c[2]) // TRI_CELL), int(max(a[2], b[2], c[2]) // TRI_CELL) + 1):
+                    self.tri_cell.setdefault((cx, cz), []).append(len(self.tris))
+            self.tris.append((a, (b[0] - a[0], b[1] - a[1], b[2] - a[2]), (c[0] - a[0], c[1] - a[1], c[2] - a[2])))
+
+    def cast(self, a, b):
+        """How far along a..b (0 to 1) the first solid is met, 0 when `a` is inside one, None when nothing is. Exact, so a
+        floor or wall thinner than any sampling step still counts."""
+        d = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        best = None
+        for i in _along(a, b, CELL, self.cell):
+            lo, hi, planes = self.hulls[i]
+            t0, t1 = 0.0, 1.0 if best is None else best
+            for k in range(3):
+                if abs(d[k]) < 1e-12:
+                    if not lo[k] <= a[k] <= hi[k]:
+                        t1 = -1.0
+                        break
+                    continue
+                u, v = (lo[k] - a[k]) / d[k], (hi[k] - a[k]) / d[k]
+                t0, t1 = max(t0, min(u, v)), min(t1, max(u, v))
+            if t0 > t1:
+                continue
+            for q in planes:
+                n = q[0] * d[0] + q[1] * d[1] + q[2] * d[2]
+                gap = q[3] - (q[0] * a[0] + q[1] * a[1] + q[2] * a[2])
+                if abs(n) < 1e-12:
+                    if gap < 0:
+                        t1 = -1.0
+                        break
+                elif n > 0:
+                    t1 = min(t1, gap / n)
+                else:
+                    t0 = max(t0, gap / n)
+                if t0 > t1:
+                    break
+            if t0 <= t1 and (best is None or t0 < best):
+                best = t0
+        if self.tris:
+            for i in _along(a, b, TRI_CELL, self.tri_cell):
+                t = _hit_triangle(a, d, self.tris[i])
+                if t is not None and (best is None or t < best):
+                    best = t
+        return best
 
     def solid(self, p):
-        for i in self.cell.get((int(p[0] // 8), int(p[2] // 8)), ()):
+        for i in self.cell.get((int(p[0] // CELL), int(p[2] // CELL)), ()):
             lo, hi, pl = self.hulls[i]
             if all(lo[a] <= p[a] <= hi[a] for a in range(3)) and all(
                     q[0] * p[0] + q[1] * p[1] + q[2] * p[2] - q[3] <= 0 for q in pl):
@@ -56,13 +131,45 @@ class Solids:
 
     def clearance(self, at, yaw):
         r = math.radians(yaw)
-        f = (-math.sin(r), -math.cos(r))
-        d = STEP
-        while d <= MAXD:
-            if self.solid((at[0] + f[0] * d, at[1] + EYE, at[2] + f[1] * d)):
-                return d
-            d += STEP
-        return MAXD
+        eye = (at[0], at[1] + EYE, at[2])
+        t = self.cast(eye, (eye[0] - math.sin(r) * MAXD, eye[1], eye[2] - math.cos(r) * MAXD))
+        return MAXD if t is None else t * MAXD
+
+
+def _along(a, b, size, grid):
+    """The ids of `grid` (cells of `size` metres over x and z) in the cells the segment a..b crosses, each once."""
+    x0, x1 = (a[0], b[0]) if a[0] <= b[0] else (b[0], a[0])
+    c0, c1 = int(x0 // size), int(x1 // size)
+    if c0 == c1 and int(a[2] // size) == int(b[2] // size):
+        return grid.get((c0, int(a[2] // size)), ())
+    seen = {}
+    for cx in range(c0, c1 + 1):
+        z0, z1 = a[2], b[2]
+        if c0 != c1:
+            u, v = (max(x0, cx * size) - a[0]) / (b[0] - a[0]), (min(x1, (cx + 1) * size) - a[0]) / (b[0] - a[0])
+            z0, z1 = a[2] + (b[2] - a[2]) * u, a[2] + (b[2] - a[2]) * v
+        for cz in range(int((min(z0, z1) - 1e-6) // size), int((max(z0, z1) + 1e-6) // size) + 1):
+            for i in grid.get((cx, cz), ()):
+                seen[i] = True
+    return seen
+
+
+def _hit_triangle(o, d, tri):
+    a, e, f = tri
+    px, py, pz = d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]
+    det = e[0] * px + e[1] * py + e[2] * pz
+    if abs(det) < 1e-12:
+        return None
+    sx, sy, sz = o[0] - a[0], o[1] - a[1], o[2] - a[2]
+    u = (sx * px + sy * py + sz * pz) / det
+    if u < -1e-6 or u > 1 + 1e-6:
+        return None
+    qx, qy, qz = sy * e[2] - sz * e[1], sz * e[0] - sx * e[2], sx * e[1] - sy * e[0]
+    v = (d[0] * qx + d[1] * qy + d[2] * qz) / det
+    if v < -1e-6 or u + v > 1 + 1e-6:
+        return None
+    t = (f[0] * qx + f[1] * qy + f[2] * qz) / det
+    return t if 0.0 <= t <= 1.0 else None
 
 
 def main(argv=None):

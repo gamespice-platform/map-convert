@@ -6,14 +6,13 @@
 The game's runtime top-up (GSSpawnWalkableFloor in gs-spawn) floods outward from the map's own spawns
 over floor a player can step between, keeps a spot only where a standing player fits, the ground is level and there is open space
 to look onto, and picks them furthest-first until no spot is more than --min-gap from a site. This does the same over the world's
-own solid hulls and solid props (the collision the game loads, no source BSP needed) and writes the result, in the order picked, as
+own solid hulls, solid props and colliding terrain (what the game loads, no source BSP needed) and writes the result, in the order picked, as
 `ffa_spawns` in both documents: the manifest (`origin` in genre units, `yaw` degrees, like `spawns`) and the world (`at` in metres).
 They stay out of `spawns`, so a team mode never sees them. The game serves them first and searches at load
 only for what a server asks beyond them, and for hurt volumes it filters them against.
 
 --target is the number of sites a map should reach with its own spawns counted (the game's 5 per player for 16 players = 80; 0
-removes the key). A map whose own spawns mostly sit on no hull (an outdoor level whose ground is a terrain mesh, like gg-woods,
-gg-canyon, gg-punishment: the world carries only clip, sky and glass hulls) has no floor to flood, so nothing is baked and
+removes the key). A map whose own spawns mostly stand over nothing that collides has no floor to flood, so nothing is baked and
 the game's runtime top-up, which reads the loaded ground, is the right answer for it. Axes and units as the manifest: Godot, yaw 0 looks down -z. --check reports and exits 1 when the files would change.
 """
 import argparse
@@ -29,9 +28,8 @@ from face_world_spawns import Solids  # noqa: E402
 
 SCALE = 0.01905
 CELL, STEP_H, HEAD, CLEAR, OPEN_MIN, OPEN_RANGE, MIN_GAP, MAX_CELLS = 1.0, 1.0, 1.9, 1.0, 4.0, 20.0, 2.0, 250000
-MIN_SEATED = 8    # own spawns that must sit on the world's hulls (and a quarter of them) before a bake is trusted
-PROBE = 0.1       # metres between samples down a column or along a short ray
-LOOK = 0.25       # metres between samples along the open-space look
+MIN_SEATED = 8    # own spawns that must stand over the world's floor (and a quarter of them) before a bake is trusted
+SEED_DROP = 3.0   # metres a map's own spawn may hang over its floor: the player falls to it
 
 
 class Floor:
@@ -48,24 +46,17 @@ class Floor:
         self.unseated = 0     # seeds that found no floor under them
         self.seated = 0       # seeds that did
 
-    def blocked(self, a, b, every=PROBE):
-        d = math.dist(a, b)
-        n = max(int(d / every), 1)
-        return any(self.s.solid((a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n)) for k in range(n + 1))
+    def blocked(self, a, b):
+        return self.s.cast(a, b) is not None
 
     def drop(self, x, z, from_y, reach):
         """Height of the first solid met going down from `from_y` for `reach` metres, or None (also None when it starts inside solid)."""
-        if self.s.solid((x, from_y, z)):
-            return None
-        n = int(reach / PROBE)
-        for k in range(1, n + 1):
-            if self.s.solid((x, from_y - k * PROBE, z)):
-                return from_y - (k - 0.5) * PROBE
-        return None
+        t = self.s.cast((x, from_y, z), (x, from_y - reach, z))
+        return None if not t else from_y - t * reach
 
-    def floor_at(self, x, z, from_y):
-        """The floor height under (x, z) within a step of `from_y`, level enough and with head room; else None."""
-        y = self.drop(x, z, from_y + STEP_H, 2 * STEP_H)
+    def floor_at(self, x, z, from_y, down=STEP_H):
+        """The floor height under (x, z) from a step above `from_y` to `down` below it, level enough and with head room; else None."""
+        y = self.drop(x, z, from_y + STEP_H, STEP_H + down)
         if y is None:
             return None
         for dx, dz in ((0.25, 0.0), (0.0, 0.25)):
@@ -89,10 +80,10 @@ class Floor:
             ci = self.cell_of(sx, sz)
             if ci < 0 or ci in self.y:
                 continue
-            fy = self.floor_at(sx, sz, sy)
+            fy = self.floor_at(sx, sz, sy, SEED_DROP)
             if fy is None:
-                # a spawn on floor the hulls do not carry (drawn mesh, a displacement) or inside a solid prop's column: nothing
-                # to flood from there, and a cell made up under it would grow sites over air
+                # a spawn over floor nothing here collides with, or inside a solid: nothing to flood from there, and a cell made
+                # up under it would grow sites over air
                 self.unseated += 1
                 continue
             self.seated += 1
@@ -133,13 +124,8 @@ class Floor:
         for k in range(16):
             a = math.tau * k / 16
             dx, dz = math.cos(a), math.sin(a)
-            length = OPEN_RANGE
-            d = LOOK
-            while d <= OPEN_RANGE:
-                if self.s.solid((eye[0] + dx * d, eye[1], eye[2] + dz * d)):
-                    length = d
-                    break
-                d += LOOK
+            t = self.s.cast(eye, (eye[0] + dx * OPEN_RANGE, eye[1], eye[2] + dz * OPEN_RANGE))
+            length = OPEN_RANGE if t is None else t * OPEN_RANGE
             if length > longest:
                 longest, yaw = length, math.degrees(math.atan2(-dx, -dz))
         return yaw if longest >= open_min else None
@@ -173,21 +159,21 @@ class Floor:
 def bake(manifest, world, blob, target):
     """The `ffa_spawns` (manifest rows, world rows) for a map, and how many cells the floor had."""
     solids = Solids(world, blob)
-    if not solids.hulls or target <= 0:
+    if not (solids.hulls or solids.tris) or target <= 0:
         return [], [], 0
     own = [tuple(v * SCALE for v in s["origin"]) for s in manifest.get("spawns") or []]
     need = target - len(own)
     if need <= 0:
         return [], [], 0
-    lo = [min(h[0][a] for h in solids.hulls) for a in range(3)]
-    hi = [max(h[1][a] for h in solids.hulls) for a in range(3)]
+    ends = [h[k] for h in solids.hulls for k in (0, 1)]
+    ends += [[t[0][a] + e[a] for a in range(3)] for t in solids.tris for e in ((0.0, 0.0, 0.0), t[1], t[2])]
+    lo, hi = ([f(p[a] for p in ends) for a in range(3)] for f in (min, max))
     floor = Floor(solids, lo, hi)
     made = floor.sample(need, own)
     if floor.seated < max(MIN_SEATED, (len(own) + 3) // 4):
-        # most of the floor is drawn mesh or displacement the world's hulls do not carry (an outdoor map, gg-woods: terrain with
-        # only clip, sky and glass hulls): a flood from the few spawns that do sit on hulls would cover a corner and leave the
-        # game's top-up to find the rest anyway, so the runtime search stays right for it
-        print("  floor under %d of %d own spawns in the world's hulls (need %d); nothing baked, the game searches at load" % (
+        # most spawns stand over something the world does not collide with: a flood from the few that do would cover a corner and
+        # leave the game's top-up to find the rest anyway, so the runtime search stays right for it
+        print("  floor under %d of %d own spawns in the world's collision (need %d); nothing baked, the game searches at load" % (
             floor.seated, len(own), max(MIN_SEATED, (len(own) + 3) // 4)), file=sys.stderr)
         return [], [], len(floor.y)
     rows = [{"origin": [round(x / SCALE, 1), round(y / SCALE, 1), round(z / SCALE, 1)], "yaw": round(yaw, 1)} for x, y, z, yaw in made]

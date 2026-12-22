@@ -71,6 +71,37 @@ class Bake(unittest.TestCase):
         world, blob = box_world([((40, -1, 40), (45, 0, 45)), ((0, 5, 0), (1, 6, 1))])
         self.assertEqual(bake.bake({"spawns": [spawn(3, 3)]}, world, blob, 12)[0], [])
 
+    def test_a_floor_thinner_than_a_sampling_step_counts(self):
+        world, blob = box_world([((0, -0.02, 0), (20, 0, 20))])
+        self.assertEqual(len(bake.bake({"spawns": SEATED}, world, blob, len(SEATED) + 5)[0]), 5)
+
+    def test_colliding_terrain_is_floor_and_other_drawn_mesh_is_not(self):
+        pts = [(0, 0, 0), (20, 0, 0), (0, 0, 20), (20, 0, 20)]
+        blob = struct.pack("<12f", *[c for p in pts for c in p]) + struct.pack("<6I", 0, 2, 1, 1, 2, 3)
+        s = {"vertex_count": 4, "position_offset": 0, "index_count": 6, "index_offset": 48, "entity": None, "displacement": True, "collide": True}
+        self.assertEqual(len(bake.bake({"spawns": SEATED}, {"surfaces": [s]}, blob, len(SEATED) + 5)[0]), 5)
+        self.assertEqual(bake.bake({"spawns": SEATED}, {"surfaces": [dict(s, collide=False)]}, blob, len(SEATED) + 5)[0], [])
+
+    def test_a_spawn_hanging_over_its_floor_seeds_it(self):
+        world, blob = box_world(SLAB)
+        high = [dict(s, origin=[s["origin"][0], 1.4 / bake.SCALE, s["origin"][2]]) for s in SEATED]
+        rows, wrows, _ = bake.bake({"spawns": high}, world, blob, len(SEATED) + 5)
+        self.assertEqual(len(rows), 5)
+        self.assertAlmostEqual(wrows[0]["at"][1], 0.0, delta=0.01)
+
+    def test_a_solid_prop_blocks_its_measured_body_not_a_column_of_its_longest_side(self):
+        world, blob = box_world(SLAB)
+        world["props"] = [{"solid": 6, "size": 12.0, "at": [5, 0, 9.5], "collide": {"box": [12.0, 0.3, 0.3], "at": [5, 0.15, 9.5], "yaw": 0.0}}]
+        self.assertEqual(len(bake.bake({"spawns": SEATED}, world, blob, len(SEATED) + 5)[0]), 5)
+        s = bake.Solids(world, blob)
+        self.assertIsNotNone(s.cast((5, 0.1, 5), (5, 0.1, 12)))
+        self.assertIsNone(s.cast((5, 0.5, 5), (5, 0.5, 12)))
+
+    def test_a_turned_prop_body_is_met_where_it_stands(self):
+        s = bake.Solids({"props": [{"solid": 6, "collide": {"box": [4.0, 1.0, 0.2], "at": [10, 0.5, 10], "yaw": 90.0}}]}, b"")
+        self.assertIsNotNone(s.cast((8, 0.5, 11.5), (12, 0.5, 11.5)))
+        self.assertIsNone(s.cast((11.5, 0.5, 8), (11.5, 0.5, 12)))
+
     def test_apply_writes_and_removes_the_key(self):
         doc = {}
         bake.apply(doc, "ffa_spawns", [{"yaw": 1.0}])

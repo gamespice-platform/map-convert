@@ -20,7 +20,7 @@ class PropColumns(unittest.TestCase):
     def test_a_solid_prop_blocks_the_view_at_eye_height(self):
         # yaw 0 looks along -z; a 2 m crate 3 m ahead stops the view at its near face (2 m)
         s = face_world_spawns.Solids(doc({"solid": True, "size": 2.0, "at": [0.0, 0.0, -3.0]}), b"")
-        self.assertAlmostEqual(s.clearance((0.0, 0.0, 0.0), 0.0), 2.0, delta=face_world_spawns.STEP)
+        self.assertAlmostEqual(s.clearance((0.0, 0.0, 0.0), 0.0), 2.0, delta=0.01)
         self.assertEqual(s.clearance((0.0, 0.0, 0.0), 180.0), face_world_spawns.MAXD)
 
     def test_a_prop_shorter_than_the_eye_or_not_solid_does_not(self):

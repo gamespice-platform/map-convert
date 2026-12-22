@@ -133,7 +133,7 @@ class Textures:
 
     def get(self, name):
         """{file, translucent, alpha_test} of a material, or None; the reason is then in `missing` (a file that
-        should exist does not) or `no_texture` (the material draws none: water, a colour)."""
+        should exist does not) or `no_texture` (the material has no file: water, a colour, a monitor)."""
         if name in self.done:
             return self.done[name]
         self.done[name] = None
@@ -147,6 +147,9 @@ class Textures:
             return None
         path = base.replace("\\", "/").lower().strip("/")
         path = "materials/%s.vtf" % (path[:-4] if path.endswith(".vtf") else path)
+        if os.path.basename(path).startswith("_rt_"):   # a monitor or mirror: the engine draws it, no file exists
+            self.no_texture[name] = "the engine draws it at run time (%s)" % os.path.basename(path)[:-4]
+            return None
         data = self.src.get(path)
         if data is None:
             self.missing[name] = "no texture file %s" % path[len("materials/"):]

@@ -105,6 +105,13 @@ class Original(unittest.TestCase):
         self.assertNotIn("stand_in", doc["props"][0])
         self.assertEqual((doc["original"]["placements"], doc["original"]["placements_drawn"]), (1, 0))
 
+    def test_a_run_time_texture_is_no_gap(self):
+        self.pak["materials/own/wall.vmt"] = VMT % (b"_rt_Camera", b"")
+        self.data = synth.build(materials=MATS, faces=True, extra_lumps={40: pak(self.pak)}, entities=[{"classname": "worldspawn"}])
+        o = self.convert()[0]["original"]
+        self.assertIn("own/wall", o["no_texture"])
+        self.assertNotIn("own/wall", o["missing_textures"])
+
     def test_the_cache_is_shared_and_gives_the_same_files(self):
         cache = os.path.join(self.dir, "cache")
         a, pa = self.convert("a", cache=cache)

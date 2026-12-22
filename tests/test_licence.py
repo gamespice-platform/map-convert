@@ -224,6 +224,26 @@ class Defects(unittest.TestCase):
         self.assertLess(licence.name_colour("tools/black")[0], 0.1)
         self.assertGreater(licence.name_colour("metal/white")[0], 0.8)
 
+    def test_a_pin_reaches_a_blend_displacement(self):
+        sets = {i: {"id": i, "colour": c, "cats": {k}, "idcats": {k}, "toks": set(), "source": "s", "url": "https://example.org/s", "author": "a", "licence": "CC0-1.0"}
+                for i, c, k in (("Flower", (0.5, 0.4, 0.3), "ground"), ("Grass1", (0.3, 0.4, 0.2), "grass"), ("Mud", (0.4, 0.3, 0.2), "stone"), ("Rock9", (0.5, 0.5, 0.5), "stone"))}
+        old, licence.pbrmap.library = licence.pbrmap.library, lambda: sets
+        enabled, licence.pbrmap.ENABLED = licence.pbrmap.ENABLED, True
+        try:
+            def layers(pin, name="nature/blenddirtgrass001a"):
+                doc = {"surfaces": [{"material": name, "generic": "grass", "colour": [0.5, 0.4, 0.3], "area": 9.0, "alpha_offset": 4}]}
+                licence.annotate(doc, pinned={name: pin}.get)
+                self.assertEqual(licence.check(doc), [])
+                return doc["surfaces"][0]["free"], doc["surfaces"][0].get("free2")
+            self.assertEqual(layers(None), ("pbr:pbr_Flower", "pbr:pbr_Grass1"))
+            self.assertEqual(layers("pbr_Mud"), ("pbr:pbr_Mud", "pbr:pbr_Grass1"))      # a lone pin is the base layer
+            self.assertEqual(layers("pbr_Mud+pbr_Rock9"), ("pbr:pbr_Mud", "pbr:pbr_Rock9"))
+            self.assertEqual(layers("pbr_Mud", "nature/dirtblend"), ("pbr:pbr_Mud", None))
+            # a plain surface draws the base set of the same row, listed in no free_textures.tsv
+            self.assertEqual(licence.replacement("pbr_Mud+pbr_Rock9", [0.5, 0.5, 0.5], licence.load())["generic"], "pbr_Mud")
+        finally:
+            licence.pbrmap.library, licence.pbrmap.ENABLED = old, enabled
+
     def test_a_replaced_texture_is_pruned_and_nothing_else(self):
         with tempfile.TemporaryDirectory() as d:
             tex = os.path.join(d, "textures")

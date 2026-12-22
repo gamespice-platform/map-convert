@@ -52,6 +52,14 @@ PATTERNED = {"terrazzo": "terrazzo", "hexagon": "hex", "hexagonal": "hex", "mosa
 # veins read as water caustics on harrington's and map D's hills (owner footage 2026-12-05).
 MISREAD = frozenset(("Rock062",))
 
+# Laid or built surfaces, and flowers: a blend displacement is open ground or a cliff, so it takes a set whose id holds one of
+# these words only for a name that holds one of its stems. By colour alone 20,000 m2 of dry grass drew as a paved grid
+# (grass_concrete_pavement on surf_2012_beta12) and every `dirt` layer as a flower bed.
+MADE = {"pavement": ("pav", "cobble"), "pavingstones": ("pav", "cobble"), "tile": ("tile",), "tiles": ("tile",),
+        "concrete": ("conc",), "wall": ("wall",), "brick": ("brick",), "bricks": ("brick",), "marble": ("marble",),
+        "granite": ("granite",), "travertine": ("travertine",), "cobblestone": ("cobble",), "slab": ("slab",),
+        "slabs": ("slab",), "flower": ("flower",)}
+
 # Library category -> id tokens (and, for Poly Haven, tags) that put a set in it.
 LIBRARY = {
     "brick": "brick bricks paintedbricks",
@@ -459,6 +467,8 @@ def choose_layers(material, colour=None):
     lib = library()
     if lib is None:
         return []
+    low = str(material or "").lower()
+    lib = {k: e for k, e in lib.items() if all(any(w in low for w in MADE[t]) for t in e["toks"] if t in MADE)} or lib
     out = []
     for i, (c, w) in enumerate(layers(material)):
         typical = (0.45, 0.42, 0.36) if c != "grass" else (0.25, 0.33, 0.15)

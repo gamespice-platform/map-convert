@@ -75,6 +75,15 @@ class TierTests(unittest.TestCase):
         self.assertEqual(rs.used["models"]["zz/unlisted_thing.mdl"], "game")
         self.assertIsNone(rules.RuleSet.build().models_view().get("zz/unlisted_thing.mdl"))
 
+    def test_pinned_is_the_rows_a_person_chose(self):
+        auto = tmp_tier({"textures.tsv": "a/x\tpbr_Rock031\na/y\tpbr_Rock031\n"})
+        game = tmp_tier({"textures.tsv": "a/x\tpbr_Grass001\n"})
+        mapt = tmp_tier({"textures.tsv": "a/x\tpbr_Snow006+pbr_Rock031\n"})
+        rs = rules.RuleSet.build(addon=[auto], game=game, map_rules=mapt)
+        self.assertEqual(rs.pinned("a/x"), "pbr_Snow006+pbr_Rock031")
+        self.assertEqual(rules.RuleSet.build(addon=[auto], game=game).pinned("a/x"), "pbr_Grass001")
+        self.assertIsNone(rs.pinned("a/y"))    # only the auto-picked tier names it
+
 
 class RoleTests(unittest.TestCase):
     def test_roles_match_class_and_key_and_a_higher_tier_wins(self):

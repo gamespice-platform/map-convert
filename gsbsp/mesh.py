@@ -380,17 +380,72 @@ def _is_water(name, generic, disp=False):
     return not disp and (generic == "water" or bool(_LIQUID.search(name.upper())))
 
 
-def _water_underside(bsp, f, name, hit):
-    """A liquid face that faces down: vbsp's `$bottommaterial` copy of the water top, coplanar with it.
+# A material named for the underside of water is a `$bottommaterial` (nature/water_dx70_beneath, dev/dev_waterbeneath2,
+# nature/sewer_water001_bottom): the sheet as seen from below.
+_BENEATH = re.compile(r"BENEATH|_BOTTOM")
 
-    The runtime liquid shader draws without culling, so keeping both draws two overlapping
-    translucent sheets; the top alone already shows from below.
+
+def _is_beneath(name, disp=False):
+    return _is_water(name, "", disp) and bool(_BENEATH.search(name.upper()))
+
+
+def _water_sheets(bsp, mi):
+    """The liquid faces of model `mi` that can cover a coplanar twin: ({plane: [bounds]} of the tops, the same of the
+    `$bottommaterial` faces that do not face down)."""
+    tops, beneath = {}, {}
+    for f in bsp.model_faces(mi):
+        name, flags = bsp.face_material(f)
+        if flags & reader.SKIP_MASK or not _is_water(name, "", f[6] >= 0):
+            continue
+        under = _is_beneath(name)
+        if under and _faces_back(bsp.planes[f[0]]):
+            continue
+        key, box = _sheet(bsp, f)
+        if box:
+            (beneath if under else tops).setdefault(key, []).append(box)
+    return tops, beneath
+
+
+def _faces_back(plane):
+    """Of a coplanar pair, the face that points down (or, on a wall of water, to the negative side)."""
+    n = plane[2] if abs(plane[2]) > 0.5 else max(plane[:3], key=abs)
+    return n < 0
+
+
+def _sheet(bsp, f):
+    """(the face's plane, the same for either side of it; its bounds)."""
+    n = bsp.planes[f[0]]
+    k = -1 if _faces_back(n) else 1
+    pts = bsp.face_points(f)
+    box = pts and tuple(min(p[i] for p in pts) for i in range(3)) + tuple(max(p[i] for p in pts) for i in range(3))
+    return (tuple(round(k * v, 2) + 0.0 for v in n[:3]), int(round(k * n[3]))), box
+
+
+def _overlap(a, b):
+    """Two coplanar boxes share area: they overlap by over a unit on at least two axes and touch on the third."""
+    d = [min(a[i + 3], b[i + 3]) - max(a[i], b[i]) for i in range(3)]
+    return min(d) >= -1.0 and sum(1 for v in d if v > 1.0) >= 2
+
+
+def _water_underside(bsp, f, name, hit, sheets):
+    """A liquid face that is the underside of a sheet drawn anyway: vbsp's `$bottommaterial` copy of a water face, coplanar with it.
+
+    The runtime liquid shader draws without culling, so keeping both draws two overlapping translucent sheets; the top
+    alone already shows from below. A `*_beneath` face goes only when such a twin is there: some maps paint the bottom
+    material on the water itself, and dropping it by name took all the water from surf_fastspiral_retro.
     """
     if not _is_water(name, hit[0] if hit is not None else "", f[6] >= 0):
         return False
-    # A material named *_beneath is the `$bottommaterial` itself (nature/water_dx70_beneath): it is the sheet seen
-    # from below, whichever way its face points (nature-survival's drew as an opaque pale slab in the cave mouths).
-    return bsp.planes[f[0]][2] < -0.5 or "_BENEATH" in name.upper()
+    if bsp.planes[f[0]][2] < -0.5:
+        return True
+    if not _is_beneath(name, f[6] >= 0):
+        return False
+    key, box = _sheet(bsp, f)
+    if not box:
+        return True
+    tops, beneath = sheets
+    twins = tops.get(key, []) + (beneath.get(key, []) if _faces_back(bsp.planes[f[0]]) else [])
+    return any(_overlap(box, t) for t in twins)
 
 
 SURF_TRANS = 0x10
@@ -514,6 +569,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
         if not drawn and mi > 0:
             out.skipped["model:" + cls] += 1
         if drawn:
+            sheets = _water_sheets(bsp, mi)
             for f in bsp.model_faces(mi):
                 name, flags = bsp.face_material(f)
                 if id(f) in dropped or (keep is not None and mi > 0 and not model_in[mi]):
@@ -527,7 +583,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                     if not _hidden_collider(name, f, hit):
                         out.skipped["face:invisible"] += 1     # a decal or fog card drawn opaque is a slab
                         continue
-                if _water_underside(bsp, f, name, hit):
+                if _water_underside(bsp, f, name, hit, sheets):
                     out.skipped["face:water_beneath"] += 1     # the liquid shader draws both sides of the top sheet
                     continue
                 in_sky = _sky_face(bsp, f, off, sky)
@@ -777,6 +833,8 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
             s.generic, s.tint = hit[0], (list(hit[1]) if hit[1] else None)
         if disp and s.generic == "foliage_card":
             s.generic = DISPLACEMENT_CARD_GROUND
+        if _is_beneath(name, disp):
+            s.generic, s.tint = "water", None    # kept because it is the water; a plaster pin drew it as an opaque slab
         s.water = _is_water(name, s.generic, disp)
         s.decal = None if s.water else decal_kind(s.generic)
         s.glass = None if s.water or s.decal else glass_kind(s.generic, cls)

@@ -73,13 +73,23 @@ def _photo_row(kind, table):
     return None
 
 
+def _library_row(generic):
+    """The free row of a library set (`pbr_<id>`) from the library itself, so a rules row that names a set no
+    `free_textures.tsv` lists still draws it (it fell to the nearest colour, silently). None without that set."""
+    if not str(generic or "").startswith(pbrmap.GENERIC):
+        return None
+    e = (pbrmap.library() or {}).get(generic[len(pbrmap.GENERIC):])
+    return {"kind": "pbr", "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"]} if e else None
+
+
 def replacement(generic, colour, table, material=None):
     """The free replacement record of a surface of this generic id and average colour. A texture
     no row names gets the nearest photo set by name or colour (`how`), else a flat generated image."""
+    generic = str(generic or "").split("+")[0] or None    # a blend's `first+second` on a plain surface: its base texture
     colour = colour or name_colour(material)
     if str(material or "").lower() == BLACK_TOOL:    # the original draws it black: never a photo, never the grey of an unmeasured colour
         colour, generic = (0.0, 0.0, 0.0), "flat"
-    row = table.get(generic)
+    row = table.get(generic) or _library_row(generic)
     how = "table" if row else None
     gid = generic
     if row is None:
@@ -106,25 +116,31 @@ def replacement(generic, colour, table, material=None):
     return r
 
 
-def _blend_records(s):
-    """The library sets a blend displacement mixes, as replacement records, or [] without a library."""
+def _blend_records(s, table=None, pin=None):
+    """The library sets a blend displacement mixes, as replacement records, or [] without a library.
+    `pin` is a map's, game's or pins.tsv row for the texture: `a+b` names both layers, a lone `a` the first
+    (the base texture the surface's colour describes) and the second stays the one the name implies."""
     out = []
     for e in pbrmap.choose_layers(s.get("material"), s.get("colour")) if pbrmap.ENABLED else []:
         r = {"generic": pbrmap.GENERIC + e["id"], "colour": _snap(s.get("colour") or [0.5, 0.5, 0.5]), "how": "blend", "kind": "pbr",
              "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"], "file": "pbr/" + e["id"],
              "metres": pbrmap.set_metres(e["id"])}
         out.append(r)
+    if pin:
+        ids = [g for g in str(pin).split("+") if g][:2]
+        out = [replacement(g, s.get("colour"), table or load(), s.get("material")) for g in ids] + out[len(ids):]
     return out
 
 
-def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_models=None, free_sounds=None, shaped=None, pbr_store=None, model_store=None, skins=()):
+def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_models=None, free_sounds=None, shaped=None, pbr_store=None, model_store=None, skins=(), pinned=None):
     """Add `free` to every surface of the manifest `doc` and a `licence` block; write the generated
     images under `outdir` when given. `models` is the placed model paths (static props and
-    prop entities); `prop_table` a `PropTable` of the game's stand-ins. Returns the block."""
+    prop entities); `prop_table` a `PropTable` of the game's stand-ins; `pinned(material)` the generic id a
+    person chose for a texture, or None (`rules.RuleSet.pinned`). Returns the block."""
     table = table or load()
     used = collections.OrderedDict()
     for s in doc["surfaces"]:
-        recs = _blend_records(s) if s.get("alpha_offset") else []
+        recs = _blend_records(s, table, pinned(s.get("material")) if pinned else None) if s.get("alpha_offset") else []
         if not recs:
             # a surface the converter made see-through from its material record draws the look, not its texture's photo
             g = s.get("glass") if s.get("glass") in table else s.get("generic")
@@ -138,10 +154,10 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
             u["sources"][s["material"]] += 1
             u["surfaces"] += 1
             u["area"] += s.get("area", 0.0)
-        if r["kind"] == "generated" and outdir:
-            p = os.path.join(outdir, r["file"])
-            if not os.path.exists(p):
-                textures.write(p, r["generic"], r["colour"])
+            if r["kind"] == "generated" and outdir:
+                p = os.path.join(outdir, r["file"])
+                if not os.path.exists(p):
+                    textures.write(p, r["generic"], r["colour"])
     have = {s["material"] for s in doc["surfaces"]}
     skin_rows = []
     for m in sorted(set(skins) - have):

@@ -14,6 +14,8 @@ Each tier is a directory of tables, a JSON file with the same tables, or both:
 
 The highest tier with any matching row answers, and inside a tier the most specific row; so a map's
 row beats a game's, a game's beats an addon's, and a tier never needs to repeat the one below it.
+A `textures` row for a blend displacement names its first layer, or both as `first+second`; the
+layer a row leaves out is picked from the texture's name.
 Nothing is dropped: what no tier names is answered `None` here and handled by a fallback in
 `regen.py`, and every lookup is recorded so the coverage report can say which tier answered.
 """
@@ -25,7 +27,7 @@ import re
 
 from . import classes as _classes
 from . import materials as _materials
-from . import standins, texturemap
+from . import pbrmap, standins, texturemap
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES_DIR = os.path.join(os.path.dirname(HERE), "rules")
@@ -241,6 +243,18 @@ class RuleSet:
                 return hit[0], hit[1], t.name
         self.used["textures"].setdefault(name, None)
         return None
+
+    def pinned(self, name):
+        """The generic id a person chose for the texture (a map or game row, else a `pins.tsv` one), or None. The
+        other rows are defaults the converter's own choice for a blend may beat; these are not."""
+        for t in self._high_first():
+            if t.name in ("map", "game"):
+                hit = t.textures.lookup(name)
+                if hit:
+                    return hit[0]
+        sid = pbrmap.load_pins().get(str(name or "").lower())
+        pin = pbrmap.GENERIC + sid if sid else None
+        return pin if pin and any((t.textures.lookup(name) or ("",))[0] == pin for t in self.tiers) else None
 
     def free_tier(self, generic):
         for t in self._high_first():

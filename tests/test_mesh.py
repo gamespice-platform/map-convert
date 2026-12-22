@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import types
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,11 +51,24 @@ class Liquids(unittest.TestCase):
         self.assertTrue(all(n[1] > -0.5 for n in nor))
         self.assertEqual(mesh.build(load()).skipped["face:water_beneath"], 0)   # a solid floor keeps its underside
 
-    def test_a_beneath_sheet_is_dropped_whichever_way_it_faces(self):
-        # nature/water_dx70_beneath is the bottom material: pinned to plaster it drew as an opaque slab in nature-survival's caves.
-        m = mesh.build(load(materials=("nature/water_dx70_beneath",)))
-        self.assertEqual(m.skipped["face:water_beneath"], 6)
-        self.assertEqual(sum(len(s.verts) for s in m.surfaces), 0)
+    def test_a_beneath_sheet_under_a_water_top_is_dropped(self):
+        # The second cube is the first one's bottom material: every face of it lies on a water face.
+        boxes = ((0, 0, 0, 64, 64, 64), (0, 0, 0, 64, 64, 64))
+        m = mesh.build(load(boxes=boxes, materials=("nature/water_canals01", "nature/water_dx70_beneath"),
+                            box_material=(0, 1)))
+        self.assertEqual(m.skipped["face:water_beneath"], 7)
+        self.assertEqual({s.material.lower() for s in m.surfaces if s.verts}, {"nature/water_canals01"})
+
+    def test_a_beneath_sheet_that_is_the_water_stays_and_is_water(self):
+        # surf_fastspiral_retro paints the bottom material on the water itself, so dropping it by name left the pools empty.
+        # A pin for it is a plaster, which drew nature-survival's sheets as opaque slabs.
+        pin = types.SimpleNamespace(lookup=lambda name: ("blue_plaster_wall", None))
+        for name in ("nature/water_dx70_beneath", "liquids/militiawaterbeneath"):
+            m = mesh.build(load(materials=(name,)), pin)
+            self.assertEqual(m.skipped["face:water_beneath"], 1)    # the face pointing down
+            kept = [s for s in m.surfaces if s.verts]
+            self.assertEqual(sum(len(s.verts) for s in kept), 20)
+            self.assertTrue(all(s.water and s.generic == "water" for s in kept))
 
     def test_a_water_blend_displacement_is_terrain(self):
         # Source cannot make a displacement liquid; island/blend_sandwatersand is beach.

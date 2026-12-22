@@ -87,6 +87,24 @@ class TestBlendFirstLayer(unittest.TestCase):
         finally:
             pbrmap.library = old
 
+    def test_open_ground_never_takes_a_laid_floor(self):
+        def e(i, colour, cat, *toks):
+            return {"id": i, "colour": colour, "cats": {cat}, "idcats": {cat}, "toks": set(toks)}
+        lib = {x["id"]: x for x in (
+            e("grass_concrete_pavement", (0.65, 0.58, 0.50), "grass", "grass", "concrete", "pavement"),
+            e("grass_path_3", (0.45, 0.41, 0.30), "grass", "grass", "path"),
+            e("rock_tile_floor_02", (0.31, 0.27, 0.22), "rock", "rock", "tile", "floor"),
+            e("Rock031", (0.36, 0.30, 0.22), "rock", "rock"))}
+        old = pbrmap.library
+        pbrmap.library = lambda: lib
+        try:
+            for name, colour, want in (("nature/blendgrass001a", (0.61, 0.585, 0.52), "grass_path_3"),
+                                       ("de_chateau/rockf_blend", (0.31, 0.27, 0.22), "Rock031"),
+                                       ("de_x/rocktile_blend", (0.31, 0.27, 0.22), "rock_tile_floor_02")):
+                self.assertEqual(pbrmap.choose_layers(name, colour)[0]["id"], want, name)
+        finally:
+            pbrmap.library = old
+
 
 if __name__ == "__main__":
     unittest.main()

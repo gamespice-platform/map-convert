@@ -88,11 +88,21 @@ class LightmapTest(unittest.TestCase):
         page, x, y = atlas.place[id(bsp.faces[0])]
         self.assertAlmostEqual(unpack(atlas.pages[page][y, x])[0], 200 * 2 / 255, delta=0.02)
 
-    def test_dim_bake_is_exposed_up(self):
+    def scale_of(self, *texels):
+        """The exposure of a bake whose six texels hold these mantissas at exponent 0."""
         bsp = FakeBsp()
-        bsp.light = bytes((20, 20, 20, 0)) * 6    # 0.078 at the brightest: a bake that sits under the renderer's floor
-        atlas = lightmap.pack(bsp, bsp.faces)
-        self.assertAlmostEqual(atlas.scale, 0.7 / (20 / 255), delta=0.05)
+        bsp.light = b"".join(bytes((t, t, t, 0)) for t in texels)
+        return lightmap.pack(bsp, bsp.faces).scale
+
+    def test_dim_bake_is_exposed_up(self):
+        # mostly black with a little light at 0.078: a bake that sits under the renderer's floor
+        self.assertAlmostEqual(self.scale_of(2, 2, 2, 2, 20, 20), 0.7 / (20 / 255), delta=0.05)
+
+    def test_evenly_lit_dim_bake_stops_at_the_ordinary_median(self):
+        # median 0.086, peak 0.16 (surf_2heaven_b1): the peak alone asks for 4.4
+        got = self.scale_of(20, 22, 22, 22, 41, 41)
+        self.assertAlmostEqual(got, lightmap.DIM_MEDIAN / (22 / 255), delta=0.01)
+        self.assertEqual(self.scale_of(60, 60, 60, 60, 60, 60), 1.0)    # never dimmed
 
     def test_ordinary_bake_keeps_scale_one(self):
         bsp = FakeBsp()

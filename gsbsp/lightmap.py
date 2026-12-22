@@ -28,6 +28,10 @@ BURNT_PEAK, BURNT_FRACTION, BURNT_CAP = 3.0, 0.02, 1.0
 # exposed up so its brightest texels reach DIM_TARGET, by at most DIM_MAX_SCALE: the world keeps its shading instead of
 # sitting under the renderer's visibility floor as one flat grey.
 DIM_PEAK, DIM_TARGET, DIM_MAX_SCALE = 0.35, 0.7, 16.0
+# Never past the median texel of the ordinary bakes (0.164 over 176 maps): surf_2heaven_b1 is evenly lit, with few bright
+# texels but a median of 0.088, and exposing it by its peak alone (4.4) drew it over twice as bright as an ordinary map.
+# Nor may exposure burn a bake that was not: its 99th percentile stays under BURNT_PEAK (surf_greatriver, black but for a few lamps).
+DIM_MEDIAN = 0.164
 # A map compiled with no light entity at all (whitehouse, cartersville-highschool, chupong-mountain) still gets a lightmap:
 # vrad's floor, 204 * 2^-11 / 255 = 0.0004, on every texel and ambient cube. Exposure cannot bring back shading that was
 # never baked, it only drew the map as one flat level, so a bake whose 99th-percentile texel is under EMPTY_PEAK is dropped
@@ -155,7 +159,8 @@ def pack(bsp, faces):
     atlas.burnt = float((peaks > BURNT_PEAK).mean())
     p95 = float(np.percentile(peaks, 95))
     if 0.0 < p95 < DIM_PEAK:
-        atlas.scale = round(min(DIM_MAX_SCALE, DIM_TARGET / p95), 3)
+        p50, p99 = (max(float(np.percentile(peaks, q)), 1e-9) for q in (50, 99))
+        atlas.scale = round(max(1.0, min(DIM_MAX_SCALE, DIM_TARGET / p95, DIM_MEDIAN / p50, BURNT_PEAK / p99)), 3)
     if atlas.burnt >= BURNT_FRACTION:
         capped = []
         for f, lx in jobs:

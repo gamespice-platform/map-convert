@@ -310,11 +310,15 @@ def load_pins(path=PINS):
 def build(roots, library=None, out=OUT_DIR, pins=None):
     """Write the addon tier at `out`; returns (names mapped, distinct sets used). A pinned name takes
     its pinned set (ValueError when the library lacks it)."""
+    from . import licence    # licence imports this module
     lib = load_library(library)
     pins = load_pins(os.path.join(out, "pins.tsv")) if pins is None else pins
-    picks, flat = {}, []
+    picks, flat, grid = {}, [], []
     for name, (colour, kind) in sorted(seen(roots).items()):
         sid = pins.get(name.lower())
+        if sid is None and licence.dev_grid(name):    # developer measurement textures keep their grid look
+            grid.append(name)
+            continue
         if sid is not None and sid not in lib:
             raise ValueError("pins.tsv: %s -> %s, a set the library %s lacks" % (name, sid, library or library_root()))
         if sid is None and not wants_set(name):
@@ -326,8 +330,10 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "textures.tsv"), "w", encoding="utf-8") as f:
         f.write("# Source texture name -> PBR library set (bsp.py pbrmap). A pins.tsv row first, then name words, then the nearest average colour in that category.\n")
-        for name in sorted(set(picks) | set(flat)):
-            f.write("%s\t%s\t\n" % (_glob_safe(name), GENERIC + picks[name]["id"] if name in picks else "flat"))
+        other = dict.fromkeys(flat, "flat")
+        other.update(dict.fromkeys(grid, licence.DEV_GRID))
+        for name in sorted(set(picks) | set(other)):
+            f.write("%s\t%s\t\n" % (_glob_safe(name), GENERIC + picks[name]["id"] if name in picks else other[name]))
     used = {e["id"]: e for e in picks.values()}
     with open(os.path.join(out, "free_textures.tsv"), "w", encoding="utf-8") as f:
         f.write("# generic<TAB>kind<TAB>source<TAB>url<TAB>author<TAB>licence: the library sets pbrmap picked; kind pbr = albedo, normal, roughness, ao shipped beside the map.\n")

@@ -194,7 +194,7 @@ class Pins(unittest.TestCase):
     def test_the_shipped_pins_name_sets_of_the_shipped_tier(self):
         here = os.path.join(os.path.dirname(HERE), "rules", "pbr")
         pins = pbrmap.load_pins(os.path.join(here, "pins.tsv"))
-        self.assertIn("dev/dev_measuregeneric01b", pins)
+        self.assertIn("dev/valuesand10", pins)    # a dev texture that is no grid: pinned to sand
         with open(os.path.join(here, "textures.tsv"), encoding="utf-8") as f:
             rows = {l.split("\t")[0].lower(): l.split("\t")[1] for l in f if not l.startswith("#") and "\t" in l}
         with open(os.path.join(here, "free_textures.tsv"), encoding="utf-8") as f:

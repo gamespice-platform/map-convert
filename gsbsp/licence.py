@@ -71,6 +71,28 @@ def name_colour(material):
     return None
 
 
+DEV_GRID = "devgrid"    # our own drawn measurement grid in the original's colour (gsbsp/textures.py)
+_DEV = re.compile(r"(^|/)dev/|(^|/)dev_measure[^/]*$")
+# dev/ textures that are no flat measurement surface: a liquid, glass, a sign, a screen or lamp, a see-through railing,
+# and the sand-coloured values pinned to sand (rules/pbr/pins.tsv). Each keeps what the rules give it.
+_DEV_OTHER = re.compile(r"water|slime|glass|hazz?ard|monitor|tvoverlay|interiorlight|rails|valuesand")
+# a dev-style flat colour the compiler measured as black, told by its name (tfcustoms/color_orange)
+_DEV_HUES = {"orange": (0.875, 0.5, 0.0), "grey": (0.5, 0.5, 0.5), "gray": (0.5, 0.5, 0.5), "red": (0.625, 0.25, 0.25), "blu": (0.25, 0.375, 0.625)}
+
+
+def dev_grid(material):
+    """True for a developer measurement texture, which is drawn as the grid look unless a person pinned another."""
+    m = str(material or "").lower().replace("\\", "/")
+    return not m.startswith("models/") and bool(_DEV.search(m)) and not _DEV_OTHER.search(m.rsplit("/", 1)[-1])
+
+
+def _grid_colour(material, colour):
+    if colour and max(colour[:3]) > 0.0:
+        return colour
+    base = str(material or "").lower().rsplit("/", 1)[-1]
+    return next((c for name, c in _DEV_HUES.items() if name in base), (0.5, 0.5, 0.5))
+
+
 def _photo_row(kind, table):
     """A table row of a photo set of this kind (for its URL, author and licence), or None."""
     for row in table.values():
@@ -94,7 +116,9 @@ def replacement(generic, colour, table, material=None, pin=None):
     person chose for it, which a plain black or white texture's own flat colour does not beat."""
     generic = str(generic or "").split("+")[0] or None    # a blend's `first+second` on a plain surface: its base texture
     measured, colour = colour, colour or name_colour(material)
-    if str(material or "").lower() == BLACK_TOOL:    # the original draws it black: never a photo, never the grey of an unmeasured colour
+    if pin == DEV_GRID or not pin and dev_grid(material) and generic not in NOT_SOLID + ("grate", "bars") and not str(generic).startswith("glass"):
+        colour, generic, pin = _grid_colour(material, measured), DEV_GRID, DEV_GRID
+    elif str(material or "").lower() == BLACK_TOOL:    # the original draws it black: never a photo, never the grey of an unmeasured colour
         colour, generic = (0.0, 0.0, 0.0), "flat"
     elif not pin and generic not in NOT_SOLID and pbrmap.plain(material, measured):
         colour, generic = pbrmap.plain(material, measured), "flat"
@@ -152,7 +176,7 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
     table = table or load()
     used = collections.OrderedDict()
     for s in doc["surfaces"]:
-        recs = _blend_records(s, table, pinned(s.get("material")) if pinned else None) if s.get("alpha_offset") else []
+        recs = _blend_records(s, table, pinned(s.get("material")) if pinned else None) if s.get("alpha_offset") and (pinned and pinned(s.get("material")) or not dev_grid(s.get("material"))) else []
         if not recs:
             # a surface the converter made see-through from its material record draws the look, not its texture's photo
             g = s.get("glass") if s.get("glass") in table else s.get("generic")

@@ -95,10 +95,12 @@ def flat_is_right(material, colour, free):
 
 
 def drawn_colour(surface, average):
-    """The colour gs-map draws a set of average `average` in: a map pin's tint on its `pbr_` set multiplies it, unless
+    """The colour gs-map draws a set of average `average` in: a map pin's tint on its `pbr_` set (or `a+b` blend) multiplies it, unless
     that takes the set further from the original's colour than untinted (past TINT_SLACK; `GSMapSurfaces.pin_tint`)."""
     generic, tint = str(surface.get("generic") or ""), surface.get("tint")
-    if tint and generic.startswith(pbrmap.GENERIC) and surface.get("free") == "pbr:" + generic:
+    ids = generic.split("+")
+    pinned = surface.get("free") == "pbr:" + ids[0] and (len(ids) == 1 or len(ids) == 2 and surface.get("free2") == "pbr:" + ids[1])
+    if tint and ids[0].startswith(pbrmap.GENERIC) and pinned:
         tinted = [a * t for a, t in zip(average[:3], tint)]
         colour = surface.get("colour")
         if not colour or distance(colour, tinted) <= distance(colour, average) + TINT_SLACK:

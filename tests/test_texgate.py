@@ -89,6 +89,9 @@ class TestPinTint(unittest.TestCase):
         self.assertEqual(texgate.drawn_colour(door, [0.6, 0.6, 0.6]), [0.3, 0.6, 0.3])
         self.assertEqual(texgate.drawn_colour(dict(door, colour=[0.6, 0.6, 0.6]), [0.6, 0.6, 0.6]), [0.6, 0.6, 0.6])
         self.assertEqual(texgate.drawn_colour(dict(door, generic="plaster"), [0.6, 0.6, 0.6]), [0.6, 0.6, 0.6])
+        verge = dict(door, generic="pbr_grass+pbr_gravel", free="pbr:pbr_grass", free2="pbr:pbr_gravel")
+        self.assertEqual(texgate.drawn_colour(verge, [0.6, 0.6, 0.6]), [0.3, 0.6, 0.3])
+        self.assertEqual(texgate.drawn_colour(dict(verge, free2="pbr:pbr_rock"), [0.6, 0.6, 0.6]), [0.6, 0.6, 0.6])
 
 
 class TestOwnDrawnSets(unittest.TestCase):

@@ -99,12 +99,18 @@ class Resolver:
         key = (name, flags & SURF_TRANS)
         if key in self._cache:
             return self._cache[key]
-        k = vmt_record(self.pak, name)
+        k, data = vmt_record(self.pak, name), None
+        if k is None and flags & SURF_TRANS and not _card_by_name(name.upper()):
+            # a stock material the map only names: its own record says how it is see-through, else it drew as a slab
+            stock = stock_game() if self.stock is None else self.stock
+            theirs, pixels = stock.material(name) if stock else (None, None)
+            if theirs and any(_flag(theirs.get(x, "0")) for x in ("$translucent", "$additive", "$alphatest", "$mod2x")):
+                k, data = theirs, pixels
         p = {"translucent": bool(flags & SURF_TRANS), "alpha_test": False, "additive": False, "two_sided": False,
              "selfillum": False, "source": "flags" if flags & SURF_TRANS else "none"}
         if k is not None:
             p.update(translucent=_flag(k.get("$translucent", "0")) or p["translucent"], alpha_test=_flag(k.get("$alphatest", "0")),
-                     additive=_flag(k.get("$additive", "0")), two_sided=_flag(k.get("$nocull", "0")),
+                     additive=_flag(k.get("$additive", "0")) or _flag(k.get("$mod2x", "0")), two_sided=_flag(k.get("$nocull", "0")),
                      selfillum=_flag(k.get("$selfillum", "0")), source="vmt")
             try:
                 a = float(k.get("$alpha", "1"))
@@ -113,7 +119,7 @@ class Resolver:
             if a < 1.0:
                 p["alpha"] = a
             if p["translucent"] or p["alpha_test"] or p["additive"]:
-                t = self._texture(k)
+                t = self._texture(k, data)
                 if t:
                     p.update(t)
         self._cache[key] = p

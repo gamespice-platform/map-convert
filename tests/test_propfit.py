@@ -77,6 +77,14 @@ class Tiles(unittest.TestCase):
         self.assertAlmostEqual(row[0]["bounds"]["at"][0], 10.0, places=3)
         self.assertNotAlmostEqual(row[0]["bounds"]["at"][2], 5.0, places=1)
 
+    def test_an_upright_truss_is_stacked(self):
+        r = rec("props/truss02d.mdl", box=(0.6, 6.0, 0.6), tilt=[0.0, 90.0])
+        row = propfit.tiles(r, (2.0, 0.45, 0.45))
+        self.assertGreater(len(row), 1)
+        self.assertAlmostEqual(sum(t["bounds"]["box"][1] for t in row), 6.0, places=3)
+        self.assertAlmostEqual(sum(t["bounds"]["at"][1] for t in row) / len(row), 3.0, places=3)
+        self.assertEqual({t["tile"][1] for t in row}, {len(row)})
+
     def test_left_whole(self):
         for r in (rec("props/fence_gate01.mdl"), rec("props/car01.mdl"), rec(tilt=[0, 90]), rec(loose=1), rec(follows=2),
                   rec(box=(3.0, 2.0, 0.2)), rec(box=(3.0, 2.0, 2.5))):

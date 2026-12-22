@@ -16,7 +16,7 @@ import re
 import sys
 import zlib
 
-from . import modeldims, ownset, propfit, standins
+from . import modeldims, modelfix, ownset, propfit, standins
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = modeldims.RULES
@@ -95,11 +95,12 @@ def _snake(ident):
     return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", ident).lower().replace("-", "_")
 
 
-def distance(target, lib, turn_margin=0.15):
+def distance(target, lib, turn_margin=0.15, front=None):
     """(distance, scale, turns): how far library dims (w, h, d) are from the target size (x, y, z), after the best
     uniform scale. Source x is the glb's z, so the unturned pairing is x with d."""
     best = None
-    for turns, (a, b) in ((0, (lib[2], lib[0])), (1, (lib[0], lib[2]))):
+    pairs = ((0, (lib[2], lib[0])), (1, (lib[0], lib[2]))) if front is None else ((front, (lib[front % 2 * -2 + 2], lib[front % 2 * 2])),)
+    for turns, (a, b) in pairs:
         t = [max(v, 0.005) for v in (target[0], target[1], target[2])]
         l = [max(v, 0.005) for v in (a, lib[1], b)]
         r = [math.log(t[i] / l[i]) for i in range(3)]
@@ -434,6 +435,16 @@ def underfilled(rows, cats, dims, lib, root):
     return out, changes
 
 
+# Library models whose face is their +x, not the +z the game turns onto the original's +x: three quarter turns bring it
+# round. Unturned, a vending machine showed the room a plain red side.
+FRONT_TURNS = {"sf_red_japanese_vending_machine_a8a687": 3}
+
+
+def match(size, m):
+    """`distance` for the library record `m`, held at its facing when it has a known front."""
+    return distance(size, m["dims"], front=FRONT_TURNS.get(m["id"]))
+
+
 def pick(model, size, cat, lib):
     """(record, scale, turns, distance) of the best library model for `model`, or None."""
     if "reach" in cat:
@@ -454,7 +465,7 @@ def _pick(model, size, cat, lib, reach):
         if rank is not None and SKIP_KITS.search(name) and "kenney_" not in cat["lib"][rank].pattern:
             continue
         if rank is not None:
-            d, s, t = distance(size, m["dims"])
+            d, s, t = match(size, m)
             if not fits(size, m["dims"], s):
                 continue
             scored.append((d + _short(size, m["dims"], t) + BIAS.get(m["source"], 0.0) + ALT_STEP * rank, s, t, m))
@@ -511,7 +522,7 @@ def refit(rows, cats, dims, lib, root):
         if m is None:
             out.append(r)
             continue
-        s, turns = (1.0, 0) if own else distance(size, m["dims"])[1:]
+        s, turns = (1.0, 0) if own else match(size, m)[1:]
         new = [r[0], m["id"], "%.4f" % (s * max(m["dims"])), str(turns), "%.4f" % centre[0], "%.4f" % centre[2], "%.4f" % base] + r[7:11] + [m["file"]]
         changed += new != r[:12]
         out.append(new + r[12:])
@@ -860,7 +871,8 @@ def ship(row, store, root=None):
         warn_heavy(rel, src)
         if not os.path.isfile(dst):
             shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
-        return _backed(src, store, rel)
+        fixed = modelfix.cutout_leaves(src, store, rel)
+        return _backed(os.path.join(store, fixed), store, fixed)
     if not os.path.isfile(dst) or own and os.path.getsize(dst) != os.path.getsize(src):
         shutil.copyfile(src, dst)     # an own model rewritten (textured) replaces the store's older copy
     for uri in missing_uris(src):
@@ -868,7 +880,10 @@ def ship(row, store, root=None):
     tex = os.path.join(os.path.dirname(src), "Textures")
     if os.path.isdir(tex):
         shutil.copytree(tex, os.path.join(os.path.dirname(dst), "Textures"), dirs_exist_ok=True)
-    return rel if own else _backed(src, store, rel)
+    if own:
+        return rel
+    fixed = modelfix.fixed_glb(src, store, rel)
+    return _backed(src if fixed == rel else os.path.join(store, fixed), store, fixed)
 
 
 def _backed(src, store, rel):

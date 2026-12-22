@@ -52,6 +52,14 @@ class ModelMap(unittest.TestCase):
         self.assertEqual(t1, 1)
         self.assertLess(d, 0.01)
 
+    def test_a_model_with_a_known_front_keeps_its_facing(self):
+        vend = rec("sf_red_japanese_vending_machine_a8a687", (0.8, 1.9, 1.2))
+        for size in ((0.8, 1.9, 1.2), (1.2, 1.9, 0.8)):
+            self.assertEqual(modelmap.match(size, vend)[2], 3)
+        # three quarter turns pair the original's x with the model's depth z, as one does
+        self.assertEqual(modelmap.match((1.2, 1.9, 0.8), vend)[:2], modelmap.distance((1.2, 1.9, 0.8), vend["dims"], front=1)[:2])
+        self.assertAlmostEqual(modelmap.match((1.2, 1.9, 0.8), vend)[1], 1.0, places=3)
+
     def test_distance_prefers_closer_scale(self):
         near = modelmap.distance((1, 1, 1), (1.1, 1.1, 1.1))[0]
         far = modelmap.distance((1, 1, 1), (4, 4, 4))[0]

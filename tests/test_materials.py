@@ -115,6 +115,19 @@ class Kinds(unittest.TestCase):
         self.assertEqual((kind, why, props["two_sided"]), (None, "plain", True))
 
 
+class StockRecord(unittest.TestCase):
+    class Stock:
+        def material(self, name):
+            return {"$translucent": "1", "$mod2x": "1"} if name == "effects/flicker_128" else None, None
+
+    def test_a_flag_only_surface_reads_the_stock_record(self):
+        r = materials.Resolver({}, stock=self.Stock())
+        p = r.properties("effects/flicker_128", materials.SURF_TRANS)
+        self.assertEqual(r.kind("effects/flicker_128", "pbr_Metal037", p), ("glow", "additive"))
+        self.assertEqual(r.properties("effects/flicker_128")["source"], "none")   # no flag: nothing changes
+        self.assertEqual(r.properties("effects/other", materials.SURF_TRANS)["source"], "flags")
+
+
 class OpaqueFence(unittest.TestCase):
     def test_a_plank_fence_without_alpha_is_a_wall_not_a_fence(self):
         r = materials.Resolver({"materials/x/fence.vmt": b'"LightmappedGeneric"\n{\n"$basetexture" "x/fence"\n}'})

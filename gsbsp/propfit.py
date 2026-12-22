@@ -102,6 +102,7 @@ def _stem(model):
     return model.lower().replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
 
 
+_UPRIGHT = re.compile(r"truss|girder|beam|scaffold")   # also stacked when they stand upright
 _ROD = re.compile(r"pipe|beam|strut|girder|conduit|rafter")
 
 
@@ -152,11 +153,11 @@ def tileable(model):
 
 
 def _split(rec, axis, n):
-    """`rec` as `n` records along its box's `axis` (0 or 2), the boxes together the original's."""
+    """`rec` as `n` records along its box's `axis`, the boxes together the original's. Axis 1 stacks them."""
     key = "collide" if "collide" in rec else "bounds"
     b = rec[key]
     a = math.radians(b.get("yaw", 0.0))
-    ux, uz = (math.cos(a), -math.sin(a)) if axis == 0 else (math.sin(a), math.cos(a))
+    ux, uy, uz = (math.cos(a), 0.0, -math.sin(a)) if axis == 0 else (0.0, 1.0, 0.0) if axis == 1 else (math.sin(a), 0.0, math.cos(a))
     step = b["box"][axis] / n
     out = []
     for i in range(n):
@@ -164,24 +165,40 @@ def _split(rec, axis, n):
         t = dict(rec)
         box = list(b["box"])
         box[axis] = round(step, 4)
-        t[key] = dict(b, box=box, at=[round(b["at"][0] + ux * off, 4), b["at"][1], round(b["at"][2] + uz * off, 4)])
-        t["at"] = [round(rec["at"][0] + ux * off, 4), rec["at"][1], round(rec["at"][2] + uz * off, 4)]
-        t["tile"] = [i, n, axis]
+        t[key] = dict(b, box=box, at=[round(b["at"][k] + u * off, 4) for k, u in enumerate((ux, uy, uz))])
+        t["at"] = [round(rec["at"][k] + u * off, 4) for k, u in enumerate((ux, uy, uz))]
+        # `tile` names the axis of the model the row runs along, which for a tilted record is not the box's
+        t["tile"] = [i, n, _model_axis(rec.get("tilt"), axis)]
         out.append(t)
     return out
 
 
+def _model_axis(tilt, axis):
+    """The model axis a square `tilt` lays along world `axis`."""
+    if not tilt or not (tilt[0] or tilt[1]):
+        return axis
+    for k in range(3):
+        lo, hi = _props.turned_box(_props.tilt_godot(tilt[0], tilt[1]), [0.0] * 3, [1.0 if j == k else 0.0 for j in range(3)])
+        if hi[axis] - lo[axis] > 0.5:
+            return k
+    return axis
+
+
 def tiles(rec, native):
     """The records to write for `rec`: itself, or a row of tiles when that fills the original's box clearly better."""
-    if any(k in rec for k in ("loose", "follows", "tile", "reroot", "original")) or rec.get("tilt") or not tileable(rec.get("model", "")):
+    if any(k in rec for k in ("loose", "follows", "tile", "reroot", "original")) or not _square(rec.get("tilt")) or not tileable(rec.get("model", "")):
         return [rec]
     got = record_fit(rec, native)
     if got is None or got[2] is None or got[2] >= TILE_BELOW:
         return [rec]
     b = source_box(rec)
-    axis = 0 if b["box"][0] >= b["box"][2] else 2
-    if b["box"][axis] < TILE_LONG * b["box"][2 - axis]:
-        return [rec]
+    side = b["box"]
+    if _UPRIGHT.search(_stem(rec["model"])) and side[1] >= TILE_LONG * max(side[0], side[2]):
+        axis = 1
+    else:
+        axis = 0 if side[0] >= side[2] else 2
+        if rec.get("tilt") or side[axis] < TILE_LONG * side[2 - axis]:
+            return [rec]
     best, most = [rec], got[2]
     for n in range(2, MAX_TILES + 1):
         if b["box"][axis] / n < TILE_MIN:

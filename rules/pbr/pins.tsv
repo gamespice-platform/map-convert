@@ -91,11 +91,6 @@ wood/standin_crate	PaintedWood003	wood or crate material: painted wood (maps-unt
 decals/ivy01	bark_willow	foliage or trunk material: willow bark (maps-untextured-all-1)
 cs_assault/metalwall001	MetalPlates009	hangar/tension beige wall panels: plain plate (PaintedMetal017 printed a DANGER sign, flipped where the mapper flipped the wall)
 metal/metalwall070c	MetalPlates009	plain painted wall panel: plate, not the DANGER sign PaintedMetal017
-dev/valuesand10	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
-dev/valuesand20	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
-dev/valuesand30	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
-dev/valuesand40	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
-dev/valuesand50	sand_01	wild-west/dust sand dev texture: sand (MetalWalkway014 drew the sand terrain as a perforated walkway)
 building_template/courtyard_template005c	rough_plaster_brick_02	crackhouse courtyard walls: brown weathered plaster over brick, not aerial_ground_rock (rubble blotches read as noise on a wall)
 de_aztec/stonework01g	white_sandstone_blocks_02	aztec sandstone blocks: PavingStones052 fallback read as a flat untextured cream face on block sides
 de_aztec/trim128b	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides

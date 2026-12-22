@@ -10,7 +10,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from gsbsp import licence, textures  # noqa: E402
+from gsbsp import licence, materials, rules, textures  # noqa: E402
 
 RULES = os.path.join(os.path.dirname(HERE), "rules", "pbr")
 
@@ -29,13 +29,22 @@ class DevGrid(unittest.TestCase):
     def test_default_is_the_grid_in_the_originals_colour(self):
         table = licence.load()
         for name in ("dev/dev_measuregeneric01", "DEV/DEV_MeasureWall01a", "dev/reflectivity_10", "dev/graygrid",
-                     "customdev/dev_measuregeneric01red", "dev/dev_blendmeasure2"):
+                     "customdev/dev_measuregeneric01red", "dev/dev_blendmeasure2", "dev/valuesand10"):
             r = licence.replacement("pbr_Concrete030", (0.875, 0.5, 0.0), table, name)
             self.assertEqual((r["generic"], r["kind"], r["colour"]), ("devgrid", "generated", [0.875, 0.5, 0.0]), name)
 
+    def test_the_grid_keeps_the_originals_hue(self):
+        r = licence.replacement("pbr_sand_01", (0.558, 0.441, 0.323), licence.load(), "dev/valuesand20")
+        self.assertEqual(r["file"], "textures/gen_devgrid_8f7050.png")    # eighths drew it olive 808060
+
+    def test_the_dev_ladder_is_rungs_not_a_leaf_card(self):
+        res = materials.Resolver(rows=rules.RuleSet().materials_view())
+        props = {"additive": False, "alpha_test": True, "translucent": False, "source": "vmt"}
+        self.assertEqual(res.kind("dev/dev_measureladder01", "devgrid", props), ("ladder", "row"))
+
     def test_a_pin_and_the_other_dev_textures_keep_their_look(self):
         table = licence.load()
-        for name in ("dev/dev_water2", "dev/valuesand10", "dev/dev_hazzardstripe01a", "dev/dev_tvmonitor1a",
+        for name in ("dev/dev_water2", "dev/dev_hazzardstripe01a", "dev/dev_tvmonitor1a",
                      "dev/dev_measurerails01", "models/x/dev_measuregeneric01", "brick/brickwall002"):
             self.assertFalse(licence.dev_grid(name), name)
         r = licence.replacement("flat", (0.5, 0.5, 0.5), table, "dev/dev_measuregeneric01", "flat")

@@ -2671,11 +2671,11 @@ dev/value20	devgrid
 dev/value30	devgrid	
 dev/value60	devgrid	
 dev/value70	devgrid	
-dev/valuesand10	pbr_sand_01	
-dev/valuesand20	pbr_sand_01	
-dev/valuesand30	pbr_sand_01	
-dev/valuesand40	pbr_sand_01	
-dev/valuesand50	pbr_sand_01	
+dev/valuesand10	devgrid	
+dev/valuesand20	devgrid	
+dev/valuesand30	devgrid	
+dev/valuesand40	devgrid	
+dev/valuesand50	devgrid	
 dev_glow/glow_blue_a-02	pbr_PaintedWood001	
 dev_glow/glow_gray-01	pbr_Ground014	
 dev_glow/glow_gray-21	pbr_Tiles011	

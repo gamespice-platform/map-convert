@@ -2,6 +2,8 @@
 # kind is a see-through look (opaque, glass, glass_frosted, fence, grate, bars, ladder, foliage_card, shield, glow) or `opaque` to keep a surface solid; blank rows fall to what the material record implies.
 # Key	kind
 HALFLIFE/{LADDER*	ladder
+# the alpha-tested dev ladder drew as a foliage card (orange noise); it is rungs
+DEV/DEV_MEASURELADDER*	ladder
 */{*	foliage_card
 *STASISSHIELD*	shield
 *BLADEBLUR*	glass_frosted

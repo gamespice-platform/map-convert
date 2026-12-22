@@ -54,6 +54,23 @@ class Plain(unittest.TestCase):
         self.assertEqual([n for n in pins if pbrmap.WATER_UNDERSIDE.search(n)], [])
 
 
+class Solid(unittest.TestCase):
+    CYAN, WHITE = [0.0, 0.98, 0.94], [0.98, 1.0, 1.0]
+
+    def test_neon_and_colour_swatches_keep_their_own_colour(self):
+        table = licence.load()
+        keys = [licence._key(licence.replacement(g, c, table, n)) for n, c, g in
+                (("customs/texblau", self.CYAN, "flat"), ("customs/weiss_neon", self.WHITE, "flat"), ("neon/red", [1.0, 0.0, 0.0], "pbr_PaintedWood003"))]
+        self.assertEqual(keys, [licence.flat_key(self.CYAN), licence.flat_key(self.WHITE), licence.flat_key([1.0, 0.0, 0.0])])
+
+    def test_signs_dull_colours_and_pins_do_not(self):
+        self.assertIsNone(pbrmap.solid_colour("a/neon_sign", self.CYAN))
+        self.assertIsNone(pbrmap.solid_colour("a/wall", [0.5, 0.4, 0.3], "flat"))
+        self.assertIsNone(pbrmap.solid_colour("a/orange_brick", [0.9, 0.5, 0.1], "brick"))
+        r = licence.replacement("metal", self.CYAN, licence.load(), "a/blue_neon", pin="metal")
+        self.assertNotEqual(r["generic"], "flat")
+
+
 class Gate(unittest.TestCase):
     def flat(self, material, free, colour=None):
         doc = {"surfaces": [{"material": material, "free": free, "area": 10.0, "colour": colour}]}

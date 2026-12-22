@@ -98,6 +98,9 @@ def replacement(generic, colour, table, material=None, pin=None):
         colour, generic = (0.0, 0.0, 0.0), "flat"
     elif not pin and generic not in NOT_SOLID and pbrmap.plain(material, measured):
         colour, generic = pbrmap.plain(material, measured), "flat"
+    solid = not pin and generic not in NOT_SOLID and pbrmap.solid_colour(material, measured, generic)
+    if solid:
+        colour, generic = solid, "flat"
     row = table.get(generic) or _library_row(generic)
     how = "table" if row else None
     gid = generic
@@ -108,7 +111,7 @@ def replacement(generic, colour, table, material=None, pin=None):
             gid = "nearest_" + kind
         else:
             row, gid, how = table["flat"], "flat", "flat"
-    if not gid.startswith(pbrmap.GENERIC) and (row["kind"] != "generated" or gid == "flat"):
+    if not gid.startswith(pbrmap.GENERIC) and (row["kind"] != "generated" or gid == "flat") and not solid:
         e = pbrmap.choose(material, colour, row["kind"] if row["kind"] != "generated" else None)
         if e:
             gid, how = pbrmap.GENERIC + e["id"], "library"

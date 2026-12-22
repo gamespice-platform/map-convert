@@ -63,10 +63,10 @@ TRUE_BLACK = 0.03    # sRGB: a texture averaging this has no pixel a player tell
 
 def flat_is_right(material, colour, free):
     """True when the original is itself one flat colour and `free` draws that colour: `tools/toolsblack`, a texture
-    plain black or white by name and measure, or one measured as black."""
+    plain black or white by name and measure, one measured as black, or one bright solid colour (neon)."""
     if material == licence.BLACK_TOOL or colour and max(colour[:3]) <= TRUE_BLACK:
         return free == licence.BLACK_FREE
-    own = pbrmap.plain(material, colour)
+    own = pbrmap.plain(material, colour) or pbrmap.solid_colour(material, colour, "flat" if str(free).startswith("generated:flat:") else None)
     return bool(own) and free == licence.flat_key(own)
 
 

@@ -460,6 +460,7 @@ def wants_set(material):
 _PLAIN = re.compile(r"(?:(?:fg|dev|flat|plain|pure|solid|sky_fake)_)*(?:tools)?(black|white)(?:low|\d+)?(?:_?(?:unlit|nochop|nop|nofog|neon|low|\d+))*")
 PLAIN_BLACK, PLAIN_WHITE = (0.0, 0.0, 0.0), (0.9, 0.9, 0.9)
 PLAIN_WHITE_MIN = 0.85
+SOLID_MIN, SOLID_SATURATION = 0.75, 0.8     # how bright and how saturated a solid colour is
 
 
 def plain(material, colour=None):
@@ -473,6 +474,20 @@ def plain(material, colour=None):
     if not colour:
         return PLAIN_WHITE
     return tuple(colour[:3]) if min(colour[:3]) >= PLAIN_WHITE_MIN else None
+
+
+def solid_colour(material, colour, generic=None):
+    """The measured colour of a texture that is one bright solid colour (neon, a colour swatch), else None. A shared
+    set draws one colour of its own for all of them (white, cyan and blue neon all drew one blue), so these keep
+    their own. By name (`neon`, not a neon sign) or a `flat` generic, and by colour: saturated, or a white neon."""
+    low = str(material or "").lower().replace("\\", "/")
+    neon = "neon" in low and "sign" not in low
+    if not colour or not (neon or generic == "flat"):
+        return None
+    hi, lo = max(colour[:3]), min(colour[:3])
+    if hi >= SOLID_MIN and (hi - lo) / hi >= SOLID_SATURATION or neon and lo >= PLAIN_WHITE_MIN:
+        return tuple(colour[:3])
+    return None
 
 
 def choose(material, colour, kind_hint=None):

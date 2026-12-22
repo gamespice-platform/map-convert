@@ -21,7 +21,7 @@ while IFS= read -r -d '' f; do
         cmp -s "$f" "$DEST/$rel" && continue
     fi
     mkdir -p "$DEST/$(dirname "$rel")"
-    ln -sfn "$f" "$DEST/$rel"
+    ln -sfnr "$f" "$DEST/$rel"   # relative: the PH mirror (map-regen-ph) repeats local paths under its own root
     n=$((n + 1))
 done < <(find "$LIB" \( -type f -o -type l \) -print0)
 echo "refresh_stores: $n links added to $DEST"

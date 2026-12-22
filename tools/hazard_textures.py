@@ -1,0 +1,86 @@
+"""Add our own hazard-stripe sets (CC0) to the PBR library: no CC0 library has one.
+
+Each set is drawn by code here: diagonal stripes of one colour and a near black, worn by seeded speckle, in
+`<library>/gamespice/<id>/` as albedo, flat normal and constant roughness, with one `manifest.tsv` row (source
+GameSpice). `pbrmap` never picks one by colour: a source texture gets one only through `rules/pbr/pins.tsv`.
+`gs_hazard_*` are 4 wide stripe pairs rising to the right (signs/hazard_*), `gs_caution_*` 8 narrow pairs falling
+to the right (metal/prodcaution*). One repeat covers 1 m (`rules/pbr/set_metres.tsv`).
+
+    python3 -P tools/hazard_textures.py [--library DIR]
+"""
+
+import argparse
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+
+from gsbsp import pbrmap  # noqa: E402
+import kenney_prototypes  # noqa: E402
+
+SOURCE = "gamespice"       # the library folder; the manifest row says GameSpice
+URL = "https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py"
+AUTHOR = "TMC (generated for gs-map-convert)"
+LICENCE = "CC0-1.0"
+PX = 512
+ROUGHNESS = 0.6
+DARK = (38, 34, 32)
+COLOURS = {"yellow": (218, 172, 52), "red": (190, 38, 34), "blue": (32, 62, 160), "white": (214, 214, 210),
+           "pink": (188, 30, 90), "black": (72, 72, 72)}
+# id -> (stripe colour, stripe pairs per repeat, rising)
+SETS = {"gs_hazard_%s" % c: (c, 4, True) for c in ("yellow", "red", "blue")}
+SETS.update({"gs_caution_%s" % c: (c, 8, False) for c in COLOURS})
+
+
+def draw(colour, pairs, rising):
+    """The albedo of one set; tiles seamlessly because PX holds a whole number of periods."""
+    from PIL import Image
+    period = PX // pairs
+    rnd = random.Random("%s %d %d" % (colour, pairs, rising))
+    cell = 16
+    wear = [[rnd.random() for _ in range(PX // cell)] for _ in range(PX // cell)]
+    img = Image.new("RGB", (PX, PX))
+    out = img.load()
+    for y in range(PX):
+        for x in range(PX):
+            base = COLOURS[colour] if (x + (y if rising else -y)) % period < period // 2 else DARK
+            k = 0.86 + 0.2 * wear[y // cell][x // cell] + 0.12 * (rnd.random() - 0.5)
+            out[x, y] = tuple(min(255, int(v * k)) for v in base)
+    return img
+
+
+def build(library):
+    """Write every set and merge its rows into `<library>/manifest.tsv`; returns the number of sets."""
+    from PIL import Image, ImageStat
+    rows = []
+    for sid, (colour, pairs, rising) in sorted(SETS.items()):
+        dest = os.path.join(library, SOURCE, sid)
+        os.makedirs(dest, exist_ok=True)
+        im = draw(colour, pairs, rising)
+        im.save(os.path.join(dest, sid + "_Color.png"), optimize=True)
+        r, g, b = (c / 255.0 for c in ImageStat.Stat(im).mean)
+        Image.new("RGB", (64, 64), (128, 128, 255)).save(os.path.join(dest, sid + "_NormalGL.png"))
+        v = round(ROUGHNESS * 255)
+        Image.new("RGB", (64, 64), (v, v, v)).save(os.path.join(dest, sid + "_Roughness.png"))
+        files = sorted(f for f in os.listdir(dest) if f.endswith(".png"))
+        rows.append("\t".join((sid, "GameSpice", URL, AUTHOR, LICENCE, "hazard,stripes,%s" % colour,
+                               "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(files))))
+        open(os.path.join(dest, ".done"), "w").close()
+    kenney_prototypes.merge_manifest(library, SOURCE, rows)
+    return len(rows)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--library", help="the PBR library; default $GS_ART_LIBRARY or ~/art-library/materials")
+    a = ap.parse_args(argv)
+    lib = a.library or pbrmap.library_root()
+    print("hazard_textures: %d sets in %s" % (build(lib), os.path.join(lib, SOURCE)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

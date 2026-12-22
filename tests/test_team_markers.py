@@ -131,6 +131,9 @@ class ArenaSpawnSides(unittest.TestCase):
         right = pts()
         bsp_import.orient_points(right, sp(0, 1000))
         self.assertEqual([p["order"] for p in right], [0, 1, 2])
+        middle = pts()
+        bsp_import.orient_points(middle, sp(600, 400))   # both nearest the middle point: the ends decide
+        self.assertEqual([p["order"] for p in middle], [2, 1, 0])
         axis = [{"position": [x, 0, 0], "order": i} for i, x in enumerate((500, 1000, 0))]   # entity order, not geographic
         bsp_import.orient_points(axis, sp(1000, 0), by_axis=True)
         self.assertEqual([p["order"] for p in axis], [1, 0, 2])

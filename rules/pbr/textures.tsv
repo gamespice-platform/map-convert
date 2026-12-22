@@ -818,7 +818,7 @@ dev/dev_blendmeasure_wvt_patch	pbr_Asphalt003
 dev/dev_concretefloor004a	pbr_herringbone_concrete_tile_02	
 dev/dev_concretefloor006a	pbr_gravel_embedded_concrete_02	
 dev/dev_corrugatedmetal	pbr_Metal037	
-dev/dev_hazzardstripe01a	pbr_rusty_metal_03	
+dev/dev_hazzardstripe01a	pbr_gs_hazard_yellow	
 dev/dev_lowermetaldoor02a	pbr_Metal039	
 dev/dev_lowertank01a	pbr_Concrete005	
 dev/dev_lowerwallmetal01a	pbr_MetalPlates015B	
@@ -1118,7 +1118,12 @@ metal/milwall005	pbr_MetalPlates017A
 metal/offelevdrsa	pbr_Metal061B	
 metal/offgaragedr	pbr_Metal024	
 metal/portwall002	pbr_Metal009	
-metal/prodcaution	pbr_PaintedMetal009	
+metal/prodcaution	pbr_gs_caution_yellow	
+metal/prodcaution_black	pbr_gs_caution_black	
+metal/prodcaution_blue	pbr_gs_caution_blue	
+metal/prodcaution_pink	pbr_gs_caution_pink	
+metal/prodcaution_red	pbr_gs_caution_red	
+metal/prodcaution_white	pbr_gs_caution_white	
 metal/proddoora	pbr_Grate002	
 metal/proddoorb	pbr_DiamondPlate008D	
 metal/prodgratea	pbr_MetalWalkway005	
@@ -1347,6 +1352,7 @@ props/carpetfloor008a	pbr_Carpet015
 props/controlroom_tables001	pbr_MetalWalkway009	
 props/doorbutton002a	pbr_WoodSiding001	
 props/elevatorbutton003b	pbr_Metal047B	
+props/hazardstrip001a	pbr_gs_hazard_yellow	
 props/locks_large	pbr_rusty_metal_shutter	
 props/mailboxwood01a	pbr_Wood020	
 props/metalbox003a	pbr_PaintedMetal006	
@@ -1431,6 +1437,10 @@ senne/space/cktiles-03	pbr_DiamondPlate008D
 senne/space/hazard	pbr_PaintedMetal009	
 senne/space/light1	pbr_Metal020	
 senne/space/redtile01	pbr_rusty_corrugated_iron	
+signs/hazard_blue001	pbr_gs_hazard_blue	
+signs/hazard_red001	pbr_gs_hazard_red	
+signs/hazard_yellow001	pbr_gs_hazard_yellow	
+signs/hazard_yellow001_decal	pbr_gs_hazard_yellow	
 skybox/roofing/roof_05	pbr_patterned_clay_plaster	
 skybox/roofing/roof_06	pbr_patterned_clay_plaster	
 skybox/roofing/roof_08	pbr_patterned_clay_plaster	
@@ -2584,8 +2594,6 @@ de_tides/tides_wooden_arc_door	pbr_Wood042
 de_train/blendgrassdirt001a_wvt_patch	pbr_Grass001	
 de_train/blendgraveldirt001a	pbr_Concrete032	
 de_train/train_blank_billboard	pbr_Bricks019	
-de_train/train_bombsite_arrow_01	pbr_Wood013	
-de_train/train_bombsite_arrow_02	pbr_corrugated_iron	
 de_train/train_brick_wall_01	pbr_Bricks024	
 de_train/train_brick_wall_02	pbr_Bricks065	
 de_train/train_brick_wall_04	pbr_Bricks019	

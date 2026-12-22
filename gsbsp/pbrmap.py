@@ -110,8 +110,8 @@ KIND_CATEGORY = {
     "sand": "ground", "rock": "stone", "stone_block": "stone", "asphalt": "asphalt", "snow": "snow",
     "roof_clay": "roof", "carpet_grey": "fabric", "carpet_pattern": "fabric", "carpet_red": "fabric", "carpet_blue": "fabric",
 }
-# Library sources a texture only gets through a pin, never by name or colour (a prototype grid is no photo).
-PIN_ONLY = frozenset(("kenney",))
+# Library sources a texture only gets through a pin, never by name or colour (a prototype grid or a drawn stripe is no photo).
+PIN_ONLY = frozenset(("kenney", "gamespice"))
 PINS = os.path.join(OUT_DIR, "pins.tsv")
 # The world width one repeat of a set covers. A Polyhaven set's is measured (`set_metres.tsv`, from its
 # published dimensions); an ambientCG set's is its family's, by the letters of its id (estimates: ambientCG

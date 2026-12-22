@@ -26,6 +26,8 @@ DEV/*	flat	0.8,0.8,0.82
 EFFECTS/*	flat
 DECALS/*	invisible
 */DECALS/*	invisible
+# bombsite arrows painted on as translucent decal brushes: no pbr set carries an arrow, and opaque they were slabs
+DE_TRAIN/TRAIN_BOMBSITE_ARROW*	invisible
 TEST_SPEAKERS/*	flat
 
 # --- floors: wood

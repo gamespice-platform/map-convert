@@ -58,16 +58,21 @@ def build(src, library):
             rows.append("\t".join((sid, "Kenney", URL, AUTHOR, LICENCE, "prototype,grid,kenney,%s" % colour.lower(),
                                    "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(files))))
             open(os.path.join(dest, ".done"), "w").close()
+    merge_manifest(library, SOURCE, rows)
+    return len(rows)
+
+
+def merge_manifest(library, source, rows):
+    """Replace `source`'s rows of `<library>/manifest.tsv` with `rows`; other sources' rows are kept."""
     man = os.path.join(library, "manifest.tsv")
     kept = []
     if os.path.isfile(man):
         with open(man, encoding="utf-8") as f:
-            kept = [ln.rstrip("\n") for ln in f if ln.strip() and (ln.startswith("#") or [c.lower() for c in ln.split("\t")[1:2]] != [SOURCE])]
+            kept = [ln.rstrip("\n") for ln in f if ln.strip() and (ln.startswith("#") or [c.lower() for c in ln.split("\t")[1:2]] != [source])]
     tmp = man + ".part"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(kept + rows) + "\n")
     os.replace(tmp, man)
-    return len(rows)
 
 
 def main(argv=None):

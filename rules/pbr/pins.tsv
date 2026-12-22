@@ -120,3 +120,15 @@ metal/citadel_tilefloor016a	Tiles108	near-black tiles, not light grey
 metal/citadel_tilefloor016a_cheap	Tiles108	near-black tiles, not light grey
 metal/ibeam001	Metal038	mid grey steel, not near-black
 metal/ibeam002	Metal038	mid grey steel, not near-black
+metal/prodcaution	gs_caution_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+metal/prodcaution_red	gs_caution_red	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+metal/prodcaution_white	gs_caution_white	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+metal/prodcaution_pink	gs_caution_pink	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+metal/prodcaution_blue	gs_caution_blue	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+metal/prodcaution_black	gs_caution_black	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+signs/hazard_yellow001	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+signs/hazard_red001	gs_hazard_red	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+signs/hazard_blue001	gs_hazard_blue	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+signs/hazard_yellow001_decal	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+dev/dev_hazzardstripe01a	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
+props/hazardstrip001a	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one

@@ -59,11 +59,17 @@ def orient_points(points, spawns, by_axis=False):
         fit_owners(points)
         return
 
-    def nearest(t):
-        return min(points, key=lambda p: min(math.hypot(o[0] - p["position"][0], o[2] - p["position"][2]) for o in team[t]))
+    def reach(t, p):
+        return min(math.hypot(o[0] - p["position"][0], o[2] - p["position"][2]) for o in team[t])
 
-    red, blue = nearest("red"), nearest("blue")
-    if blue is not red and red["order"] > blue["order"]:
+    red, blue = (min(points, key=lambda p: reach(t, p)) for t in ("red", "blue"))
+    if blue is red:
+        # Both teams are nearest one point (a middle point by both spawns, cp-warpath2): the two ends of the line say which way it runs.
+        first, last = (end(points, key=lambda p: p["order"]) for end in (min, max))
+        backward = reach("red", last) + reach("blue", first) < reach("red", first) + reach("blue", last)
+    else:
+        backward = red["order"] > blue["order"]
+    if backward:
         top = max(p["order"] for p in points)
         low = min(p["order"] for p in points)
         for p in points:

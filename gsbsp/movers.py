@@ -405,6 +405,39 @@ def followers(entities):
     return out
 
 
+DOOR_CLASSES = frozenset({"func_door", "func_door_rotating", "func_movelinear"})
+
+
+def animated_doors(entities):
+    """{entity index: mover entity index} for every prop_dynamic whose own animation is the door's visible leaf:
+    a door (DOOR_CLASSES) plays `SetAnimation open` on it, or whatever opens the door also plays it (TF2 spawn doors,
+    cp_station). The runtime cannot play that animation, so the leaf would stand shut and solid in the opened way."""
+    named = {}
+    for i, e in enumerate(entities):
+        t = str(e.get("targetname") or "").lower()
+        if t:
+            named.setdefault(t, []).append(i)
+
+    def cls(i):
+        return str(entities[i].get("classname") or "")
+
+    out = {}
+    for i, e in enumerate(entities):
+        links = outputs(e)
+        anim = [j for o in links if o["input"].lower() == "setanimation" and "open" in o["param"].lower()
+                for j in named.get(o["target"].lower(), []) if cls(j).startswith("prop_dynamic")]
+        if not anim:
+            continue
+        door = i if cls(i) in DOOR_CLASSES else next(
+            (j for o in links if o["input"].lower() in ("open", "toggle")
+             for j in named.get(o["target"].lower(), []) if cls(j) in DOOR_CLASSES), None)
+        if door is None:  # a locker or a dispenser animating by itself: it stays where it is
+            continue
+        for j in anim:
+            out.setdefault(j, door)
+    return out
+
+
 def chain(bsp, first, named, g, scale=_units.VISUAL, limit=512):
     """The corners of a path from `path_track` named `first`, following `target`, as
     [{name, at, speed?, wait?}]; stops at a loop (marked `loop`) or a missing corner."""

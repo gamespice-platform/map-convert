@@ -373,9 +373,11 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
     sizes = sizes or Sizes()
     packed = packed if packed is not None else _models_measure(bsp)
     fol = _movers.followers(bsp.entities)
+    # A door leaf that only its own animation opens is left out: the runtime cannot play it (the door's brush still collides).
+    leaves = _movers.animated_doors(bsp.entities)
     # A prop riding a mover keeps no solid of its own (the mover's brush collides) and names the mover it follows.
     doc = {"entities": [{"classname": e.get("classname", ""), "keys": {**e, "solid": "0"} if i in fol else e}
-                        for i, e in enumerate(bsp.entities)], "static_props": bsp.static_props()}
+                        for i, e in enumerate(bsp.entities) if i not in leaves], "static_props": bsp.static_props()}
     follows = {(_props.norm_model(bsp.entities[i].get("model")), _spot_key(reader.entity_vec(bsp.entities[i]))): j
                for i, j in fol.items()}
     FIT_STATS.clear()

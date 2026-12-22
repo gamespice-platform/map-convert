@@ -51,6 +51,27 @@ class Followers(unittest.TestCase):
             self.assertEqual(by_x[x].get("solid"), 6, by_x[x])
             self.assertNotIn("follows", by_x[x])
 
+    def test_a_door_leaf_only_its_animation_opens_is_left_out(self):
+        def prop(name, x):
+            return {"classname": "prop_dynamic", "targetname": name, "model": DOOR, "origin": "%d 0 0" % x, "solid": "6"}
+
+        def out(target, inp, param=""):
+            return "%s,%s,%s,0,-1" % (target, inp, param)
+        ents = [
+            {"classname": "worldspawn"},
+            {"classname": "func_door", "targetname": "gate", "model": "*1", "OnOpen": out("leaf_a", "SetAnimation", "open")},
+            prop("leaf_a", 0),
+            {"classname": "func_door", "targetname": "gate_b", "model": "*2"},
+            prop("leaf_b", 64),
+            {"classname": "trigger_multiple", "OnStartTouch": out("gate_b", "Open") + "\n" + out("leaf_b", "SetAnimation", "open")},
+            prop("locker", 128),
+            {"classname": "trigger_multiple", "OnStartTouch": out("locker", "SetAnimation", "open")},
+        ]
+        self.assertEqual(movers.animated_doors(ents), {2: 1, 4: 3})
+        shaped = {DOOR: {"stand_in": "lib/door", "centre": [0.0, 0.0, 0.0], "base": 0.0, "turns": 0, "size": 3.3}}
+        drawn = standins.placements(FakeBsp(ents), shaped=shaped, packed={})
+        self.assertEqual([(round(r["at"][0], 2), r.get("solid")) for r in drawn], [(2.44, 6)])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,16 +6,30 @@
 Takes .glb, .gltf, .obj and .fbx. Prints one line per model (triangles, size, materials, textures, bones,
 animations). A row per model puts a stand-in next to what it replaces; each row is framed on its own, so
 compare sizes by the printed numbers. Rest pose only. Needs Blender and ImageMagick (`magick`).
+
+On the dev VM (x-tmc-dev) Blender never runs here: the models and the files they name are copied to a staging
+dir and rendered on a GPU box through gs-bootstrap `tools/gpu.sh blender` ($GPU_SH overrides its path).
 """
 import argparse
+import getpass
+import json
 import math
 import os
+import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 
 VIEWS = (("front", 0, 0), ("right", 90, 0), ("back", 180, 0), ("left", 270, 0), ("3/4", 35, 30), ("top", 0, 90))
 MARK = "MODEL "
+DEV_HOSTS = ("x-tmc-dev",)
+GPU_SH = "/home/gamedev/godot/gs-bootstrap/tools/gpu.sh"
+# what a model may pull in; anything else it names is not copied to the box
+DEP_EXT = {".bin", ".mtl", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".webp", ".dds", ".ktx2", ".tif", ".tiff"}
+DEPTH = ("a", "b")   # a model sits this deep in its own folder, so "../Textures/x.png" stays inside it
 
 
 def parse(argv):
@@ -95,6 +109,101 @@ def render(path, outdir, row, size):
         bpy.ops.render.render(write_still=True)
 
 
+def references(model):
+    """Relative paths of the files a model names: glTF/GLB uris, OBJ materials and maps, FBX textures beside it."""
+    ext, base = os.path.splitext(model)[1].lower(), os.path.dirname(model)
+    names = []
+    if ext in (".gltf", ".glb"):
+        with open(model, "rb") as f:
+            data = f.read()
+        if ext == ".glb":
+            if data[:4] != b"glTF" or len(data) < 20:
+                return []
+            data = data[20:20 + struct.unpack_from("<I", data, 12)[0]]
+        doc = json.loads(data)
+        names = [urllib.parse.unquote(e["uri"]) for k in ("buffers", "images") for e in doc.get(k, [])
+                 if e.get("uri") and not e["uri"].startswith("data:")]
+    elif ext == ".obj":
+        with open(model, errors="replace") as f:
+            libs = [l.split(None, 1)[1].strip() for l in f if l.startswith("mtllib ") and len(l.split()) > 1]
+        for lib in libs:
+            names.append(lib)
+            path = os.path.join(base, lib)
+            if os.path.isfile(path):
+                with open(path, errors="replace") as f:
+                    names += [os.path.join(os.path.dirname(lib), l.split()[-1]) for l in f
+                              if l.strip().lower().startswith(("map_", "bump ", "norm ")) and len(l.split()) > 1]
+    elif ext == ".fbx":
+        for sub in ("", "textures", "Textures"):
+            d = os.path.join(base, sub)
+            if os.path.isdir(d):
+                names += [os.path.join(sub, n) for n in os.listdir(d)]
+    out = []
+    for n in names:
+        n = os.path.normpath(n.replace("\\", "/"))
+        climbs = n.split(os.sep).count("..")
+        if (not os.path.isabs(n) and climbs <= len(DEPTH) and os.path.splitext(n)[1].lower() in DEP_EXT
+                and os.path.isfile(os.path.join(base, n)) and n not in out):
+            out.append(n)
+    return out
+
+
+def stage_models(models, stage):
+    """Copy each model and what it names under stage/models/<row>/; the staged model paths."""
+    staged = []
+    for r, model in enumerate(models):
+        model = os.path.abspath(model)
+        home = os.path.join(stage, "models", str(r), *DEPTH)
+        for rel in [os.path.basename(model)] + references(model):
+            to = os.path.normpath(os.path.join(home, rel))
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            shutil.copyfile(os.path.join(os.path.dirname(model), rel), to)
+        staged.append(os.path.join(home, os.path.basename(model)))
+    return staged
+
+
+def gpu_command(stage, size, models):
+    """gpu.sh as gamedev (who holds the box key): stage over, render, pull the pictures back."""
+    cmd = [os.environ.get("GPU_SH", GPU_SH), "blender", "--stage", stage, "--pull", os.path.join(stage, "out"), "--",
+           "-b", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(stage, "model_sheet.py"),
+           "--", "--inside", os.path.join(stage, "out"), str(size), *models]
+    if getpass.getuser() == "gamedev":
+        return cmd
+    box = ["GPU_BOX=" + os.environ["GPU_BOX"]] if os.environ.get("GPU_BOX") else []
+    return ["sudo", "-n", "-u", "gamedev", "-H", "env", *box, *cmd]
+
+
+def local_command(outdir, size, models):
+    return ["blender", "-b", "--factory-startup", "--python-exit-code", "1", "--python", os.path.abspath(__file__),
+            "--", "--inside", outdir, str(size), *models]
+
+
+def run_blender(cmd, cwd=None):
+    """The MODEL lines of one Blender run."""
+    run = subprocess.run(cmd, capture_output=True, text=True, timeout=2400, cwd=cwd)
+    if run.returncode:
+        sys.exit("blender failed (exit %d):\n%s" % (run.returncode,
+                 "\n".join((run.stdout + run.stderr).splitlines()[-12:])))
+    return [l[len(MARK):] for l in run.stdout.splitlines() if l.startswith(MARK)]
+
+
+def render_all(models, tmp, size):
+    """Every view of every model into tmp, on a GPU box when this is the dev VM; the info lines."""
+    if socket.gethostname().split(".")[0] not in DEV_HOSTS:
+        return run_blender(local_command(tmp, size, [os.path.abspath(m) for m in models]))
+    # /tmp and not $TMPDIR: gamedev has to read it, and the same path is made on the box
+    with tempfile.TemporaryDirectory(prefix="model-sheet-", dir="/tmp") as stage:
+        os.chmod(stage, 0o755)
+        out = os.path.join(stage, "out")
+        os.mkdir(out)
+        os.chmod(out, 0o777)   # gamedev's rsync writes the pictures back into it
+        shutil.copyfile(os.path.abspath(__file__), os.path.join(stage, "model_sheet.py"))
+        lines = run_blender(gpu_command(stage, size, stage_models(models, stage)), cwd="/")
+        for name in os.listdir(out):
+            shutil.copyfile(os.path.join(out, name), os.path.join(tmp, name))
+    return lines
+
+
 def magick(*args):
     subprocess.run(["magick", *args], check=True, timeout=120)
 
@@ -106,13 +215,10 @@ def main(argv=None):
         sys.exit("no such file: %s" % ", ".join(missing))
     with tempfile.TemporaryDirectory() as tmp:
         rows, size = [], "%dx%d" % (a.size, a.size)
-        for r, model in enumerate(a.models):
-            run = subprocess.run(["blender", "-b", "--factory-startup", "--python-exit-code", "1", "--python",
-                                  os.path.abspath(__file__), "--", "--inside", tmp, str(r), str(a.size), os.path.abspath(model)],
-                                 capture_output=True, text=True, timeout=600)
-            if run.returncode:
-                sys.exit("blender failed on %s:\n%s" % (model, "\n".join((run.stdout + run.stderr).splitlines()[-12:])))
-            info = next(l[len(MARK):] for l in run.stdout.splitlines() if l.startswith(MARK))
+        lines = render_all(a.models, tmp, a.size)
+        if len(lines) != len(a.models):
+            sys.exit("blender printed %d of %d models" % (len(lines), len(a.models)))
+        for r, info in enumerate(lines):
             print(info)
             cells = []
             for n, (view, _, _) in enumerate(VIEWS):
@@ -131,7 +237,8 @@ def main(argv=None):
 
 if __name__ == "__main__":
     if "--inside" in sys.argv:
-        out, row, size, model = sys.argv[sys.argv.index("--inside") + 1:]
-        render(model, out, int(row), int(size))
+        out, size, *models = sys.argv[sys.argv.index("--inside") + 1:]
+        for row, model in enumerate(models):
+            render(model, out, row, int(size))
     else:
         sys.exit(main())

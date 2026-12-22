@@ -6,6 +6,12 @@
 # Light fittings (2026-12-22): the originals' shapes, own CC0 (tools/models/fixtures.py). Above every broader light row
 ^(light_fluorescent_basement\w*|lights_florescent01a)$	^fxfluorotray$	0.25	0.12	1.23	box	e8e8e0
 ^groundlight001$	^fxfloorlight$	0.21	0.04	0.21	cyl	d0d0c8
+# See-through (2026-12-22): a block on its end with its cores through, and a hanging curtain of leaves with gaps (tools/models)
+^cinderblock(01a)?$	^dm_cinder_block_upright$	0.2	0.43	0.19	box	8a8a86
+^ivy_01$	^dm_ivy_curtain$	4.96	2.17	0.5	box	4a7a30
+# A wall CCTV camera drew as a film camera, and a lamp on a wall arm as a whole street post hanging in the air
+^camera$	^ph_security_camera_01$	0.62	0.45	0.76	box	303030
+^streetlight$	NONE	1.33	1.31	0.25	box	505458
 ^groundlight002$	^fxfloorlightbig$	0.66	0.11	0.66	cyl	d0d0c8
 ^light_domelight02_(on|off)$	^fxdomelight$	0.34	0.13	0.34	cyl	d8d0b0
 ^walllight001a$	^fxwallbar$|^fxwallbarsteel$	0.13	0.2	0.52	box	d8d8d8

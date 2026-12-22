@@ -56,6 +56,14 @@ class Blocks(unittest.TestCase):
         self.assertEqual(len(got), 4)
         self.assertLess(sum((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) for b in got), 0.35)
 
+    def test_a_picket_fence_keeps_its_narrow_gaps(self):
+        fence = [box(0, 0, z, 250, 2, z + 4) for z in (10, 90)] + [box(x, 0, 0, x + 8, 2, 120) for x in range(0, 242, 12)]     # gaps over two cells: the finest kept
+        got = ownset.shape(fence)
+        across = [b for b in got if b[1] < 0.5 < b[4]]     # what a level line at half height passes through
+        self.assertEqual(len(across), 21)
+        self.assertLess(sum(b[5] - b[2] for b in across), 0.85)
+        self.assertEqual(ownset.shape([box(0, 0, 0, 250, 2, 120)]), [])     # a solid panel stays one block
+
     def test_no_triangles_no_blocks(self):
         self.assertEqual(ownset.blocks(ownset.surface([])), [])
         self.assertEqual(ownset.blocks(ownset.surface([("m", [(0, 0, 0)], [0])])), [])
@@ -101,6 +109,18 @@ class Models(unittest.TestCase):
         self.assertEqual(glb(path)["accessors"][1]["count"], 48)
         with self.assertRaises(ValueError):
             modelmap.ensure_own(self.tmp.name, "own_set_50x100x200_303030_gone000000")
+
+    def test_a_set_measured_again_takes_a_new_id_that_replaces_the_old(self):
+        path = os.path.join(self.tmp.name, "sets.tsv")
+        first, other = [(0, 0, 0, 1, 1, 1)], [(0, 0, 0, 1, 0.5, 1)]
+        ownset.write({self.id: (self.MODEL, first)}, path)
+        self.assertEqual(ownset.revision(self.id, first, path), self.id)
+        new = ownset.revision(self.id, other, path)
+        self.assertNotEqual(new, self.id)
+        self.assertTrue(modelmap.OWN_ID.match(new))
+        ownset.write({new: (self.MODEL, other)}, path)
+        self.assertEqual(list(ownset.load(path)), [new])
+        self.assertEqual(ownset.current(self.id, path), new)
 
     def test_a_model_without_blocks_or_of_another_size_stays_a_box(self):
         for size, model in ((self.SIZE, "models/other.mdl"), ((2.0, 1.0, 0.6), self.MODEL)):

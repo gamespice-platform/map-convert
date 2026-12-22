@@ -6,11 +6,16 @@ into up to MAX_BLOCKS smaller ones, and writes them to `rules/models/own_sets.ts
 generated model is then built from those numbers in the pick's own colour. Only numbers are kept: no vertex, texture or
 other model data leaves the importer.
 
+A flat model (a railing, a picket or wire fence) is covered in its own plane instead, much finer: cut by volume its
+narrow gaps saved too little to be cut at all, and it was drawn as a wall that hides what is behind it.
+
 A set is kept only when its blocks take KEEP_BELOW or less of the single block's volume: a crate or a cabinet is a block.
 """
 
 import os
+import re
 import sys
+import zlib
 
 from . import modeldims
 
@@ -26,6 +31,12 @@ THIN = 0.02         # of the longest side: the least thickness a block is counte
 SAMPLES = 60        # surface samples along the longest side
 CELLS = 36          # cells along the longest side when looking for enclosed space (over a sample step, so a wall has no holes)
 MAX_POINTS = 60000
+FLAT = 0.12         # thinnest side over longest, up to which a model is covered in its plane
+CELL = 1 / 160      # of the longest side: the raster a flat model is covered on
+MAX_RECTS = 128     # pickets and barbed wire; 12 triangles each
+OPEN_BELOW = 0.9    # of its outline: a picket fence covers four fifths and still has to show its gaps
+SMALL = 0.002       # of the covered cells: a rectangle adding less is not worth a box
+FINE, FINE_POINTS = 320, 600000     # sampling for that raster: a sample at least every half cell
 
 _SETS = {}
 
@@ -45,9 +56,32 @@ def load(path=None):
     return _SETS[path]
 
 
+def _base(ident):
+    """A set id without its revision."""
+    return re.sub(r"r[0-9a-f]{4}$", "", ident)
+
+
+def current(base, path=None):
+    """The id the table holds for the set `base` (modelmap.set_id), revised or not; None without one."""
+    return next((k for k in load(path) if _base(k) == base), None)
+
+
+def revision(base, blocks, path=None):
+    """The id for `blocks` measured for `base`. Other blocks than the table holds get a new id: the model and map
+    stores keep a glb by its name, so one rewritten in place would never reach them."""
+    held = current(base, path)
+    if held is None:
+        return base
+    rows = lambda bs: [[int(round(v * 1000)) for v in b] for b in bs]
+    if rows(load(path)[held][1]) == rows(blocks):
+        return held
+    return "%sr%04x" % (base, zlib.crc32(repr(rows(blocks)).encode()) & 0xffff)
+
+
 def write(sets, path):
-    """Writes {id: (model, blocks)} over the table at `path`: the ids given are replaced, the rest kept."""
-    table = dict(load(path))
+    """Writes {id: (model, blocks)} over the table at `path`: the sets given replace their older revisions, the rest are kept."""
+    given = {_base(k) for k in sets}
+    table = {k: v for k, v in load(path).items() if _base(k) not in given}
     table.update(sets)
     with open(path, "w", encoding="utf-8") as f:
         f.write(HEADER)
@@ -57,7 +91,7 @@ def write(sets, path):
     _SETS.pop(path, None)
 
 
-def surface(meshes):
+def surface(meshes, samples=SAMPLES, most=MAX_POINTS):
     """Points over the triangles of `meshes` (mdl.Model.meshes) in the generated model's axes, as an (n, 3) array in
     source units. The runtime turns a stand-in's +Z onto the original's +X, so its z is the original's x and its x the
     original's -z (source y)."""
@@ -71,10 +105,10 @@ def surface(meshes):
         return np.zeros((0, 3))
     t = np.concatenate(tris)
     span = t.reshape(-1, 3).max(0) - t.reshape(-1, 3).min(0)
-    step = max(float(span.max()) / SAMPLES, 1e-6)
+    step = max(float(span.max()) / samples, 1e-6)
     side = np.linalg.norm(t - np.roll(t, 1, axis=1), axis=2).max(1)
     out = [t.reshape(-1, 3)]
-    n = np.clip(np.ceil(side / step).astype(int), 1, SAMPLES)
+    n = np.clip(np.ceil(side / step).astype(int), 1, samples)
     for k in np.unique(n):
         if k == 1:
             continue
@@ -86,8 +120,8 @@ def surface(meshes):
     # one point per cell of half a step: a dense mesh costs no more than a plain one
     _u, first = np.unique(np.floor((p - p.min(0)) / (step / 2)).astype(np.int64), axis=0, return_index=True)
     p = np.concatenate([p[np.sort(first)], [p.min(0), p.max(0)]])
-    if len(p) > MAX_POINTS:
-        p = np.concatenate([p[::len(p) // MAX_POINTS + 1], [p.min(0), p.max(0)]])
+    if len(p) > most:
+        p = np.concatenate([p[::len(p) // most + 1], [p.min(0), p.max(0)]])
     return p
 
 
@@ -222,6 +256,70 @@ def blocks(points, below=KEEP_BELOW):
     return sorted(out) if len(out) > 1 and drawn <= below * whole else []
 
 
+def _largest(full):
+    """(cells, r0, r1, c0, c1) of the largest rectangle of `full` cells."""
+    import numpy as np
+    cols = full.shape[1]
+    height = np.zeros(cols, dtype=int)
+    best = (0, 0, 0, 0, 0)
+    for r in range(full.shape[0]):
+        height = np.where(full[r], height + 1, 0)
+        stack = []
+        for c, h in enumerate(height.tolist() + [0]):
+            start = c
+            while stack and stack[-1][1] >= h:
+                start, tall = stack.pop()
+                got = tall * (c - start)
+                if got > best[0]:
+                    best = (got, r + 1 - tall, r + 1, start, c)
+            stack.append((start, h))
+    return best
+
+
+def panel(points, below=OPEN_BELOW):
+    """The blocks of a flat model, as `blocks` gives them: rectangles in its plane over the cells its surface covers.
+    [] when it is not flat, or covers more than `below` of its outline."""
+    import numpy as np
+    if len(points) < 4:
+        return []
+    lo, hi = points.min(0), points.max(0)
+    span = np.maximum(hi - lo, 1e-6)
+    k = int(span.argmin())
+    if span[k] > FLAT * span.max():
+        return []
+    a, b = (i for i in range(3) if i != k)
+    cell = float(span.max()) * CELL
+    n = np.maximum(np.ceil(span[[a, b]] / cell).astype(int), 1)
+    at = np.minimum(((points[:, [a, b]] - lo[[a, b]]) / span[[a, b]] * n).astype(int), n - 1)
+    full = np.zeros(n, dtype=bool)
+    low, high = np.full(n, np.inf), np.full(n, -np.inf)
+    full[at[:, 0], at[:, 1]] = True
+    np.minimum.at(low, (at[:, 0], at[:, 1]), points[:, k])
+    np.maximum.at(high, (at[:, 0], at[:, 1]), points[:, k])
+    if full.sum() > below * full.size:
+        return []
+    new, out = full.copy(), []     # no two rectangles overlap: faces of two depths over one another flicker
+    while len(out) < MAX_RECTS:
+        got, r0, r1, c0, c1 = _largest(new)
+        if got < max(SMALL * full.sum(), 1):
+            break
+        new[r0:r1, c0:c1] = False
+        # a typical cell's depth, not the deepest: one brace or clip must not thicken the whole rail
+        z0 = float(np.median(low[r0:r1, c0:c1]))
+        z1 = float(np.median(high[r0:r1, c0:c1]))
+        box = np.zeros((2, 3))
+        box[:, a] = r0 / n[0], r1 / n[0]
+        box[:, b] = c0 / n[1], c1 / n[1]
+        box[:, k] = (z0 - lo[k]) / span[k], (z1 - lo[k]) / span[k]
+        out.append(tuple(round(float(v), 3) for v in box.ravel()))
+    return sorted(out) if len(out) > 1 else []
+
+
+def shape(meshes, below=KEEP_BELOW):
+    """The block set of a model: its plane's rectangles when it is flat openwork, else `blocks`."""
+    return panel(surface(meshes, FINE, FINE_POINTS)) or blocks(surface(meshes), below)
+
+
 def cmd(args):
     """Measures a block set for every picks.tsv row drawn as one generated block and moves the row to it."""
     from . import modelmap, modelparts
@@ -240,10 +338,11 @@ def cmd(args):
         _cat, size, _centre, _base = modelmap.target(r[0], cats, dims)
         if size:
             jobs[r[0]] = (i, own.group(1), own.group(5), size)
-    got, missing = modelparts.walk(jobs, args, lambda src, m: blocks(
-        surface(modelparts.read_meshes(src, m)), KEEP_CYL if jobs[m][1] == "cyl" else KEEP_BELOW))
-    sets = {modelmap.set_id(m, jobs[m][3], jobs[m][2]): (m, b) for m, b in got.items() if b}
-    write(sets, os.path.join(folder, TABLE))
+    got, missing = modelparts.walk(jobs, args, lambda src, m: shape(
+        modelparts.read_meshes(src, m), KEEP_CYL if jobs[m][1] == "cyl" else KEEP_BELOW))
+    table = os.path.join(folder, TABLE)
+    sets = {revision(modelmap.set_id(m, jobs[m][3], jobs[m][2]), b, table): (m, b) for m, b in got.items() if b}
+    write(sets, table)
     for m, (i, kind, colour, size) in jobs.items():
         if got.get(m):
             r = lines[i].split("\t")

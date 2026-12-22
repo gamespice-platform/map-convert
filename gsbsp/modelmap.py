@@ -355,8 +355,9 @@ def own_model(root, kind, size, colour, textures=None, model=None):
     w, d = z, x
     kind = "box" if kind == "set" else kind     # a set whose original was measured again has no blocks at its new size
     ident = "own_%s_%dx%dx%d_%s" % (kind, w * 100, h * 100, d * 100, colour)
-    if model and set_id(model, size, colour) in ownset.load():
-        kind, ident = "set", set_id(model, size, colour)     # the original's own blocks, where `ownsets` measured some
+    measured = model and ownset.current(set_id(model, size, colour))
+    if measured:
+        kind, ident = "set", measured     # the original's own blocks, where `ownsets` measured some
     folder = os.path.join(root, "own", ident)
     if _stale(os.path.join(folder, ident + ".glb"), textures):
         _write_own(folder, ident, kind, w, h, d, colour, textures)

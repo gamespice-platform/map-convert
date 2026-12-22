@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gsbsp import modeldims, modelmap, ownset, standins  # noqa: E402
 
-FRAME = re.compile(r"(door[^/]*frame|doorway)[^/]*\.mdl$")
+FRAME = re.compile(r"(door[^/]*frame|doorway|operativespawndoor)[^/]*\.mdl$")   # the last is a surround by another name
 NOT_A_FRAME = re.compile(r"doorandframe|frame[^/]*_door")     # a leaf that comes with its frame is a door
 
 

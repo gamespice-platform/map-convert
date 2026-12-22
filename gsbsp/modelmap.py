@@ -715,9 +715,125 @@ def warn_heavy(rel, path, budget=None):
     return n
 
 
+_ACC = {5121: "B", 5123: "H", 5125: "I", 5126: "f"}
+
+
+def _gltf_doc(path):
+    """(document, its .glb binary chunk or None) of a .glb or .gltf; raises on a file that is neither."""
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:4] != b"glTF":
+        return json.loads(data), None
+    n = struct.unpack_from("<I", data, 12)[0]
+    return json.loads(data[20:20 + n]), data[28 + n:]
+
+
+def one_sided(path):
+    """True for a flat facade with no back: some material is single sided, one horizontal direction has faces covering
+    half the model's extent or more and the opposite one none. The game turns a stand-in by its size, not its front,
+    so such a model (the Kenney retro kit's doors and windows face only -z) is culled from the room it should be seen in."""
+    import struct
+    try:
+        doc, binary = _gltf_doc(path)
+        if all(m.get("doubleSided") for m in doc.get("materials", [])) and doc.get("materials"):
+            return False
+        buffers = []
+        for b in doc.get("buffers", []):
+            if "uri" not in b:
+                buffers.append(binary)
+            else:
+                with open(os.path.join(os.path.dirname(path), b["uri"]), "rb") as f:
+                    buffers.append(f.read())
+
+        def read(i):
+            a = doc["accessors"][i]
+            v = doc["bufferViews"][a["bufferView"]]
+            fmt = "<" + _ACC[a["componentType"]] * (3 if a["type"] == "VEC3" else 1)
+            step = v.get("byteStride") or struct.calcsize(fmt)
+            at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+            return [struct.unpack_from(fmt, buffers[v["buffer"]], at + k * step) for k in range(a["count"])]
+
+        area = {(ax, sg): 0.0 for ax in (0, 2) for sg in (1, -1)}
+        lo, hi = [math.inf] * 3, [-math.inf] * 3
+        nodes = doc.get("nodes", [])
+        stack = [(i, []) for i in doc["scenes"][doc.get("scene", 0)]["nodes"]]
+        while stack:
+            i, above = stack.pop()
+            chain = [nodes[i]] + above          # this node's transform first, then each parent's
+            stack += [(c, chain) for c in nodes[i].get("children", [])]
+            if "mesh" not in nodes[i]:
+                continue
+            for prim in doc["meshes"][nodes[i]["mesh"]]["primitives"]:
+                if prim.get("mode", 4) != 4:
+                    continue
+                pts = [_placed(p, chain) for p in read(prim["attributes"]["POSITION"])]
+                for p in pts:
+                    lo = [min(lo[k], p[k]) for k in range(3)]
+                    hi = [max(hi[k], p[k]) for k in range(3)]
+                idx = [t[0] for t in read(prim["indices"])] if "indices" in prim else list(range(len(pts)))
+                flip = 1.0
+                for n in chain:
+                    m = n.get("matrix")
+                    det = (m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9])
+                           + m[8] * (m[1] * m[6] - m[2] * m[5])) if m else math.prod(n.get("scale", (1, 1, 1)))
+                    flip = -flip if det < 0 else flip
+                for t in range(0, len(idx) - 2, 3):
+                    a, b, c = pts[idx[t]], pts[idx[t + 1]], pts[idx[t + 2]]
+                    u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+                    cr = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+                    length = math.sqrt(sum(x * x for x in cr))
+                    for ax, sg in area:
+                        if length > 0 and cr[ax] * sg * flip > 0.5 * length:
+                            area[(ax, sg)] += length / 2
+        for ax, sg in area:
+            face = (hi[1] - lo[1]) * (hi[2 - ax] - lo[2 - ax])
+            if face > 0 and area[(ax, sg)] >= 0.5 * face and area[(ax, -sg)] < 0.01 * area[(ax, sg)]:
+                return True
+        return False
+    except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error):
+        return False
+
+
+def _placed(p, chain):
+    """Point `p` under the node transforms `chain`, the mesh's own node first."""
+    for n in chain:
+        m = n.get("matrix")
+        if m:
+            p = tuple(m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k] for k in range(3))
+            continue
+        s, (x, y, z, w), t = n.get("scale", (1, 1, 1)), n.get("rotation", (0, 0, 0, 1)), n.get("translation", (0, 0, 0))
+        v = [p[k] * s[k] for k in range(3)]
+        c = (y * v[2] - z * v[1] + w * v[0], z * v[0] - x * v[2] + w * v[1], x * v[1] - y * v[0] + w * v[2])
+        p = (v[0] + 2 * (y * c[2] - z * c[1]) + t[0], v[1] + 2 * (z * c[0] - x * c[2]) + t[1],
+             v[2] + 2 * (x * c[1] - y * c[0]) + t[2])
+    return p
+
+
+def two_sided(src, dst):
+    """Writes a copy of the .glb or .gltf `src` at `dst` with every material double sided. A new file, never an edit of
+    the store's copy: a regen on another box only brings new store files back."""
+    import struct
+    doc, binary = _gltf_doc(src)
+    for m in doc.get("materials") or doc.setdefault("materials", [{}]):
+        m["doubleSided"] = True
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            prim.setdefault("material", 0)
+    head = json.dumps(doc, separators=(",", ":")).encode()
+    if binary is not None:
+        head += b" " * (-len(head) % 4)
+        rest = struct.pack("<I4s", len(binary), b"BIN\0") + binary if binary else b""
+        head = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(head) + len(rest), len(head), b"JSON") + head + rest
+    tmp = "%s.%d" % (dst, os.getpid())
+    with open(tmp, "wb") as f:
+        f.write(head)
+    os.replace(tmp, dst)
+
+
 def ship(row, store, root=None):
     """Copies a picked library model into the shared model store, keeping its library-relative path (a pack's
-    models share its texture folder), and returns that path. A glTF goes with everything beside it."""
+    models share its texture folder), and returns the store path a map draws. A glTF goes with everything beside it."""
     import shutil
     root = root or library_root()
     rel = row["file"]
@@ -731,7 +847,7 @@ def ship(row, store, root=None):
         warn_heavy(rel, src)
         if not os.path.isfile(dst):
             shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
-        return rel
+        return _backed(src, store, rel)
     if not os.path.isfile(dst) or own and os.path.getsize(dst) != os.path.getsize(src):
         shutil.copyfile(src, dst)     # an own model rewritten (textured) replaces the store's older copy
     for uri in missing_uris(src):
@@ -739,4 +855,16 @@ def ship(row, store, root=None):
     tex = os.path.join(os.path.dirname(src), "Textures")
     if os.path.isdir(tex):
         shutil.copytree(tex, os.path.join(os.path.dirname(dst), "Textures"), dirs_exist_ok=True)
-    return rel
+    return rel if own else _backed(src, store, rel)
+
+
+def _backed(src, store, rel):
+    """The store file a map names for the library model `rel`: `rel`, or for a one-sided facade (`one_sided`) a double
+    sided copy beside it."""
+    if not one_sided(src):
+        return rel
+    name, ext = os.path.splitext(rel)
+    both = name + "_2s" + ext
+    if not os.path.isfile(os.path.join(store, both)):
+        two_sided(src, os.path.join(store, both))
+    return both

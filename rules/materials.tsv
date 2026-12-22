@@ -6,5 +6,7 @@ HALFLIFE/{LADDER*	ladder
 *STASISSHIELD*	shield
 *BLADEBLUR*	glass_frosted
 EFFECTS/EXIT*	glow
+# light shafts: stock vmts a map does not pack drew as an opaque slab
+*VOL_LIGHT*	glow
 *ASSAULT_DOOR_DECAL01*	glass_frosted
 *STRIPE_BLUE*	glass_frosted

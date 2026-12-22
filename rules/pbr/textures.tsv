@@ -2728,7 +2728,7 @@ devneons/red_neon	pbr_PaintedWood003
 devneons/white_dev_neon	pbr_OfficeCeiling001	
 devneons/white_neon	flat	
 devneons/yellow_neon	pbr_CorrugatedSteel008A	
-dormantlemon/vol_light001	pbr_Ground014	
+dormantlemon/vol_light001	pbr_white_rough_plaster	
 dust_massive/dust_massive_ground_rock_01	pbr_Ground094A	
 dust_massive/dust_massive_rock_01	pbr_rocks_ground_04	
 easteregg	pbr_MetalPlates002	
@@ -3096,7 +3096,7 @@ metal/stairsatp	pbr_MetalPlates015A
 mirror-map-studios/mms_stonewall7	pbr_PavingStones025	
 models/combine_scanner/scanner_eye	pbr_concrete_wall_001	
 models/de_corse/tree04c	pbr_rocky_terrain_03	
-models/effects/vol_light001	pbr_Ground014	
+models/effects/vol_light001	pbr_white_rough_plaster	
 models/props/cs_assault/de_train_handrails_02	pbr_concrete_wall_009	
 models/props/cs_assault/metal_stairs1	pbr_corrugated_iron_02	
 models/props/cs_assault/metal_stairs2	pbr_Metal046B	
@@ -3322,7 +3322,7 @@ proxychains/sjcontest/paper_3	pbr_Snow009C
 proxychains/sjcontest/red_gradient	pbr_PaintedWood003	
 proxychains/sjcontest/start_lines	pbr_Grass005	
 proxychains/sjcontest/t_fx_smoke_cloud	pbr_PavingStones019	
-proxychains/sjcontest/vol_light001_proxy	pbr_Ground014	
+proxychains/sjcontest/vol_light001_proxy	pbr_white_rough_plaster	
 proxychains/sjcontest/white_unlit	flat	
 qube/blau	pbr_PaintedWood001	
 qube/gelb	pbr_CorrugatedSteel008A	

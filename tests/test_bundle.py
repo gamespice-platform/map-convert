@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -59,6 +60,21 @@ class BundleTest(unittest.TestCase):
             w = make(t, ["a/m.glb", "gone/n.glb"])
             copied, missing = bundle.bundle_world(w, os.path.join(t, "out", "w"))
             self.assertEqual(missing, ["gone/n.glb"])
+
+    def test_a_fixed_copy_missing_from_the_store_is_made_from_its_original(self):
+        def fixed(src, store, rel):
+            out = rel[:-4] + "_ns.glb"
+            open(os.path.join(store, out), "wb").write(b"fixed")
+            return out
+        with tempfile.TemporaryDirectory() as t:
+            w = make(t, ["gone/r_ns.glb"])
+            os.makedirs(os.path.join(t, "store", "gone"), exist_ok=True)
+            open(os.path.join(t, "store", "gone", "r.glb"), "wb").write(b"glb")
+            with mock.patch.object(bundle.modelfix, "fixed_glb", fixed):
+                copied, missing = bundle.bundle_world(w, os.path.join(t, "out", "w"))
+            self.assertEqual((copied, missing), (["gone/r_ns.glb"], []))
+            self.assertEqual(open(os.path.join(t, "out", "w", "models", "gone", "r_ns.glb"), "rb").read(), b"fixed")
+            self.assertFalse(os.path.exists(os.path.join(t, "store", "gone", "r_ns.glb")))
 
 
 class BundlePbrTest(unittest.TestCase):

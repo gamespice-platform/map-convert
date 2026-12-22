@@ -7,12 +7,25 @@ model files its manifest names into `<out>/models/`, and points `model_store` th
 """
 import json
 import os
+import re
 import shutil
+
+from gsbsp import modelfix
 
 
 def _manifest(folder):
     name = os.path.basename(os.path.normpath(folder))
     return os.path.join(folder, name + ".json"), name
+
+
+def _rebuild(root, rel, dest):
+    """Make the fixed copy `rel` (`_ns`, `_4f`, `_lv` of a library glb) in `dest` from its original in the store `root`;
+    False when it is none. A regen writes these into the maps repository's own store, never into the shared library."""
+    m = re.match(r"(.+)_(?:ns|4f|lv)\.glb$", rel)
+    if not m or not os.path.isfile(os.path.join(root, m.group(1) + ".glb")):
+        return False
+    os.makedirs(os.path.join(dest, os.path.dirname(rel)), exist_ok=True)
+    return modelfix.fixed_glb(os.path.join(root, m.group(1) + ".glb"), dest, m.group(1) + ".glb") == rel
 
 
 def bundle_world(folder, out, store=None):
@@ -29,16 +42,18 @@ def bundle_world(folder, out, store=None):
     copied, missing = [], []
     for rel in files:
         src = os.path.join(root, rel)
-        if not os.path.isfile(src):
+        dst = os.path.join(out, "models", rel)
+        made = not os.path.isfile(src) and _rebuild(root, rel, os.path.join(out, "models"))
+        if not made and not os.path.isfile(src):
             missing.append(rel)
             continue
-        dst = os.path.join(out, "models", rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if rel.lower().endswith(".gltf"):
             # A .gltf names its .bin and textures beside it; copy the model's folder, not the one file.
             shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
         else:
-            shutil.copyfile(src, dst)
+            if not made:
+                shutil.copyfile(src, dst)
             # A Kenney glb names `Textures/<map>.png` beside it by uri; without the folder the model draws untextured (white).
             tex = os.path.join(os.path.dirname(src), "Textures")
             if os.path.isdir(tex):

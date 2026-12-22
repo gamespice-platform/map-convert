@@ -339,9 +339,12 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
     from . import licence    # licence imports this module
     lib = load_library(library)
     pins = load_pins(os.path.join(out, "pins.tsv")) if pins is None else pins
-    picks, tints, flat, grid = {}, {}, [], []
+    picks, tints, flat, grid, sand = {}, {}, [], [], []
     for name, (colour, kind) in sorted(seen(roots).items()):
         sid = pins.get(name.lower())
+        if sid is None and licence.dev_sand(name):
+            sand.append(name)
+            continue
         if sid is None and licence.dev_grid(name):    # developer measurement textures keep their grid look
             grid.append(name)
             continue
@@ -361,6 +364,7 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
         f.write("# Source texture name -> PBR library set (bsp.py pbrmap). A pins.tsv row first, then name words, then the nearest average colour in that category.\n")
         other = dict.fromkeys(flat, "flat")
         other.update(dict.fromkeys(grid, licence.DEV_GRID))
+        other.update(dict.fromkeys(sand, licence.DEV_SAND))
         for name in sorted(set(picks) | set(other)):
             f.write("%s\t%s\t%s\n" % (_glob_safe(name), GENERIC + picks[name]["id"] if name in picks else other[name], tints.get(name, "")))
     used = {e["id"]: e for e in picks.values()}

@@ -48,8 +48,8 @@ def _key(r):
 
 # Drawn see-through metalwork: its image is all the colour it has, and eight steps turned rusty brown (0.28, 0.19, 0.13)
 # into olive (surf_aim_akcolt's truss, 2026-12-22). The dev grid is the same: eighths drew dev/valuesand20's sand
-# (0.56, 0.44, 0.32) olive (surf_eternity_v1).
-FINE_COLOUR = ("grate", "bars", "fence", "ladder", "devgrid")
+# (0.56, 0.44, 0.32) olive (surf_eternity_v1); devsand is that texture's own speckled sand.
+FINE_COLOUR = ("grate", "bars", "fence", "ladder", "devgrid", "devsand")
 
 
 def _snap(colour, generic=None):
@@ -81,11 +81,19 @@ def name_colour(material):
 
 DEV_GRID = "devgrid"    # our own drawn measurement grid in the original's colour (gsbsp/textures.py)
 _DEV = re.compile(r"(^|/)dev/|(^|/)dev_measure[^/]*$")
-# dev/ textures that are no flat measurement surface: a liquid, glass, a sign, a screen or lamp, a see-through railing.
+# dev/ textures that are no flat measurement surface: a liquid, glass, a sign, a screen or lamp, a see-through railing, plain sand
+# (valuesand: speckle with no grid in the original).
 # Each keeps what the rules give it.
-_DEV_OTHER = re.compile(r"water|slime|glass|hazz?ard|monitor|tvoverlay|interiorlight|rails")
+_DEV_OTHER = re.compile(r"water|slime|glass|hazz?ard|monitor|tvoverlay|interiorlight|rails|valuesand")
+_DEV_SAND = re.compile(r"(^|/)dev/valuesand\d+$")
+DEV_SAND = "devsand"     # generated speckled sand in the original's colour
 # a dev-style flat colour the compiler measured as black, told by its name (tfcustoms/color_orange)
 _DEV_HUES = {"orange": (0.875, 0.5, 0.0), "grey": (0.5, 0.5, 0.5), "gray": (0.5, 0.5, 0.5), "red": (0.625, 0.25, 0.25), "blu": (0.25, 0.375, 0.625)}
+
+
+def dev_sand(material):
+    """True for dev/valuesand*, plain speckled sand in the original."""
+    return bool(_DEV_SAND.search(str(material or "").lower().replace("\\", "/")))
 
 
 def dev_grid(material):

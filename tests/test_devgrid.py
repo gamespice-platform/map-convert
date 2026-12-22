@@ -29,13 +29,19 @@ class DevGrid(unittest.TestCase):
     def test_default_is_the_grid_in_the_originals_colour(self):
         table = licence.load()
         for name in ("dev/dev_measuregeneric01", "DEV/DEV_MeasureWall01a", "dev/reflectivity_10", "dev/graygrid",
-                     "customdev/dev_measuregeneric01red", "dev/dev_blendmeasure2", "dev/valuesand10"):
+                     "customdev/dev_measuregeneric01red", "dev/dev_blendmeasure2"):
             r = licence.replacement("pbr_Concrete030", (0.875, 0.5, 0.0), table, name)
             self.assertEqual((r["generic"], r["kind"], r["colour"]), ("devgrid", "generated", [0.875, 0.5, 0.0]), name)
 
-    def test_the_grid_keeps_the_originals_hue(self):
-        r = licence.replacement("pbr_sand_01", (0.558, 0.441, 0.323), licence.load(), "dev/valuesand20")
-        self.assertEqual(r["file"], "textures/gen_devgrid_8f7050.png")    # eighths drew it olive 808060
+    def test_dev_sand_is_speckle_in_the_originals_colour_not_a_grid(self):
+        shared = {c[0]: c[1] for c in rows("textures.tsv")}
+        for n in range(10, 100, 10):
+            name = "dev/valuesand%d" % n
+            self.assertFalse(licence.dev_grid(name), name)
+            self.assertEqual(shared.get(name), licence.DEV_SAND, name)
+        r = licence.replacement(licence.DEV_SAND, (0.558, 0.441, 0.323), licence.load(), "dev/valuesand20")
+        self.assertEqual((r["kind"], r["file"]), ("generated", "textures/gen_devsand_8f7050.png"))    # eighths drew it olive
+        self.assertNotEqual(textures.generate("devsand", r["colour"]), textures.generate("devgrid", r["colour"]))
 
     def test_the_dev_ladder_is_rungs_not_a_leaf_card(self):
         res = materials.Resolver(rows=rules.RuleSet().materials_view())

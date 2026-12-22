@@ -24,6 +24,9 @@ def generate(generic, colour, size=128, grain=0.12):
     colour = [min(1.0, max(0.0, float(c))) for c in (colour or (0.5, 0.5, 0.5))[:3]]
     if generic == "devgrid":
         return dev_grid(colour)
+    blotch, speck = 2.0, 0.5
+    if generic == "devsand":    # fine speckle with faint blotches, fading as the original gets paler
+        grain, blotch, speck = 0.04 + 0.16 * (1.0 - sum(colour) / 3), 0.5, 1.4
     rng = random.Random("%s:%s" % (generic, ",".join("%.3f" % c for c in colour)))
     cells = 8
     lattice = [[rng.random() for _ in range(cells)] for _ in range(cells)]
@@ -41,7 +44,7 @@ def generate(generic, colour, size=128, grain=0.12):
             c = lattice[(y0 + 1) % cells][x0 % cells]
             d = lattice[(y0 + 1) % cells][(x0 + 1) % cells]
             v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
-            n = (v - 0.5) * 2 * grain + (fine[y][x] - 0.5) * grain * 0.5
+            n = (v - 0.5) * blotch * grain + (fine[y][x] - 0.5) * grain * speck
             row += [min(255, max(0, round((ch + n) * 255))) for ch in colour]
         rows.append(row)
     return _png(size, size, rows)

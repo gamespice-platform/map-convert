@@ -468,6 +468,26 @@ def glass_kind(generic, classname):
     return "glass" if classname in GLASS_CLASSES else None
 
 
+def pinned_over_card(surfaces, pinned, texture):
+    """A cut-out material with no name hint draws the leaf-card look; where a person pinned a photo set
+    on it (banners, shirts, tapestries, printed signs) it draws that set, solid. `pinned(material)` and
+    `texture(material)` are `rules.RuleSet`'s. Returns the material names changed."""
+    changed = set()
+    for s in surfaces:
+        pin = pinned(s.material) if s.glass == "foliage_card" else None
+        if not str(pin or "").startswith(_pbrmap.GENERIC) or (s.props or {}).get("why") != "alpha_test":
+            continue
+        if _materials._card_by_name(s.material.upper()):
+            continue
+        hit = texture(s.material)
+        s.glass, s.generic = None, pin
+        s.tint = list(hit[1]) if hit and hit[1] else None
+        s.props = dict(s.props, translucent=False, alpha_test=False, why="pin")
+        s.two_sided = s.props["two_sided"]
+        changed.add(s.material)
+    return changed
+
+
 def decal_kind(generic):
     """The decal kind (a generic id starting `decal_`, from `source_textures.tsv`) or None: a surface the
     runtime draws alpha-blended over the face under it (parking lines, a painted sign, a fade to black)."""

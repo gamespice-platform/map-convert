@@ -106,6 +106,7 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
                                   moved=(m.sky["camera"], m.sky["scale"]) if m.sky and m.sky.get("scale") else None)
     stairs(props, m)
     big_models(bsp, props, m, packed, rs, scale, y0, sky, keep)
+    mesh.pinned_over_card(m.surfaces, rs.pinned, rs.texture)
     doc = mesh.write(m, out, credit=credit, name=name, extra=extra)
     from . import importer
     from . import models as _models

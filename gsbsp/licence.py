@@ -12,6 +12,7 @@ listed by `environment.sounds` and carry an empty `stand_in` until a free file i
 import collections
 import os
 import re
+import sys
 
 from . import modelmap
 from . import nearest as _nearest
@@ -126,6 +127,8 @@ def replacement(generic, colour, table, material=None, pin=None):
     if solid:
         colour, generic = solid, "flat"
     row = table.get(generic) or _library_row(generic)
+    if pin == generic and row is None and str(pin or "").startswith(pbrmap.GENERIC) and pbrmap.library():
+        print("warning: %s is pinned to %s, which the art library does not hold; it draws the nearest set" % (material, pin), file=sys.stderr)
     how = "table" if row else None
     gid = generic
     if row is None:

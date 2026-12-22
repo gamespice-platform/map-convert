@@ -110,3 +110,13 @@ wwii/roof/roof01	RoofingTiles004	sturm dark slate roof: grey tiles, not the red 
 wwii/roof/roof1_diffuse	grey_roof_tiles	sturm grey roof, as roof01
 wwii/roof/roof2_black_diffuse	grey_roof_tiles	sturm grey roof, as roof01
 wwii/roof/rooftile_02_diffuse	grey_roof_tiles	sturm light grey roof, as roof01 (the library has no lighter grey roof)
+concrete/floor_carpet001	Fabric049	dark grey carpet, not red carpet
+concrete/floor_carpet002	Fabric009	dark red carpet, not orange weave
+concrete/concretefloor002b	Concrete008	light floor slabs, not dark grey
+concrete/concretewall002b	Concrete034	light grey concrete, not dark brown-grey
+concrete/concretewall008b	Concrete034	near-white concrete, not dark brown-grey
+concrete/concretewall013a	Concrete009	mid grey concrete, not near-white
+metal/citadel_tilefloor016a	Tiles108	near-black tiles, not light grey
+metal/citadel_tilefloor016a_cheap	Tiles108	near-black tiles, not light grey
+metal/ibeam001	Metal038	mid grey steel, not near-black
+metal/ibeam002	Metal038	mid grey steel, not near-black

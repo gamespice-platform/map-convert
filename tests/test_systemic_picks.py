@@ -9,7 +9,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from gsbsp import modelmap, ownset, rules, standins  # noqa: E402
+from gsbsp import modelmap, ownset, rules, standins, texgate  # noqa: E402
 
 
 def picks():
@@ -49,6 +49,21 @@ class Systemic(unittest.TestCase):
         r = rules.RuleSet([rules.load_tier("converter", os.path.join(ROOT, "rules"))])
         for name in ("models/effects/vol_light001", "dormantlemon/vol_light001"):
             self.assertEqual((r.material(name, None) or {}).get("kind"), "glow", name)
+
+    def test_common_stock_textures_keep_their_colour(self):
+        """Each set is within the texture gate's limit of the colour the maps measured for the original."""
+        lib = os.environ.get("GS_ART_LIBRARY", "/home/gamedev/art-library/materials")
+        if not os.path.isfile(os.path.join(lib, "manifest.tsv")):
+            self.skipTest("no PBR library")
+        sets = texgate.load_sets(lib)
+        with open(os.path.join(ROOT, "rules", "pbr", "textures.tsv")) as fh:
+            rows = dict(line.split("\t")[:2] for line in fh if "\t" in line and not line.startswith("#"))
+        for name, colour in (("concrete/floor_carpet001", (0.21, 0.21, 0.22)), ("concrete/floor_carpet002", (0.45, 0.2, 0.18)),
+                             ("concrete/concretefloor002b", (0.73, 0.65, 0.57)), ("concrete/concretewall002b", (0.69, 0.7, 0.69)),
+                             ("concrete/concretewall008b", (0.79, 0.78, 0.76)), ("concrete/concretewall013a", (0.55, 0.55, 0.55)),
+                             ("metal/citadel_tilefloor016a", (0.12, 0.11, 0.08)), ("metal/ibeam001", (0.4, 0.37, 0.37)),
+                             ("metal/ibeam002", (0.39, 0.36, 0.36))):
+            self.assertLessEqual(texgate.distance(colour, sets[rows[name][len("pbr_"):]][0]), texgate.WRONG, name)
 
 
 if __name__ == "__main__":

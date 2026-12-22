@@ -3,8 +3,9 @@
 #   tools/refresh_stores.sh <maps repo> [library]      (library: $GS_MODEL_LIBRARY, $GS_MODEL_LIBRARY, ~/art-library/models)
 # `<maps repo>/.stores/model-library` is mostly symlinks into the library, made once; a model added to the library later (a new
 # kit, a new `own` stand-in) was missing and storepack/regen failed on it. This adds a link for every library file the store lacks
-# (or links to nothing), and never touches a file already there (regen writes real copies of generated models, `.import` files
-# are the engine's). Idempotent; prints the number of links added.
+# (or links to nothing). A file already there stays (regen writes real copies of generated models, `.import` files are the
+# engine's), except a kit glb (dotmap/) the library has a newer, different version of: stores still held the untextured
+# first exports. Idempotent; prints the number of links added.
 set -euo pipefail
 [ $# -ge 1 ] || { echo "usage: tools/refresh_stores.sh <maps repo> [library]" >&2; exit 2; }
 DEST="$(cd "$1" && pwd)/.stores/model-library"
@@ -15,7 +16,10 @@ LIB="$(cd "$LIB" && pwd)"
 n=0
 while IFS= read -r -d '' f; do
     rel="${f#"$LIB"/}"
-    [ -e "$DEST/$rel" ] && continue
+    if [ -e "$DEST/$rel" ]; then
+        [[ $rel == dotmap/*.glb && $f -nt "$DEST/$rel" ]] || continue
+        cmp -s "$f" "$DEST/$rel" && continue
+    fi
     mkdir -p "$DEST/$(dirname "$rel")"
     ln -sfn "$f" "$DEST/$rel"
     n=$((n + 1))

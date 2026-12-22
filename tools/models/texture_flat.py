@@ -8,30 +8,41 @@ For every material of a glb with no baseColorTexture this embeds a small tileabl
 (the factor stays as the tint) and rewrites TEXCOORD_0 of each primitive using that material by
 projecting positions along the dominant normal axis at TILE_M metres per repeat. Idempotent:
 a glb whose materials are all textured is left untouched.
+
+The 25 cm seam grid suits plate and masonry, not wood or cardboard (a crate read as stone blocks): materials named for wood
+get a plank grain and soft ones (card, cloth, glass, foliage) a seamless grime, also where an earlier run left the grid.
 """
-import json, struct, sys, zlib
+import json, re, struct, sys, zlib
 from pathlib import Path
 
 TILE_M = 0.5
 SIZE = 64
+WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark")
+SOFT = re.compile(r"card|box_(tape|print)|cloth|fabric|canvas|rubber|leaf|leaves|foliage|plant|skin|glass|pane|glow")
 
 
-def _png(size, seed):
-    """A grayscale grime image (mean ~0.75, panel seams every half tile) as PNG bytes; wrapped value noise from a small lcg."""
+def _kind(name):
+    name = (name or "").lower()
+    return "wood" if WOOD.search(name) else "soft" if SOFT.search(name) else "panel"
+
+
+def _png(size, seed, kind="panel"):
+    """A grayscale image (mean ~0.75) as PNG bytes, wrapped value noise from a small lcg: "panel" grime with seams every half
+    tile, "soft" the same grime without them, "wood" grain streaks along u."""
     s = (seed * 2654435761 + 12345) & 0xFFFFFFFF
-    cells = 8
+    cx, cy = (2, 24) if kind == "wood" else (8, 8)
     grid = []
-    for _ in range(cells * cells):
+    for _ in range(cx * cy):
         s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
         grid.append((s >> 16) / 65535.0)
 
     def g(a, b):
-        return grid[(b % cells) * cells + (a % cells)]
+        return grid[(b % cy) * cx + (a % cx)]
     rows = []
     for y in range(size):
         row = bytearray([0])
         for x in range(size):
-            gx, gy = x * cells / size, y * cells / size
+            gx, gy = x * cx / size, y * cy / size
             x0, y0 = int(gx), int(gy)
             fx, fy = gx - x0, gy - y0
             top = g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx
@@ -40,7 +51,7 @@ def _png(size, seed):
             s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
             grain = ((s >> 16) / 65535.0 - 0.5) * 0.12
             v = 0.55 + 0.45 * n + grain
-            if x % 32 < 2 or y % 32 < 2:  # panel seams: read as built, not as one flat colour
+            if kind == "panel" and (x % 32 < 2 or y % 32 < 2):  # panel seams: read as built, not as one flat colour
                 v *= 0.6
             row.append(max(0, min(255, int(v * 255))))
         rows.append(bytes(row))
@@ -87,23 +98,46 @@ def _add_uv(j, binb, at):
     at["TEXCOORD_0"] = len(j["accessors"]) - 1
 
 
-def texture_glb(path, png=None):
-    """Texture one glb in place (with `png`, else the seamed grime). Returns the materials textured (0 = untouched)."""
-    j, binb = _read(path)
-    mats = j.get("materials", [])
-    todo = {i for i, m in enumerate(mats) if "baseColorTexture" not in m.get("pbrMetallicRoughness", {})}
-    if not todo:
-        return 0
+def _add_texture(j, binb, png):
+    """Embeds `png` as a repeating texture and returns its index."""
+    binb += b"\0" * (-len(binb) % 4)
     start = len(binb)
-    png = png or _png(SIZE, len(mats))
     binb += png
     j.setdefault("bufferViews", []).append({"buffer": 0, "byteOffset": start, "byteLength": len(png)})
     j.setdefault("images", []).append({"bufferView": len(j["bufferViews"]) - 1, "mimeType": "image/png"})
     j.setdefault("samplers", []).append({"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497})
     j.setdefault("textures", []).append({"sampler": len(j["samplers"]) - 1, "source": len(j["images"]) - 1})
-    tex = len(j["textures"]) - 1
-    for i in todo:
-        mats[i].setdefault("pbrMetallicRoughness", {})["baseColorTexture"] = {"index": tex}
+    return len(j["textures"]) - 1
+
+
+def _has_grid(j, binb, material, seed):
+    """True when the material's texture is the seamed grime an earlier run embedded."""
+    ref = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+    if ref is None:
+        return False
+    image = j["images"][j["textures"][ref["index"]]["source"]]
+    if "bufferView" not in image:
+        return False
+    view = j["bufferViews"][image["bufferView"]]
+    start = view.get("byteOffset", 0)
+    return bytes(binb[start:start + view["byteLength"]]) == _png(SIZE, seed)
+
+
+def texture_glb(path, png=None):
+    """Texture one glb in place (with `png`, else by material name). Returns the materials textured (0 = untouched)."""
+    j, binb = _read(path)
+    mats = j.get("materials", [])
+    todo = {i for i, m in enumerate(mats) if "baseColorTexture" not in m.get("pbrMetallicRoughness", {})}
+    regrid = set() if png else {i for i, m in enumerate(mats) if i not in todo and _kind(m.get("name")) != "panel"
+                                and _has_grid(j, binb, m, len(mats))}
+    if not todo and not regrid:
+        return 0
+    made = {}
+    for i in sorted(todo | regrid):
+        kind = "given" if png else _kind(mats[i].get("name"))
+        if kind not in made:
+            made[kind] = _add_texture(j, binb, png or _png(SIZE, len(mats), kind))
+        mats[i].setdefault("pbrMetallicRoughness", {})["baseColorTexture"] = {"index": made[kind]}
     done = set()
     for mesh in j.get("meshes", []):
         for p in mesh["primitives"]:
@@ -130,7 +164,7 @@ def texture_glb(path, png=None):
                 struct.pack_into("<2f", binb, tb + v * ts, u / TILE_M, w / TILE_M)
     j["buffers"][0]["byteLength"] = len(binb)
     _write(path, j, binb)
-    return len(todo)
+    return len(todo | regrid)
 
 
 def main(args):

@@ -43,6 +43,26 @@ class T(unittest.TestCase):
             self.assertEqual(tf.texture_glb(p), 0)
             self.assertEqual(open(p, "rb").read(), before)
 
+    def test_wood_has_no_grid_and_an_old_grid_is_replaced(self):
+        def image(path):
+            j, b = tf._read(path)
+            ref = j["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+            view = j["bufferViews"][j["images"][j["textures"][ref]["source"]]["bufferView"]]
+            return bytes(b[view["byteOffset"]:][:view["byteLength"]])
+
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.glb")
+            make_glb(p)
+            tf.texture_glb(p)  # nameless: the seamed panel grime, as every stand-in was textured before
+            j, b = tf._read(p)
+            j["materials"][0]["name"] = "crate_plank"
+            tf._write(p, j, b)
+            self.assertEqual(tf.texture_glb(p), 1)
+            self.assertEqual(image(p), tf._png(tf.SIZE, 1, "wood"))
+            before = open(p, "rb").read()
+            self.assertEqual(tf.texture_glb(p), 0)
+            self.assertEqual(open(p, "rb").read(), before)
+
 
 if __name__ == "__main__":
     unittest.main()

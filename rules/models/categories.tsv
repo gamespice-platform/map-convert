@@ -125,6 +125,8 @@
 ^(\w*pipe\w*|operative_tube_\w+|duct_fan|concrete_pipe\d+|hvac_duct\w+|3pipe_\w+|2pipe_\w+|spawn_room_pipes|utilitypolemount01a)$	NONE	0.3	0.3	1.0	cyl	6a6a68
 ^(basketball|apple2|pumpkin_\d+|pumpkin_explode|orange_cone001|can_crushed\d+|wagonwheel001|water_barrel_cluster)$	NONE	0.3	0.3	0.3	cyl	b0703a
 # The wide sliding door leaf stays unpicked so the shape match draws a real door; the row below made it a grey slab (2026-12-22)
+# The narrow spawn-door leaf drew as a grey box: our own ribbed steel leaf (tools/models/doors.py)
+^door_slide_door$	^dm_slidedoor$	1.68	2.27	0.05	box	6a6a68
 ^door_slide_large_door$	NONE	1.0	2.0	0.1	none	6a6a68
 ^(door_slide_\w+|door_grate\d+_\w+|spawnroom_door_\w+|doorframe\w*|vault_door|door01a)$	NONE	1.0	2.0	0.1	box	6a6a68
 ^(train_flatcar_\w+|train_enginecar|mining_car_metal|pickup03|container01|train_signal002|tools_\w+|goldstack|crumpled|outlet|lightswitch|phone|sink001|coffin_01|wood_pile|bookcase_132_\d+|shelf_props01|computer_cart02|tools_rack|sign_wood_cap001)$	NONE	1.0	1.0	1.0	box	7a6a58

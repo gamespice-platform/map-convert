@@ -1437,8 +1437,8 @@ senne/space/cktiles-03	pbr_DiamondPlate008D
 senne/space/hazard	pbr_PaintedMetal009	
 senne/space/light1	pbr_Metal020	
 senne/space/redtile01	pbr_rusty_corrugated_iron	
-signs/hazard_blue001	pbr_gs_hazard_blue	
-signs/hazard_red001	pbr_gs_hazard_red	
+signs/hazard_blue001	pbr_gs_hazard_blue_white	
+signs/hazard_red001	pbr_gs_hazard_red_white	
 signs/hazard_yellow001	pbr_gs_hazard_yellow	
 signs/hazard_yellow001_decal	pbr_gs_hazard_yellow	
 skybox/roofing/roof_05	pbr_patterned_clay_plaster	

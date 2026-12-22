@@ -1,9 +1,10 @@
 """Add our own hazard-stripe sets (CC0) to the PBR library: no CC0 library has one.
 
-Each set is drawn by code here: diagonal stripes of one colour and a near black, worn by seeded speckle, in
+Each set is drawn by code here: diagonal stripes of one colour and a near black (white for the red and blue team
+hazard signs), worn by seeded speckle, in
 `<library>/gamespice/<id>/` as albedo, flat normal and constant roughness, with one `manifest.tsv` row (source
 GameSpice). `pbrmap` never picks one by colour: a source texture gets one only through `rules/pbr/pins.tsv`.
-`gs_hazard_*` are 4 wide stripe pairs rising to the right (signs/hazard_*), `gs_caution_*` 8 narrow pairs falling
+`gs_hazard_*` are 4 wide stripe pairs rising to the right (signs/hazard_*; red and blue are `_white`), `gs_caution_*` 8 narrow pairs falling
 to the right (metal/prodcaution*). One repeat covers 1 m (`rules/pbr/set_metres.tsv`).
 
     python3 -P tools/hazard_textures.py [--library DIR]
@@ -30,12 +31,14 @@ ROUGHNESS = 0.6
 DARK = (38, 34, 32)
 COLOURS = {"yellow": (218, 172, 52), "red": (190, 38, 34), "blue": (32, 62, 160), "white": (214, 214, 210),
            "pink": (188, 30, 90), "black": (72, 72, 72)}
-# id -> (stripe colour, stripe pairs per repeat, rising)
-SETS = {"gs_hazard_%s" % c: (c, 4, True) for c in ("yellow", "red", "blue")}
-SETS.update({"gs_caution_%s" % c: (c, 8, False) for c in COLOURS})
+WHITE = (206, 204, 196)
+# id -> (stripe colour, stripe pairs per repeat, rising, the other stripe's colour)
+SETS = {"gs_hazard_yellow": ("yellow", 4, True, DARK)}
+SETS.update({"gs_hazard_%s_white" % c: (c, 4, True, WHITE) for c in ("red", "blue")})
+SETS.update({"gs_caution_%s" % c: (c, 8, False, DARK) for c in COLOURS})
 
 
-def draw(colour, pairs, rising):
+def draw(colour, pairs, rising, other):
     """The albedo of one set; tiles seamlessly because PX holds a whole number of periods."""
     from PIL import Image
     period = PX // pairs
@@ -46,7 +49,7 @@ def draw(colour, pairs, rising):
     out = img.load()
     for y in range(PX):
         for x in range(PX):
-            base = COLOURS[colour] if (x + (y if rising else -y)) % period < period // 2 else DARK
+            base = COLOURS[colour] if (x + (y if rising else -y)) % period < period // 2 else other
             k = 0.86 + 0.2 * wear[y // cell][x // cell] + 0.12 * (rnd.random() - 0.5)
             out[x, y] = tuple(min(255, int(v * k)) for v in base)
     return img
@@ -56,10 +59,10 @@ def build(library):
     """Write every set and merge its rows into `<library>/manifest.tsv`; returns the number of sets."""
     from PIL import Image, ImageStat
     rows = []
-    for sid, (colour, pairs, rising) in sorted(SETS.items()):
+    for sid, (colour, pairs, rising, other) in sorted(SETS.items()):
         dest = os.path.join(library, SOURCE, sid)
         os.makedirs(dest, exist_ok=True)
-        im = draw(colour, pairs, rising)
+        im = draw(colour, pairs, rising, other)
         im.save(os.path.join(dest, sid + "_Color.png"), optimize=True)
         r, g, b = (c / 255.0 for c in ImageStat.Stat(im).mean)
         Image.new("RGB", (64, 64), (128, 128, 255)).save(os.path.join(dest, sid + "_NormalGL.png"))

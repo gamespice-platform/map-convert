@@ -619,8 +619,8 @@ pbr_gs_caution_pink	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert
 pbr_gs_caution_red	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_caution_white	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_caution_yellow	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
-pbr_gs_hazard_blue	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
-pbr_gs_hazard_red	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
+pbr_gs_hazard_blue_white	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
+pbr_gs_hazard_red_white	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_hazard_yellow	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_hangar_concrete_floor	pbr	polyhaven	https://polyhaven.com/a/hangar_concrete_floor	Dimitrios Savva	CC0-1.0
 pbr_herringbone_concrete_tile_02	pbr	polyhaven	https://polyhaven.com/a/herringbone_concrete_tile_02	Charlotte Baglioni	CC0-1.0

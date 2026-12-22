@@ -54,6 +54,10 @@ class Systemic(unittest.TestCase):
         self.assertNotIn("models/props_gameplay/door_slide_large_door.mdl", picks())
         self.assertEqual(category("door_slide_large_door")["shape"], "none")
 
+    def test_narrow_sliding_door_is_a_door_model(self):
+        self.assertEqual(picks()["models/props_gameplay/door_slide_door.mdl"][1], "dm_slidedoor")
+        self.assertTrue(category("door_slide_door")["lib"][0].search("dm_slidedoor"))
+
     def test_light_shafts_glow(self):
         r = rules.RuleSet([rules.load_tier("converter", os.path.join(ROOT, "rules"))])
         for name in ("models/effects/vol_light001", "dormantlemon/vol_light001"):

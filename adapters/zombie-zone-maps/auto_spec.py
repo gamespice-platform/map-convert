@@ -21,7 +21,9 @@ from gsbsp import reader  # noqa: E402
 STORE = os.environ.get("GSBSP_STORE", os.path.expanduser("~/mapsrc/store"))
 SURVIVORS = ["info_player_human", "info_player_counterterrorist", "info_player_start"]
 ZOMBIES = ["info_player_zombie", "info_player_undead", "info_player_terrorist"]
-PROPS = {  # model name fragments -> Kenney ids, the families every converted map shares
+PROPS = {  # model name words -> Kenney ids, the families every converted map shares
+    "cardboard": "furniture_cardboard_box_closed", "cardboardbox": "furniture_cardboard_box_closed",
+    "pushcart": "survival_box-open", "cart": "survival_box-open",
     "car": "cars_sedan", "truck": "cars_truck", "barrel": "survival_barrel", "oildrum": "survival_barrel",
     "crate": "survival_box", "box": "survival_box", "chair": "furniture_chair", "table": "furniture_table",
     "desk": "furniture_table", "couch": "furniture_lounge_sofa", "bed": "furniture_bed_single",
@@ -29,6 +31,29 @@ PROPS = {  # model name fragments -> Kenney ids, the families every converted ma
     "monitor": "furniture_television_modern", "toilet": "furniture_toilet", "sink": "furniture_bathroom_sink",
     "dumpster": "roads_dumpster", "pallet": "urban_pallet", "bench": "furniture_bench", "fence": "survival_fence",
 }
+# Words that may be glued to a key and leave it the same kind of thing. A bare substring match stood
+# sedans where the source had cardboard boxes and pushcarts, and trees where it had street signs.
+BEFORE = ("arm", "banana", "bankdepo", "bar", "bath", "blue", "book", "breen", "cardboard", "coffee", "console",
+          "electrical", "file", "foot", "furniture", "furniturearm", "giant", "kitchen", "largetool", "leather", "med",
+          "metal", "mobile", "money", "office", "palm", "pharm", "plastic", "pool", "power", "sixpack", "smalltool",
+          "sofa", "tool", "trash", "veg", "wood", "wooden", "work")
+AFTER = ("antique", "bay", "coffee", "frame", "kitchen", "unit", "warning")
+# A name that also says one of these is a part or a fitting of the thing, not the thing.
+NOT = {"car": ("battery", "door", "hoist", "seat", "seats", "tire", "wheel"), "truck": ("tire", "wheel"),
+       "toilet": ("door",), "tree": ("skybox",), "box": ("skybox",)}
+
+
+def prop_id(model):
+    """The Kenney id for a model path, matched on whole words of the file name, or None."""
+    words = re.findall(r"[a-z]+", model.lower().rsplit("/", 1)[-1].rsplit(".", 1)[0])
+    for key, cid in PROPS.items():
+        forms = [key, key + "s", key + "es"]
+        forms += [b + f for b in BEFORE for f in forms[:3]] + [key + a for a in AFTER]
+        if len(key) > 3:  # a variant letter run on (metalshelfc); not for short keys, where card is not a car
+            forms += [f + v for f in forms for v in "abc"]
+        if any(w in forms for w in words) and not set(words) & set(NOT.get(key, ())):
+            return cid
+    return None
 
 
 def map_id(name):
@@ -41,7 +66,7 @@ def prop_models(bs):
     for e in bs.entities:
         m = (e.get("model") or "").lower()
         if e.get("classname", "").startswith("prop_") and m.endswith(".mdl") and m not in out:
-            hit = next((v for k, v in PROPS.items() if k in m.rsplit("/", 1)[-1]), None)
+            hit = prop_id(m)
             if hit:
                 out[m] = hit
     return out

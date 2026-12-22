@@ -14,8 +14,25 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 MEDIA = (("roam_fp_sheet.png", "filmstrip"), ("roam.mp4", "clip"), ("coverage.png", "image"))
+MAX_BYTES = 12 * 1024 * 1024  # nightly's lib/review.mjs refuses a larger file
+SMALLER = {".mp4": [["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", c, "-an"] for c in ("27", "31", "35", "40")],
+           ".png": [["-vf", "scale=iw*%s:-2" % s] for s in ("0.8", "0.6", "0.45", "0.3")]}
+
+
+def fit(path, tmp, limit=0):
+    """PATH, or a copy under TMP small enough for a review item (same type, so a republish still replaces the old one)."""
+    limit = limit or MAX_BYTES
+    if os.path.getsize(path) <= limit:
+        return path
+    out = os.path.join(tmp, os.path.basename(path))
+    for args in SMALLER[os.path.splitext(path)[1]]:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, *args, out], check=True, stdin=subprocess.DEVNULL, timeout=600)
+        if os.path.getsize(out) <= limit:
+            return out
+    raise OSError("%s is over %d bytes at every step" % (path, limit))
 
 
 def entries(out, only):
@@ -49,8 +66,10 @@ def publish(out, key, only, run=subprocess.run):
         for fname, slot in MEDIA:
             path = os.path.join(folder, fname)
             if os.path.isfile(path):
-                run(["nightly", "review", "media", key, mid, path, "--slot", slot, "--variant", variant, "--label", label,
-                     "--metrics", metrics, "--by", "map-conversion"], check=True)
+                with tempfile.TemporaryDirectory(dir="/var/tmp") as tmp:
+                    os.chmod(tmp, 0o755)  # the nightly CLI reads the file as another user
+                    run(["nightly", "review", "media", key, mid, fit(path, tmp), "--slot", slot, "--variant", variant, "--label", label,
+                         "--metrics", metrics, "--by", "map-conversion"], check=True)
                 done += 1
     return done
 

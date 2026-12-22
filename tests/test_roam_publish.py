@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """roam_publish pairs <id> (after) with <id>_orig (before) and sends each file once with the right slot."""
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -25,6 +26,13 @@ def main():
         assert n == 3 and len(media) == 3, (n, calls)
         assert {(c[4], c[c.index("--variant") + 1], c[c.index("--slot") + 1]) for c in media} == {
             ("m1", "after", "clip"), ("m1", "after", "filmstrip"), ("m1", "before", "clip")}, media
+        big = os.path.join(d, "roam.mp4")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=640x360:d=2", "-c:v", "libx264", "-crf", "5", big], check=True)
+        size, tmp = os.path.getsize(big), os.path.join(d, "tmp")
+        os.makedirs(tmp)
+        assert roam_publish.fit(big, tmp) == big
+        out = roam_publish.fit(big, tmp, size // 2)
+        assert out != big and out.endswith("/roam.mp4") and 0 < os.path.getsize(out) <= size // 2 and os.path.getsize(big) == size
     rows = [{"repo": "r", "map": "a", **{f: True for f in map_progress.FIELDS}}]
     assert map_progress.totals(rows)["roam_original"] == 1
     assert "0 new facts" in map_progress.summary(rows, {"r/a": {f: True for f in map_progress.FIELDS}})

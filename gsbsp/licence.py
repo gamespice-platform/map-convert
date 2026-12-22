@@ -11,6 +11,7 @@ listed by `environment.sounds` and carry an empty `stand_in` until a free file i
 
 import collections
 import os
+import re
 
 from . import modelmap
 from . import nearest as _nearest
@@ -245,6 +246,34 @@ def small_albedos(block, outdir, store, px=SMALL_PX):
         t["fallback_file"] = rel
         total += os.path.getsize(out)
     return total
+
+
+# The two names the converter itself gives a map's textures: the small albedos and the generated images.
+_OWN_TEXTURE = re.compile(r"(?:fb_.+\.webp|gen_.+\.png)\Z")
+
+
+def prune_textures(outdir):
+    """Delete the converter's own images in `<outdir>/textures` that no manifest beside it names any more, each with
+    its `.import` sidecar: a set a rule replaced stayed tracked and shipped in the pack. Only `fb_*.webp` and
+    `gen_*.png` directly in that folder; any other file, and `textures/orig`, is left. Returns the names deleted."""
+    folder = os.path.join(outdir, "textures")
+    if not os.path.isdir(folder) or os.path.islink(folder):
+        return []
+    named, manifests = set(), 0
+    for f in sorted(os.listdir(outdir)):
+        if f.endswith(".json"):
+            with open(os.path.join(outdir, f), encoding="utf-8") as h:
+                text = h.read()
+            manifests += '"surfaces"' in text
+            named.update(re.findall(r"textures/((?:fb|gen)_[^\"/\\]+)", text))
+    if not manifests:    # nothing says what the folder is for: keep it all
+        return []
+    gone = [f for f in sorted(os.listdir(folder)) if _OWN_TEXTURE.match(f) and f not in named]
+    for f in gone:
+        os.remove(os.path.join(folder, f))
+        if os.path.exists(os.path.join(folder, f + ".import")):
+            os.remove(os.path.join(folder, f + ".import"))
+    return gone
 
 
 def cmd_small(args):

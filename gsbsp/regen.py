@@ -143,6 +143,9 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
     with open(os.path.join(outdir, "credits.json"), "w") as f:
         json.dump({"map": {k: doc.get("credit", {}).get(k, "") for k in ("author", "page", "licence")}, "works": licence.credits_list(doc)}, f, indent=1)
         f.write("\n")
+    gone = licence.prune_textures(outdir)
+    if gone:
+        print("  textures: removed %d of the converter's images nothing names any more: %s" % (len(gone), " ".join(gone)), file=sys.stderr)
     return doc, rep, problems
 
 

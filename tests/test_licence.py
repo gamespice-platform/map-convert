@@ -224,6 +224,21 @@ class Defects(unittest.TestCase):
         self.assertLess(licence.name_colour("tools/black")[0], 0.1)
         self.assertGreater(licence.name_colour("metal/white")[0], 0.8)
 
+    def test_a_replaced_texture_is_pruned_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as d:
+            tex = os.path.join(d, "textures")
+            os.makedirs(os.path.join(tex, "orig"))
+            names = ("fb_New.webp", "fb_Old.webp", "fb_Old.webp.import", "gen_flat_000000.png", "gen_flat_808080.png", "sign.png", "orig/fb_x.webp")
+            for n in names:
+                open(os.path.join(tex, n), "w").close()
+            self.assertEqual(licence.prune_textures(d), [])    # no manifest: nothing says what is used
+            for n, used in (("m.json", ["fb_New.webp"]), ("m2.json", ["gen_flat_000000.png"])):
+                with open(os.path.join(d, n), "w") as f:
+                    json.dump({"surfaces": [], "licence": {"textures": [{"file": "textures/" + u} for u in used]}}, f)
+            self.assertEqual(licence.prune_textures(d), ["fb_Old.webp", "gen_flat_808080.png"])
+            self.assertEqual(sorted(os.listdir(tex)), ["fb_New.webp", "gen_flat_000000.png", "orig", "sign.png"])
+            self.assertEqual(os.listdir(os.path.join(tex, "orig")), ["fb_x.webp"])
+
     def test_toolsblack_is_flat_black(self):
         for colour in (None, [0.5, 0.5, 0.5]):
             rec = licence.replacement("concrete", colour, licence.load(), "TOOLS/TOOLSBLACK")

@@ -142,20 +142,33 @@ def misfits(rows, dims):
     return out
 
 
-OWN_GEN = "gs-map-convert modelmap 4"     # 4: clean neutral set (3 drew rust and tiles); a glb without it is rewritten
-OWN_TILE = 2.0          # metres one repeat of an own model's texture covers
-# Own models are textured with one clean, neutral set, and the colour is kept as the factor over the set's mean, so a
-# category's colour still reads and the surface is no longer one flat fill (#21783). Never a set with a pattern or wear
-# of its own: rust-chipped paint and a navy tile drew sacks, doors and outlets as speckled rust blocks and hex tiles.
-OWN_SET = "Plaster002"
-OWN_SET_MEAN = (0.851, 0.838, 0.823)
-OWN_SET_CREDIT = "https://ambientcg.com/view?id=" + OWN_SET
+OWN_GEN = "gs-map-convert modelmap 5"     # 5: textured sets by colour, factor in linear; a glb without it is rewritten
+OWN_TILE = 1.0          # metres one repeat of an own model's texture covers
+# Own models are textured with a clean set picked by colour, and the colour is kept as the factor over the set's mean, so
+# a category's colour still reads and the surface is not one flat fill (#21783, #24358). Never a set with a pattern or
+# rust of its own (speckled rust blocks, hex tiles), and never a near-featureless one (Plaster002: plain pale slabs).
+# set: (sRGB mean 0..1, contrast = standard deviation over mean of its albedo)
+OWN_SETS = {"Wood096": ((0.704, 0.619, 0.520), 0.065),         # warm browns and tans
+            "Metal001": ((0.602, 0.615, 0.627), 0.079),        # dark and mid colours
+            "Plaster007": ((0.749, 0.745, 0.715), 0.071)}      # light colours
+OWN_MIN_CONTRAST = 0.035
+OWN_WARM = 0.3          # (red - blue) / red at or above which an orange-to-brown colour is drawn as wood
+OWN_LIGHT = 158         # brightest channel above which a colour needs the light set (a factor cannot brighten)
+OWN_SET_CREDIT = "https://ambientcg.com/view?id="
+
+
+def _linear(v):
+    """An sRGB channel (0..1) as linear light, which is what a glTF colour factor is in."""
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 
 
 def own_set(rgb):
-    """The PBR set an own model of colour `rgb` (0..255) is textured with, and the base colour factor that keeps its mean
-    at that colour (capped at 1)."""
-    return OWN_SET, [min(rgb[i] / 255 / OWN_SET_MEAN[i], 1.0) for i in range(3)]
+    """The PBR set an own model of colour `rgb` (0..255) is textured with, and the linear base colour factor that keeps
+    its mean at that colour (capped at 1). A factor worked out in sRGB washes every colour out to pale beige (#24358)."""
+    r, g, b = rgb
+    warm = r > g >= b and r - b >= OWN_WARM * r
+    sid = "Wood096" if warm else "Plaster007" if max(rgb) > OWN_LIGHT else "Metal001"
+    return sid, [min(_linear(rgb[i] / 255) / _linear(OWN_SETS[sid][0][i]), 1.0) for i in range(3)]
 
 
 def pbr_store(store=None):
@@ -252,7 +265,7 @@ def mesh_glb(mesh, rgb, textures=None, name="box"):
                          {"componentType": 5126, "type": "VEC2", "bufferView": vt, "count": len(uv)}],
            "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 1, "NORMAL": 2, "TEXCOORD_0": 3}, "indices": 0, "mode": 4, "material": 0}]}],
            "nodes": [{"name": name, "mesh": 0}]}
-    mat = {"pbrMetallicRoughness": {"baseColorFactor": [v / 255 for v in rgb] + [1.0], "roughnessFactor": 0.8, "metallicFactor": 0.0}}
+    mat = {"pbrMetallicRoughness": {"baseColorFactor": [_linear(v / 255) for v in rgb] + [1.0], "roughnessFactor": 0.8, "metallicFactor": 0.0}}
     sid, factor = own_set(rgb)
     folder = os.path.join(textures, sid, "1k") if textures else None
     if folder and os.path.isfile(os.path.join(folder, "albedo.webp")):
@@ -318,7 +331,7 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
            "tags": "own,%s" % kind, "dims": [w, h, d], "files": ["own/%s/%s.glb" % (ident, ident)]}
     if textures:
         sid = own_set(rgb)[0]
-        rec["texture"] = {"set": sid, "url": OWN_SET_CREDIT, "author": "ambientCG", "licence": "CC0-1.0"}
+        rec["texture"] = {"set": sid, "url": OWN_SET_CREDIT + sid, "author": "ambientCG", "licence": "CC0-1.0"}
     with open(os.path.join(folder, "model.json"), "w") as f:
         json.dump(rec, f)
 

@@ -1,5 +1,5 @@
 """Hand-modelled stand-ins for fixtures no free library carries (water cooler, towel rack, shower tray, poster board,
-address sign, tiered fountain, plush doll, light fittings). Blender, headless:
+address sign, tiered fountain, plush doll, light fittings, hedges, cattails). Blender, headless:
 
     blender -b --factory-startup --python tools/models/fixtures.py -- <library models dir> [id ...]
 
@@ -9,6 +9,7 @@ Blender, front toward -Y (glTF +Z), origin at the bottom centre. Sizes are the o
 import json
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -345,6 +346,109 @@ def build_spot_can():
     return (0.375, 0.379, 0.435)
 
 
+def _quads(name, verts, faces, material):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(o)
+    material.use_backface_culling = False
+    return o
+
+
+def hedge(length, height, depth):
+    """A clipped hedge: a dark core inside a skin of leaves in two greens. Under 1200 triangles (a map places dozens;
+    a scanned shrub was 27k each)."""
+    rnd = random.Random(int(length * 100 + height * 10))
+    hx, hy, inset = length / 2, depth / 2, 0.14
+    core = mat("hedge_core", (9, 19, 5), 0.95)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (height - inset) / 2))
+    o = bpy.context.object
+    o.scale = (length - 2 * inset, depth - 2 * inset, height - inset)
+    finish(o, core, smooth=False)
+    mats = [mat("hedge_leaf", (19, 38, 9), 0.9), mat("hedge_leaf_light", (33, 60, 14), 0.9)]
+    verts, faces = ([], []), ([], [])
+    # (normal axis, sign, plane, two free spans)
+    sides = [(0, -1, -hx, (-hy, hy), (0, height)), (0, 1, hx, (-hy, hy), (0, height)), (1, -1, -hy, (-hx, hx), (0, height)),
+             (1, 1, hy, (-hx, hx), (0, height)), (2, 1, height, (-hx, hx), (-hy, hy))]
+    areas = [(u[1] - u[0]) * (v[1] - v[0]) for _a, _s, _p, u, v in sides]
+    count = min(int(sum(areas) * 14), 560)
+    low = (-hx, -hy, 0.0)
+    high = (hx, hy, height)
+    for (axis, sign, plane, us, vs), area in zip(sides, areas):
+        n = max(int(count * area / sum(areas)), 6)
+        cols = max(int(round(math.sqrt(n * (us[1] - us[0]) / (vs[1] - vs[0])))), 1)
+        rows = max(int(math.ceil(n / cols)), 1)
+        for i in range(cols * rows):
+            u = us[0] + (i % cols + rnd.uniform(0.1, 0.9)) * (us[1] - us[0]) / cols
+            v = vs[0] + (i // cols + rnd.uniform(0.1, 0.9)) * (vs[1] - vs[0]) / rows
+            centre = [u, v]
+            centre.insert(axis, plane - sign * rnd.uniform(0.02, inset))
+            r, turn = rnd.uniform(0.17, 0.26), rnd.uniform(0, math.tau)
+            k = rnd.randrange(2)
+            base = len(verts[k])
+            for c in range(4):
+                a = turn + c * math.pi / 2
+                p = [math.cos(a) * r, math.sin(a) * r * (1.0 if c % 2 == 0 else 0.6)]
+                p.insert(axis, sign * rnd.uniform(-0.07, 0.07))
+                verts[k].append(tuple(min(max(centre[j] + p[j], low[j]), high[j]) for j in range(3)))
+            faces[k].append([base, base + 1, base + 2, base + 3])
+    for k in range(2):
+        _quads("leaves%d" % k, verts[k], faces[k], mats[k])
+    return (length, height, depth)
+
+
+def build_hedge():
+    return hedge(3.2, 1.6, 1.7)
+
+
+def build_hedge_long():
+    return hedge(6.0, 1.65, 1.65)
+
+
+def build_hedge_tall():
+    return hedge(6.0, 2.8, 1.7)
+
+
+def build_hedge_block():
+    return hedge(3.35, 2.85, 1.7)
+
+
+def build_cattails():
+    """A clump of cattails: bent blades and stems with brown seed heads, about 600 triangles."""
+    rnd = random.Random(11)
+    blade_mat, stem = mat("reed_leaf", (30, 55, 14), 0.9), mat("reed_stem", (48, 62, 20), 0.9)
+    head = mat("reed_head", (38, 17, 6), 0.95)
+    hx, hy, h = 0.8, 0.6, 2.0
+    verts, faces = [], []
+
+    def clamp(x, y, z):
+        return (min(max(x, -hx), hx), min(max(y, -hy), hy), min(max(z, 0.0), h))
+
+    for i in range(70):
+        a, r = rnd.uniform(0, math.tau), math.sqrt(rnd.random())
+        x, y = math.cos(a) * r * 0.45, math.sin(a) * r * 0.35
+        lean, way, top = rnd.uniform(0.1, 0.55), rnd.uniform(0, math.tau), rnd.uniform(0.8, 1.75)
+        side = (-math.sin(way) * 0.022, math.cos(way) * 0.022)
+        base = len(verts)
+        for step, width in enumerate((1.0, 0.85, 0.55, 0.05)):
+            t = step / 3.0
+            px, py, pz = x + math.cos(way) * lean * t * t, y + math.sin(way) * lean * t * t, top * (t - 0.18 * t * t) / 0.82
+            verts.append(clamp(px - side[0] * width, py - side[1] * width, pz))
+            verts.append(clamp(px + side[0] * width, py + side[1] * width, pz))
+        faces.extend([base + 2 * s, base + 2 * s + 1, base + 2 * s + 3, base + 2 * s + 2] for s in range(3))
+    _quads("blades", verts, faces, blade_mat)
+    for i in range(11):
+        a, r = i * math.tau * 0.382, math.sqrt((i + 0.5) / 11)
+        x, y = math.cos(a) * r * 0.5, math.sin(a) * r * 0.35
+        top = h if i == 0 else rnd.uniform(1.35, 1.9)
+        for name, radius, z0, z1, m in (("stem", 0.009, 0.0, top, stem), ("head", 0.033, top - 0.36, top - 0.1, head)):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=radius, depth=z1 - z0, location=(x, y, (z0 + z1) / 2))
+            finish(bpy.context.object, m, smooth=False)
+    return (2 * hx, h, 2 * hy)
+
+
 BUILDERS = {
     "fxurinal": build_urinal,
     "fxdrinkfountain": build_drinking_fountain,
@@ -354,6 +458,8 @@ BUILDERS = {
     "fxfluorotray": build_fluorescent_tray, "fxfloorlight": build_floor_light, "fxfloorlightbig": build_floor_light_big,
     "fxdomelight": build_dome_light, "fxwallbar": build_wall_bar_white, "fxwallbarsteel": build_wall_bar_steel,
     "fxtubestrip": build_tube_strip, "fxuplighter": build_uplighter, "fxbracketarm": build_bracket_arm, "fxspotcan": build_spot_can,
+    "fxhedge": build_hedge, "fxhedgelong": build_hedge_long, "fxhedgetall": build_hedge_tall,
+    "fxhedgeblock": build_hedge_block, "fxcattails": build_cattails,
 }
 
 

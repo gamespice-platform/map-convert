@@ -142,26 +142,20 @@ def misfits(rows, dims):
     return out
 
 
-OWN_GEN = "gs-map-convert modelmap 3"     # 3: bufferViews written (2 had none: unreadable); a glb without it is rewritten
+OWN_GEN = "gs-map-convert modelmap 4"     # 4: clean neutral set (3 drew rust and tiles); a glb without it is rewritten
 OWN_TILE = 2.0          # metres one repeat of an own model's texture covers
-# (set, test on the colour's (r, g, b) in 0..1): the first match textures an own model; the colour is kept as the
-# factor over the set's mean, so a category's colour still reads and the surface is no longer one flat fill (the judge's
-# "flat grey wall" and "black furniture" were own boxes, #21783)
-OWN_SETS = (("MetalPlates016B", lambda c: c[2] > c[0] + 0.06),
-            ("PaintedMetal010", lambda c: sum(c) / 3 > 0.6),
-            ("PaintedMetal014", lambda c: True))
-OWN_SET_MEAN = {"MetalPlates016B": (0.321, 0.346, 0.421), "PaintedMetal010": (0.837, 0.827, 0.801), "PaintedMetal014": (0.435, 0.399, 0.360)}
-OWN_SET_CREDIT = {"MetalPlates016B": "https://ambientcg.com/view?id=MetalPlates016B", "PaintedMetal010": "https://ambientcg.com/view?id=PaintedMetal010",
-                  "PaintedMetal014": "https://ambientcg.com/view?id=PaintedMetal014"}
+# Own models are textured with one clean, neutral set, and the colour is kept as the factor over the set's mean, so a
+# category's colour still reads and the surface is no longer one flat fill (#21783). Never a set with a pattern or wear
+# of its own: rust-chipped paint and a navy tile drew sacks, doors and outlets as speckled rust blocks and hex tiles.
+OWN_SET = "Plaster002"
+OWN_SET_MEAN = (0.851, 0.838, 0.823)
+OWN_SET_CREDIT = "https://ambientcg.com/view?id=" + OWN_SET
 
 
 def own_set(rgb):
     """The PBR set an own model of colour `rgb` (0..255) is textured with, and the base colour factor that keeps its mean
     at that colour (capped at 1)."""
-    c = [v / 255 for v in rgb]
-    sid = next(s for s, test in OWN_SETS if test(c))
-    mean = OWN_SET_MEAN[sid]
-    return sid, [min(c[i] / max(mean[i], 0.01), 1.0) for i in range(3)]
+    return OWN_SET, [min(rgb[i] / 255 / OWN_SET_MEAN[i], 1.0) for i in range(3)]
 
 
 def pbr_store(store=None):
@@ -324,7 +318,7 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
            "tags": "own,%s" % kind, "dims": [w, h, d], "files": ["own/%s/%s.glb" % (ident, ident)]}
     if textures:
         sid = own_set(rgb)[0]
-        rec["texture"] = {"set": sid, "url": OWN_SET_CREDIT[sid], "author": "ambientCG", "licence": "CC0-1.0"}
+        rec["texture"] = {"set": sid, "url": OWN_SET_CREDIT, "author": "ambientCG", "licence": "CC0-1.0"}
     with open(os.path.join(folder, "model.json"), "w") as f:
         json.dump(rec, f)
 

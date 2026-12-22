@@ -33,7 +33,7 @@
 ^(stone_trim_\w+|stone_base_\w+|stone_arch00\w*|arch_italian_stone_0\w*|anzio_church_arch\w*|trainstation_arch001|arch_ct3|arch_b1|entarch2_broken\w*|cupola\w*|concrete_block001|st_concrete_block_01_1|busted_concrete_0\d|dustbowl_roof03|archroofa|rooftop_set01b|brewery_roof|prop_roof_0\w*|fireplace1|dragonsteeth\w*)$	NONE	1	1	1	box	8a8880
 ^(tractor_tire001|stack_tires)$	NONE	1	0.4	1	cyl	303030
 ^(mill_water_wheel)$	NONE	0.8	3	3	cyl	7a5c3c
-^(hedge_128\w*|hedge01_\w+|ah_hedge_\w+|hedgerow01_large-bushy)$	^kenney_fantasy-town-kit_hedge(-large)?$	2	1.2	0.6	box	4a6a34
+^(hedge_128\w*|hedge01_\w+|ah_hedge_\w+|hedgerow01_large-bushy)$	^fxhedge\w*$	2	1.2	0.6	box	4a6a34
 ^(bush01|bush2|ah_hawthorn_512_static|rostlina1|vrba1a)$	^ph_shrub_0\d$|^kenney_retro-urban-kit_tree-shrub$	1.5	1.2	1.5	box	4a6a34
 ^(coconutpalm03b?|palmachlup0\d|nicepalma|palm03|palmspike|pearpalmb?|palmahight|kokosovnik\d)$	^sf_coconut_palm_\w+$|^sf_palm_tree\w+$	4	7	4	box	4a6a34
 ^(oak_01\w*|oak_02)$	^sf_oak_tree_\w+$|^sf_oak_trees_\w+$	6	8	6	box	4a6a34
@@ -57,7 +57,7 @@
 ^(weaponstripper|combine_emitter\w*)$	NONE	0.7	2.4	2.4	box	3c4656
 ^wall_console\d*\w?$	NONE	0.3	1.8	1.1	box	6a7270
 ^(\w*hedgehog\w*)$	NONE	1.5	1.3	1.5	box	5a4a40
-^(\w*(urban_hedge|hedge_medium|hedge_small|hedge_large|hedge_256|hedge256)\w*)$	^kenney_fantasy-town-kit_hedge-large$|^kenney_fantasy-town-kit_hedge$	5.0	2.6	1.4	box	3a5a2c
+^(\w*(urban_hedge|hedge_medium|hedge_small|hedge_large|hedge_256|hedge256)\w*)$	^fxhedge\w*$	5.0	2.6	1.4	box	3a5a2c
 ^driftwood_0[13]a$	dead_tree_trunk\w*|dm_driftwood1|dm_driftwood2|dm_driftwood3	3.0	0.5	0.6	box	857a66
 ^(gar?bage_car[bd]?board\w*|garbage_carboard\w*)$	NONE	0.8	0.02	0.6	box	b8996a
 ^\w*church_\w*circular_window\w*$	^kenney_building-kit_wall-window-round$|^kenney_fantasy-town-kit_wall-wood-window-round$	0.2	0.8	0.8	box	8a8a88
@@ -98,6 +98,8 @@
 ^tellermine\w*$	NONE	0.23	0.12	0.23	cyl	4a5040
 ^(windowframe_?\d+\w?|window_front_\d+|external_window_\w+)$	^dm_windowpane$	1.0	1.2	0.1	box	8a8a88
 # combine_barricade_* is a navy painted metal wall in the original (dm-overwatch D1, 2026-12-14, map-judge-3); the grey fence row drew it as a grey slab
+# rock piles and the kit drew a chainlink fence
+^barricade_tall\w*$	NONE	1.5	2.3	2.0	box	7a7a78
 ^combine_barricade_\w+$	NONE	1.0	1.0	0.3	box	3c4656
 ^(handrail\w*|railing_stairs\w*|generator_handrail\d+|spytech_stairs\w*)$	^dm_handrail$|^dm_handraillong$|^dm_handrailrise$	1.0	1.0	0.1	box	7a7a78
 ^(shelves_metal\d+)$	steel_frame_shelves	1.0	2.0	0.4	box	7a7a78
@@ -619,6 +621,7 @@ camera|cctv|webcam	camera|cctv|webcam	0.2	0.15	0.2	box	303030
 mouse|projector_remote|remote	mouse|remote|controller	0.06	0.03	0.1	box	303030
 console|controlpanel|control_panel|consolepanel|intmonitor|interface\d|computer_?case	console|control|computer|terminal|machine|monitor|radio|crt|tv	0.8	0.9	0.5	box	505860
 keyboard|mouse|laptop|radio|phone|clock|camera|microphone|speaker|boombox|cashregister|cash_register|atm|payphone|firetrap|button|lightswitch|intercom|recorder	keyboard|laptop|radio|boombox|phone|clock|cash_register|camera|atm	0.3	0.2	0.3	box	303030
+^cattails\w*$	^fxcattails$	1.6	2.0	1.2	cyl	5a6a30
 plant|potted|fern|bush|shrub|spirea|cactus|bramble|vine|flower|bonsai|cattail|reed|hedge|topiary|foliage|shroom|bamboo|mall_	potted_plant|fern|shrub|bush|cactus|plant|flower	0.5	0.8	0.5	cyl	3a6a30
 # only a model named for a palm picks a palm or coconut tree: deciduous and pine props drew as palms (2026-12-22)
 palm|ot_tropic	palm|coconut_tree	3.0	8.0	3.0	cyl	3a5a28

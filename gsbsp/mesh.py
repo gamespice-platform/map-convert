@@ -662,6 +662,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     if detail:
         _add_detail(bsp, out, surfaces, tmap, classify, (g, g_sky), gn, chunk, keep, sky, sky_detail)
     out.surfaces = [s for s in surfaces.values() if s.index]
+    _tint_looks(out.surfaces, tmap, classify)
     out.surfaces.sort(key=lambda s: (s.model, s.chunk or [], s.sky3d, s.displacement, s.material))
     n_glass = sum(1 for s in out.surfaces if s.glass)
     if n_glass:
@@ -675,6 +676,19 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     if visibility:
         _vis.attach(bsp, out, tmap, classify)
     return out
+
+
+def _tint_looks(surfaces, tmap, classify):
+    """Tint each glass or cut-out surface to its original's colour: untinted, a black pane, a dark combine
+    window and a red one all drew as the same pale blue glass. A table row's own tint wins, and an additive
+    sheet keeps its tint (alpha-blended dark would darken what the original brightens)."""
+    for s in surfaces:
+        if not s.glass or s.props and s.props.get("additive"):
+            continue
+        hit = tmap.lookup(classify(s.material))
+        if hit is not None and hit[1]:
+            continue
+        s.tint = _materials.look_tint(s.glass, s.props and s.props.get("colour") or s.colour) or s.tint
 
 
 def triangulate(pts, normal):

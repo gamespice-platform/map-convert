@@ -222,6 +222,23 @@ def tint(props):
     return [round(max(v / m, 0.35), 3) for v in c]
 
 
+# The colour gs-map draws each see-through look in before the record's tint multiplies it (GLASS_LOOKS,
+# gs_map/bsp/mesh_parts/mesh_glass.gd). Foliage draws its own leaf colours and glow adds, so neither is listed.
+LOOK_COLOUR = {"glass": (0.72, 0.86, 0.92), "glass_frosted": (0.85, 0.9, 0.93), "fence": (0.62, 0.64, 0.66),
+               "grate": (0.38, 0.39, 0.4), "bars": (0.22, 0.22, 0.24), "ladder": (0.5, 0.42, 0.3)}
+
+
+def look_tint(kind, colour):
+    """The tint that makes gs-map draw the look of `kind` in `colour`, the original texture's average. A colour
+    brighter than the look keeps its hue as bright as a 0..1 tint allows. None for another kind or no colour."""
+    base = LOOK_COLOUR.get(kind)
+    if base is None or not colour or max(colour[:3]) <= 0.02:    # an unmeasured black says nothing
+        return None
+    t = [c / b for c, b in zip(colour, base)]
+    top = max(1.0, max(t))
+    return [round(v / top, 3) for v in t]
+
+
 SEE_THROUGH = re.compile(r"CHAINLINK|CHAIN_?LINK|FENCE|WIRE|CAGE|GRATE|GRATING|GRILL|VENT|LATTICE|JAIL|CATWALK")
 SOLID_FENCE = re.compile(r"WOOD|BOARD|PLANK|PICKET|BRICK|CONCRETE|STONE")
 

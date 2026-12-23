@@ -79,6 +79,17 @@ class Kinds(unittest.TestCase):
         self.assertEqual((kind, why), ("glass", "translucent"))
         self.assertGreater(materials.tint(props)[0], materials.tint(props)[2])
 
+    def test_look_tint_draws_the_original_colour(self):
+        for kind, colour in (("glass", (0.08, 0.18, 0.2)), ("fence", (0.13, 0.13, 0.13))):
+            drawn = [b * t for b, t in zip(materials.LOOK_COLOUR[kind], materials.look_tint(kind, colour))]
+            for got, want in zip(drawn, colour):
+                self.assertAlmostEqual(got, want, 2)
+        bright = materials.look_tint("bars", (0.6, 0.3, 0.15))    # brighter than the look: the hue is kept
+        self.assertEqual(max(bright), 1.0)
+        self.assertGreater(bright[0], bright[2])
+        self.assertIsNone(materials.look_tint("foliage_card", (0.2, 0.4, 0.1)))
+        self.assertIsNone(materials.look_tint("glass", (0.0, 0.0, 0.0)))
+
     def test_cut_out_translucent_is_a_card(self):
         (kind, _), _p = self.resolve("x/coin", ["$translucent"], [0] * 8 + [255] * 8)
         self.assertEqual(kind, "foliage_card")

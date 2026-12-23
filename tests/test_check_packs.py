@@ -4,6 +4,7 @@
     python3 tests/test_check_packs.py        # stdlib only; runs in CI (.github/workflows/check.yml)
 """
 import json
+import struct
 import os
 import shutil
 import subprocess
@@ -106,6 +107,23 @@ class CheckPacks(unittest.TestCase):
         self.assertEqual([b for b in check_packs.check_pack(self.root, "m1") if "m1.bin" in b], [])
         os.remove(os.path.join(self.root, "worlds", "m1", "m1.bin"))
         self.assertTrue(any("m1.bin is missing" in b for b in check_packs.check_pack(self.root, "m1")))
+
+    def test_palette_uvs_outside_the_atlas_fail(self):
+        def glb(u):
+            doc = {"images": [{"uri": "Textures/colormap.png"}], "textures": [{"source": 0}],
+                   "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+                   "meshes": [{"primitives": [{"attributes": {"TEXCOORD_0": 0}, "material": 0}]}],
+                   "accessors": [{"bufferView": 0, "componentType": 5126, "count": 1, "type": "VEC2"}],
+                   "bufferViews": [{"byteOffset": 0, "byteLength": 8}]}
+            js = json.dumps(doc).encode()
+            data = struct.pack("<3f", u, 0.5, 0)[:8]
+            return (struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(data)) + struct.pack("<I4s", len(js), b"JSON") + js
+                    + struct.pack("<I4s", len(data), b"BIN\x00") + data)
+        rel = os.path.join(self.root, "worlds", "m1", "models", "k", "m.glb")
+        put(rel, glb(0.8))
+        self.assertEqual([b for b in check_packs.check_pack(self.root, "m1") if "rainbow" in b], [])
+        put(rel, glb(2.5))
+        self.assertEqual(len([b for b in check_packs.check_pack(self.root, "m1") if "rainbow" in b]), 1)
 
     def test_hollow_pack_fails(self):
         os.remove(os.path.join(self.root, "m1.bin"))

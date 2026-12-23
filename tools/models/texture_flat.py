@@ -141,13 +141,15 @@ def texture_glb(path, png=None):
         if kind not in made:
             made[kind] = _add_texture(j, binb, png or _png(SIZE, len(mats), kind))
         mats[i].setdefault("pbrMetallicRoughness", {})["baseColorTexture"] = {"index": made[kind]}
+    # UVs a textured primitive also reads (one Kenney glb shares them between palette and glass) must not move.
+    keep = {p["attributes"].get("TEXCOORD_0") for m in j.get("meshes", []) for p in m["primitives"] if p.get("material") not in todo}
     done = set()
     for mesh in j.get("meshes", []):
         for p in mesh["primitives"]:
             at = p["attributes"]
             if p.get("material") not in todo or "NORMAL" not in at:
                 continue
-            if "TEXCOORD_0" not in at:  # exported without UVs: the texture would be one texel, a flat colour again
+            if "TEXCOORD_0" not in at or at["TEXCOORD_0"] in keep:  # no UVs (one texel, a flat colour again) or shared ones
                 _add_uv(j, binb, at)
             if at["TEXCOORD_0"] in done:
                 continue

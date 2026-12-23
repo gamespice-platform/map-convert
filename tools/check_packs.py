@@ -21,7 +21,9 @@ party or Valve art with no mapping, so it must never be published. The rules, al
      draws as a flat colour;
   6. the world's mesh is the one its manifest names: worlds/<id>/<bin.file> exists and its sha256 is the manifest's
      `bin.sha256`. A world whose bin is missing or stale fails the game's integrity check and the map draws its legacy
-     meshes on the grid stand-in everywhere (fc-dm-maps main, 2026-12-14: manifests regenerated, bins never staged).
+     meshes on the grid stand-in everywhere (fc-dm-maps main, 2026-12-14: manifests regenerated, bins never staged);
+  7. a library glb that draws from a palette atlas (`Textures/colormap.png`, `variation-*.png`) keeps its UVs inside 0..1: anything outside
+     tiles the whole palette over the surface as rainbow blocks (cp-orange-x3's console, 2026-12-22).
 
 A missing or empty PACKS_DIR is skipped with a message (exit 0): there is nothing to check until stage_packs.sh has run.
 Exit 1 with one line per offence. Standard library only.
@@ -30,10 +32,12 @@ import hashlib
 import json
 import os
 import re
+import struct
 import sys
 
 BANNED_EXT = {".vtf", ".vmt", ".mdl", ".vtx", ".vvd", ".bsp", ".vpk", ".wav", ".mp3", ".ogg"}
 IMAGE_EXT = (".png", ".webp", ".jpg", ".jpeg", ".tga", ".bmp", ".dds", ".exr", ".hdr")
+PALETTE = re.compile(r"Textures/(colormap|variation-)")  # other Textures/ images (retro-urban-kit) tile by design
 OWN_PREFIX = ("fb_", "gen_")  # the free fallback tree and the generated surfaces
 REQUIRED = ("{id}.json", "{id}.bin", "provides.json", "licence.json", "worlds/{id}/{id}.json")
 
@@ -112,6 +116,37 @@ def world_bin_offences(root, pid):
     return []
 
 
+def palette_uv_offences(path, label):
+    """Rule 7: primitives of the glb at `path` whose palette-atlas material has UVs outside 0..1."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:4] != b"glTF":
+        return []
+    size = struct.unpack_from("<I", data, 12)[0]
+    j = json.loads(data[20:20 + size])
+    binary = data[28 + size:]
+    images, textures = j.get("images", []), j.get("textures", [])
+    bad = []
+    for mesh in j.get("meshes", []):
+        for p in mesh["primitives"]:
+            if "material" not in p or "TEXCOORD_0" not in p["attributes"]:
+                continue
+            ref = j["materials"][p["material"]].get("pbrMetallicRoughness", {}).get("baseColorTexture")
+            source = textures[ref["index"]].get("source") if ref else None
+            if source is None or not PALETTE.match(images[source].get("uri", "")):
+                continue
+            acc = j["accessors"][p["attributes"]["TEXCOORD_0"]]
+            if acc["componentType"] != 5126 or "bufferView" not in acc:
+                continue
+            view = j["bufferViews"][acc["bufferView"]]
+            start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+            stride = view.get("byteStride") or 8
+            uvs = [c for i in range(acc["count"]) for c in struct.unpack_from("<2f", binary, start + i * stride)]
+            if uvs and (min(uvs) < -0.01 or max(uvs) > 1.01):
+                bad.append("%s: palette UVs run %.2f..%.2f, outside the atlas (draws as rainbow blocks)" % (label, min(uvs), max(uvs)))
+    return bad
+
+
 def check_pack(root, pid):
     """Offences (list of strings) for the staged pack at root."""
     bad = []
@@ -134,6 +169,8 @@ def check_pack(root, pid):
             rel = os.path.relpath(os.path.join(d, fn), root)
             if fn.endswith(".import"):
                 bad.append("%s: %s is an import marker; its .ctex is not in the pack, so the texture would load as null" % (pid, rel))
+            if fn.lower().endswith(".glb"):
+                bad += palette_uv_offences(os.path.join(d, fn), "%s: %s" % (pid, rel))
             if os.path.splitext(fn)[1].lower() in BANNED_EXT:
                 bad.append("%s: %s is a source-engine or sound file" % (pid, rel))
                 continue

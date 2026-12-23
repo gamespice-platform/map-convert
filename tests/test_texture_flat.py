@@ -43,6 +43,25 @@ class T(unittest.TestCase):
             self.assertEqual(tf.texture_glb(p), 0)
             self.assertEqual(open(p, "rb").read(), before)
 
+    def test_uvs_shared_with_a_textured_primitive_stay(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.glb")
+            make_glb(p)
+            j, b = tf._read(p)
+            j["images"] = [{"uri": "Textures/colormap.png"}]
+            j["textures"] = [{"source": 0}]
+            j["materials"].insert(0, {"name": "colormap", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}})
+            prim = j["meshes"][0]["primitives"][0]
+            j["meshes"][0]["primitives"] = [dict(prim, material=0), {"attributes": dict(prim["attributes"]), "indices": 3, "material": 1}]
+            tf._write(p, j, b)
+            self.assertEqual(tf.texture_glb(p), 1)
+            j, b = tf._read(p)
+            palette, glass = j["meshes"][0]["primitives"]
+            self.assertNotEqual(palette["attributes"]["TEXCOORD_0"], glass["attributes"]["TEXCOORD_0"])
+            self.assertEqual(struct.unpack_from("<8f", b, 96), (0,) * 8)
+            _, at, stride = tf._acc(j, glass["attributes"]["TEXCOORD_0"], 2)
+            self.assertEqual(struct.unpack_from("<2f", b, at + 2 * stride), (2 / tf.TILE_M, 2 / tf.TILE_M))
+
     def test_wood_has_no_grid_and_an_old_grid_is_replaced(self):
         def image(path):
             j, b = tf._read(path)

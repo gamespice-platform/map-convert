@@ -175,6 +175,21 @@ class Resolver:
             self._cache[key] = [round(c, 4) for c in t["colour"][:3]] if t and t.get("colour") else None
         return self._cache[key]
 
+    def water_colour(self, name):
+        """A water material's own colour, sRGB 0-1: its `$fogcolor` (packed keys over the stock ones), which is what
+        the surface shows; the average of its texture is a normal map's and says nothing. None without one."""
+        stock = stock_game() if self.stock is None else self.stock
+        theirs = stock.material(name)[0] if stock else None
+        text = dict(theirs or {}, **(vmt_record(self.pak, name) or {})).get("$fogcolor", "").strip()
+        try:
+            v = [float(x) for x in text.strip("{}[] ").split()]
+        except ValueError:
+            return None
+        if len(v) != 3:
+            return None
+        scale = 255.0 if text.startswith("{") else 1.0
+        return [round(min(max(c / scale, 0.0), 1.0), 4) for c in v]
+
     def is_opaque(self, name):
         """True when the packed material record exists and has no alpha: nothing about it is see-through."""
         p = self.properties(name)

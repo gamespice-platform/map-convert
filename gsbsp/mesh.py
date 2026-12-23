@@ -259,13 +259,14 @@ def _sky_face(bsp, f, off, sky):
 
 class Surface:
     __slots__ = ("model", "entity", "classname", "targetname", "material", "generic", "tint",
-                 "colour", "texels", "water", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
+                 "colour", "texels", "water", "water_colour", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
                  "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden")
 
     def __init__(self, model, entity, classname, targetname, material):
         self.model, self.entity, self.classname, self.targetname = model, entity, classname, targetname
         self.material = material
         self.generic, self.tint, self.colour, self.texels = None, None, None, None
+        self.water_colour = None
         self.water = self.displacement = self.collide = self.sky3d = False
         self.glass = self.decal = None
         self.chunk = self.clusters = None
@@ -894,6 +895,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         if _is_beneath(name, disp):
             s.generic, s.tint = "water", None    # kept because it is the water; a plaster pin drew it as an opaque slab
         s.water = _is_water(name, s.generic, disp)
+        s.water_colour = res.water_colour(name) if s.water and res is not None else None
         s.decal = None if s.water else decal_kind(s.generic)
         s.glass = None if s.water or s.decal else glass_kind(s.generic, cls)
         if res is not None and not s.water and not s.decal and not sky3d and _reads_properties(hit, res, name, flags):
@@ -1049,7 +1051,7 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
             rec["lightmap_page"] = s.page
         if s.emissive:
             rec["emissive"] = True
-        for k in ("targetname", "tint", "colour", "texels", "chunk"):
+        for k in ("targetname", "tint", "colour", "water_colour", "texels", "chunk"):
             v = getattr(s, k)
             if v:
                 rec[k] = v
@@ -1133,6 +1135,7 @@ def read(prefix):
         s.generic, s.water, s.displacement = rec.get("generic"), rec.get("water", False), rec.get("displacement", False)
         s.glass, s.decal = rec.get("glass"), rec.get("decal")
         s.collide, s.sky3d, s.tint, s.colour = rec.get("collide", False), rec.get("sky3d", False), rec.get("tint"), rec.get("colour")
+        s.water_colour = rec.get("water_colour")
         s.texels, s.chunk = rec.get("texels"), rec.get("chunk")
         s.hidden = rec.get("hidden", False)
         n = rec["vertex_count"]

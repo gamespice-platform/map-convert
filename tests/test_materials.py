@@ -62,6 +62,15 @@ class Average(unittest.TestCase):
         masked["materials/x/shine.vmt"] = vmt("$alphatest").replace("%s", "x/shine").encode()
         self.assertAlmostEqual(self.average("x/shine", masked)[0], 200 / 255, places=2)
 
+    def test_water_takes_its_fog_colour(self):
+        water = '"Water"\n{\n"$fogcolor" "%s"\n}\n'
+        p = pak(**{"w/canal": (water % "{51 102 0}", None), "w/bracket": (water % "[.07 .14 .12]", None),
+                   "w/none": ('"Water"\n{\n}\n', None)})
+        r = materials.Resolver(p, stock=self.Stock())
+        self.assertEqual(r.water_colour("w/canal"), [0.2, 0.4, 0.0])
+        self.assertEqual(r.water_colour("w/bracket"), [0.07, 0.14, 0.12])
+        self.assertIsNone(r.water_colour("w/none"))
+
     def test_a_multiplied_material_keeps_the_compilers_colour(self):
         dim = pak(**{"x/dim": (vmt("$color").replace("%s", "x/dim"), [255] * 16)})
         self.assertIsNone(self.average("x/dim", dim))

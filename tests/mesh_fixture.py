@@ -15,6 +15,19 @@ sys.path.insert(0, HERE)
 import synth                                 # noqa: E402
 from gsbsp import mesh, movers, paths, reader  # noqa: E402
 
+def _build(b):
+    """The mesh from the map alone: with a game installed its own textures would colour the surfaces."""
+    was = os.environ.get("GS_BASEGAME")
+    os.environ["GS_BASEGAME"] = os.path.join(HERE, "no-game")
+    try:
+        return mesh.build(b)
+    finally:
+        if was is None:
+            del os.environ["GS_BASEGAME"]
+        else:
+            os.environ["GS_BASEGAME"] = was
+
+
 OUT = os.path.join(paths.gs_map_dir(), "examples", "bsp_mesh", "fixture")
 
 
@@ -43,7 +56,7 @@ def glass_bsp():
 
 def write_glass(prefix=GLASS_OUT):
     b = glass_bsp()
-    m = mesh.build(b)
+    m = _build(b)
     return mesh.write(m, prefix, credit={"author": "gs-map tests"}, name="glass",
                       extra={"movers": movers.movers(b), "volumes": movers.volumes(b), "links": movers.links(b),
                              "entities": movers.generic(b), "breakables": mesh.breakables(b, m)})
@@ -51,7 +64,7 @@ def write_glass(prefix=GLASS_OUT):
 
 def write(prefix=OUT):
     b = bsp()
-    m = mesh.build(b)
+    m = _build(b)
     extra = {"movers": movers.movers(b), "volumes": movers.volumes(b),
              "links": movers.links(b), "entities": movers.generic(b)}
     return mesh.write(m, prefix, credit={"author": "gs-map tests"}, name="fixture", extra=extra)

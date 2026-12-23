@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from gsbsp import materials, rules  # noqa: E402
+from gsbsp import materials, mesh, rules  # noqa: E402
 
 
 def vtf_rgba(alphas, w=4, h=4):
@@ -126,6 +126,34 @@ class StockRecord(unittest.TestCase):
         self.assertEqual(r.kind("effects/flicker_128", "pbr_Metal037", p), ("glow", "additive"))
         self.assertEqual(r.properties("effects/flicker_128")["source"], "none")   # no flag: nothing changes
         self.assertEqual(r.properties("effects/other", materials.SURF_TRANS)["source"], "flags")
+
+
+class UnflaggedSheet(unittest.TestCase):
+    class Stock:
+        def material(self, name):
+            keys = {"effects/beam": {"$additive": "1"}, "nature/hills": {"$translucent": "1"},
+                    "brick/wall": {}}.get(name.lower())
+            return (keys, None) if keys is not None else (None, None)
+
+    def test_a_stock_additive_sheet_without_the_flag_glows(self):
+        r = materials.Resolver({}, stock=self.Stock())
+        p = r.properties("EFFECTS/BEAM")
+        self.assertTrue(p["additive"] and p["unflagged"])
+        self.assertEqual(r.kind("EFFECTS/BEAM", None, p), ("glow", "additive"))
+        self.assertFalse(r.properties("NATURE/HILLS")["translucent"])
+
+    def test_a_flat_colour_row_does_not_wall_up_an_additive_sheet(self):
+        r = materials.Resolver({}, stock=self.Stock())
+        self.assertTrue(mesh._reads_properties(("flat", None), r, "EFFECTS/BEAM", 0))
+        self.assertFalse(mesh._reads_properties(("flat", None), r, "BRICK/WALL", 0))
+        self.assertFalse(mesh._reads_properties(("invisible", None), r, "EFFECTS/BEAM", 0))
+
+    def test_see_through_materials_are_not_drawn_in_the_sky_room(self):
+        r = materials.Resolver({}, stock=self.Stock())
+        self.assertTrue(r.sky_card("nature/hills"))
+        self.assertTrue(r.sky_card("effects/beam"))
+        self.assertFalse(r.sky_card("brick/wall"))
+        self.assertFalse(r.sky_card("unknown/name"))
 
 
 class StockCutOut(unittest.TestCase):

@@ -109,6 +109,13 @@ class Resolver:
             marks = ("$alphatest",) if card else ("$translucent", "$additive", "$alphatest", "$mod2x")
             if theirs and any(_flag(theirs.get(x, "0")) for x in marks):
                 k, data = theirs, pixels
+        unflagged = False
+        if k is None and not (card or flags & SURF_TRANS):
+            # an additive sheet (a laser beam, a portal) carries no SURF_TRANS either: it drew as a plaster wall
+            stock = stock_game() if self.stock is None else self.stock
+            theirs, pixels = stock.material(name) if stock else (None, None)
+            if theirs and _flag(theirs.get("$additive", "0")):
+                k, data, unflagged = theirs, pixels, True
         p = {"translucent": bool(flags & SURF_TRANS), "alpha_test": False, "additive": False, "two_sided": False,
              "selfillum": False, "source": "flags" if flags & SURF_TRANS else "none"}
         if k is not None:
@@ -125,8 +132,26 @@ class Resolver:
                 t = self._texture(k, data)
                 if t:
                     p.update(t)
+        if unflagged:
+            p["unflagged"] = True
         self._cache[key] = p
         return p
+
+    def sky_card(self, name):
+        """True for a see-through material that must not be drawn in the 3D skybox: a mountain or cloud card is shaped
+        by its own alpha, which no stand-in can have, so it drew as a slab across the sky."""
+        k, data = vmt_record(self.pak, name), None
+        if k is None:
+            stock = stock_game() if self.stock is None else self.stock
+            k, data = stock.material(name) if stock else (None, None)
+        if not k:
+            return False
+        if _flag(k.get("$additive", "0")):
+            return True
+        if not _flag(k.get("$translucent", "0")):
+            return False
+        t = self._texture(k, data)
+        return t is None or t["mean"] < OPAQUE_SHARE
 
     def average(self, name):
         """The average sRGB colour of a material's own base texture (the map's packed one, else the stock one), or None

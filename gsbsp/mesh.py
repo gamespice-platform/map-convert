@@ -29,7 +29,8 @@ winding is not reversed; displacement normals are averaged over the grid while a
 keeps its exact plane normal; `rendermode 10`, an alpha render mode at `renderamt 0` and a
 `func_brush` that starts disabled are not drawn. The 3D skybox
 (`skybox_of`, `sky_scale`) is Airdrift's too: its room's faces are moved out and scaled up around the
-world origin as the engine draws them, flagged `sky3d`, and never collide. Left in Airdrift for now:
+world origin as the engine draws them, flagged `sky3d`, and never collide. Its see-through cards (translucent or
+additive) are not drawn: the sky shows instead. Left in Airdrift for now:
 packed textures (never shipped) and coplanar brush merging. The map's own baked light
 (`lightmap.py`) is imported: a second UV set per vertex into RGB9E5 atlas pages.
 
@@ -612,6 +613,9 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                     out.skipped["face:water_beneath"] += 1     # the liquid shader draws both sides of the top sheet
                     continue
                 in_sky = _sky_face(bsp, f, off, sky)
+                if in_sky and res is not None and not (hit is not None and hit[0] == "water") and res.sky_card(name):
+                    out.skipped["face:sky3d_card"] += 1     # the sky behind it shows instead of a slab
+                    continue
                 if in_sky:
                     out.skipped["face:sky3d_moved"] += 1
                 cell = None
@@ -715,6 +719,14 @@ def triangulate(pts, normal):
     return out
 
 
+def _reads_properties(hit, res, name, flags):
+    """Whether a face's material record decides its look. An `invisible` row and a `flat` colour row do, except that a
+    flat row never makes an additive sheet (`EFFECTS/*`: a laser beam, a portal) an opaque wall."""
+    if hit is None or hit[0] not in ("invisible", "flat"):
+        return True
+    return hit[0] == "flat" and bool(_pbrmap.plain(name) or res.properties(name, flags)["additive"])
+
+
 def _surface_props(s, res, name, flags):
     """The surface's material properties; a translucent, cut-out or additive one no table made see-through
     takes the generated look its record implies, so it is never an opaque slab."""
@@ -726,7 +738,11 @@ def _surface_props(s, res, name, flags):
         kind, why = res.kind(name, s.generic, props)
         if kind:
             s.glass = kind
+            faithful = props["additive"] and (props.get("unflagged") or s.generic == "flat")
             s.tint = _materials.tint(props) or s.tint
+            if faithful and props.get("colour"):
+                # the glow look adds half its tint: twice the texture's own colour keeps a dark sheet dark
+                s.tint = [round(min(2 * v, 1.0), 3) for v in props["colour"][:3]]
         if why == "solid":    # flagged see-through, but its alpha is opaque: a wall like any other
             props = dict(props, translucent=False, alpha_test=False)
         s.props = dict(props, why=why)
@@ -866,7 +882,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         s.water = _is_water(name, s.generic, disp)
         s.decal = None if s.water else decal_kind(s.generic)
         s.glass = None if s.water or s.decal else glass_kind(s.generic, cls)
-        if res is not None and not s.water and not s.decal and not sky3d and not (hit is not None and (hit[0] == "invisible" or hit[0] == "flat" and not _pbrmap.plain(name))):
+        if res is not None and not s.water and not s.decal and not sky3d and _reads_properties(hit, res, name, flags):
             _surface_props(s, res, name, flags)
         s.displacement = disp
         s.collide = disp and not sky3d

@@ -2113,7 +2113,7 @@ cncr04s/woodpanel/bark_set1	pbr_Wood084A
 cncr04s/woodpanel/officer_quarter	pbr_Wood029	
 cncr04s/woodpanel/panel_set1	pbr_Metal007	
 cncr04s/woodsolid/flrwood1_rep	pbr_Wood035	
-cncr04sp2/brick/cbrick2	pbr_PaintedBricks005	
+cncr04sp2/brick/cbrick2	pbr_Bricks001	0.43,0.47,0.34
 cncr04sp2/brick/cbrick2c	pbr_Bricks073C	
 cncr04sp2/concretetypes/bluemet_b	pbr_concrete_floor_painted	
 cncr04sp2/concretetypes/bluemet_d	pbr_Concrete032	
@@ -3497,13 +3497,13 @@ realworldtextures2/rock/rock_51	pbr_Rock026	0.29,0.29,0.29
 realworldtextures2/rock/wall/rock_wall_01	pbr_Rock026	0.25,0.24,0.24
 realworldtextures2/roof/wood_roof_04	pbr_black_painted_planks	
 realworldtextures2/wall/brick_wall_14	pbr_Bricks073C	
-realworldtextures2/wall/brick_wall_17	pbr_PaintedBricks005	
-realworldtextures2/wall/brick_wall_23	pbr_PaintedBricks005	
+realworldtextures2/wall/brick_wall_17	pbr_Bricks001	0.53,0.73,0.38
+realworldtextures2/wall/brick_wall_23	pbr_Bricks001	0.38,0.49,0.38
 realworldtextures2/wall/brick_wall_28	pbr_Bricks073C	
 realworldtextures2/wall/brick_wall_29	pbr_Bricks011	
 realworldtextures2/wall/brick_wall_33	pbr_patterned_brick_wall_02	
-realworldtextures2/wall/brick_wall_46	pbr_PaintedBricks005	
-realworldtextures2/wall/brick_wall_47	pbr_PaintedBricks005	
+realworldtextures2/wall/brick_wall_46	pbr_Bricks001	0.31,0.35,0.28
+realworldtextures2/wall/brick_wall_47	pbr_Bricks001	0.33,0.33,0.27
 realworldtextures2/wall/brick_wall_49	pbr_red_brick_pavers	
 realworldtextures2/wall/plaster_wall_03	pbr_PaintedPlaster006	
 realworldtextures2/wall/plaster_wall_24	pbr_PaintedPlaster001	
@@ -3884,7 +3884,7 @@ z-o-m-b-i-e/stalker/grnd/grnd_rocks_02	pbr_Rock026	0.38,0.34,0.27
 z-o-m-b-i-e/stalker/mtl/mtl_rope2-1	pbr_Concrete044D	
 z-o-m-b-i-e/stalker/ston/ston_beton_ch_09_d	Concrete012	
 z-o-m-b-i-e/stalker/ston/ston_big_iov	pbr_Ground020	
-z-o-m-b-i-e/stalker/ston/ston_bricks10	pbr_PaintedBricks005	
+z-o-m-b-i-e/stalker/ston/ston_bricks10	pbr_Bricks001	0.39,0.47,0.48
 z-o-m-b-i-e/stalker/ston/ston_rocks1	pbr_Rock026	0.56,0.49,0.41
 z-o-m-b-i-e/stalker/ston/ston_rocks1_1	pbr_Rock026	0.39,0.38,0.33
 z-o-m-b-i-e/stalker/ston/ston_stena_marbl_m_03	pbr_aerial_ground_rock	

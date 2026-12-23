@@ -59,6 +59,13 @@ class ModelSheet(unittest.TestCase):
         self.assertIn(os.environ.get("GPU_SH", model_sheet.GPU_SH), cmd)
         self.assertEqual(cmd[cmd.index(os.environ.get("GPU_SH", model_sheet.GPU_SH)) + 1], "blender")
 
+    def test_modes_and_audit_reach_blender(self):
+        a = model_sheet.parse(["m.glb", "--out", "s.png", "--modes", "tex,wire", "--tris-budget", "500"])
+        cmd = model_sheet.local_command("/o", 64, ["m.glb"], a.modes, a.tris_budget)
+        self.assertEqual(cmd[cmd.index("--inside") + 1:], ["/o", "64", "tex,wire", "500", "m.glb"])
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+            model_sheet.parse(["m.glb", "--out", "s.png", "--modes", "xray"])
+
 
 if __name__ == "__main__":
     unittest.main()

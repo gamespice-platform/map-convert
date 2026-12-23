@@ -8,7 +8,7 @@ Everything that converts a map, a model, a texture or a sound lives in this repo
 | `gsbsp/*.tsv`, `rules/` | the mapping tables: original texture, model and sound to its free replacement (or kept), classes, materials, PBR and model picks |
 | `defs/` | entity definitions to `io/catalogue.json` |
 | `tools/models/` | Blender (headless) scripts for the hand-made fixture models |
-| `tools/model_sheet.py` | one picture of any glb/gltf/obj/fbx, six views per model and a row each, with triangles, size, materials and bones printed (Blender headless, ImageMagick; on x-tmc-dev Blender runs on a GPU box through gs-bootstrap `tools/gpu.sh blender`) |
+| `tools/model_sheet.py` | one picture of any glb/gltf/obj/fbx, six views per model and a row each, with triangles, size, materials and bones printed; `--modes clay,wire,normals` rows and an `--audit` of mesh faults (Blender headless, ImageMagick; on x-tmc-dev Blender runs on a GPU box through gs-bootstrap `tools/gpu.sh blender`) |
 | `tools/texture_sheet.py` | one picture per map of original, drawn and candidate textures for its largest materials, and the `rules/<map>/textures.tsv` row that pins a candidate; the output holds originals, so it stays outside git |
 | `tools/relink_licence.py` | point a world's licence rows at the current `free_textures.tsv` url, for a world not regenerated since the row changed |
 | `tools/check_world_mesh.py` | fails a world whose surface table does not fit its `.bin` (array past the end, index past `vertex_count`), which the loader's hash check misses; `regen_worlds.sh` runs it on every world, so a surface table is never carried over a regen |

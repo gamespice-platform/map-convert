@@ -63,6 +63,19 @@ class T(unittest.TestCase):
             self.assertEqual(tf.texture_glb(p), 0)
             self.assertEqual(open(p, "rb").read(), before)
 
+    def test_a_webp_textured_material_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.glb")
+            make_glb(p)
+            j, b = tf._read(p)
+            j["materials"][0] = {"name": "crate_plank", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}
+            j["images"] = [{"bufferView": 0, "mimeType": "image/webp"}]
+            j["textures"] = [{"extensions": {"EXT_texture_webp": {"source": 0}}}]
+            tf._write(p, j, b)
+            before = open(p, "rb").read()
+            self.assertEqual(tf.texture_glb(p), 0)
+            self.assertEqual(open(p, "rb").read(), before)
+
 
 if __name__ == "__main__":
     unittest.main()

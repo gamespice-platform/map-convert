@@ -115,7 +115,10 @@ def _has_grid(j, binb, material, seed):
     ref = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
     if ref is None:
         return False
-    image = j["images"][j["textures"][ref["index"]]["source"]]
+    source = j["textures"][ref["index"]].get("source")
+    if source is None:  # WebP names its image in EXT_texture_webp; the grime is always PNG
+        return False
+    image = j["images"][source]
     if "bufferView" not in image:
         return False
     view = j["bufferViews"][image["bufferView"]]

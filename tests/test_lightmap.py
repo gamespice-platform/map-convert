@@ -1,13 +1,19 @@
 """The lightmap reader: RGBE decode, RGB9E5 packing, placement, UV2 on a face (no map needed)."""
+import gzip
+import json
 import os
+import shutil
 import struct
 import sys
+import tempfile
 import unittest
 
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from gsbsp import lightmap
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import check_exposure  # noqa: E402
 
 
 def unpack(v):
@@ -149,6 +155,40 @@ class LightmapTest(unittest.TestCase):
     def test_pattern_level(self):
         self.assertEqual(lightmap.pattern_level("m"), 1.0)
         self.assertEqual(lightmap.pattern_level("az"), 25 / 24)
+
+
+class StaleExposureTest(unittest.TestCase):
+    """tools/check_exposure.py reads a written world and says when the current rules would expose it differently."""
+
+    def write(self, peak, scale):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        page = np.zeros((16, 16), dtype=np.uint32)
+        page[8:, 8:] = lightmap.rgb9e5(np.full((8, 8, 3), peak))
+        uv2 = np.array([[8, 8], [16, 8], [16, 16], [8, 16]], dtype="<f4") / 16
+        index = np.array([0, 1, 2, 0, 2, 3], dtype="<u4")
+        blob = page.astype("<u4").tobytes() + uv2.tobytes() + index.tobytes()
+        with gzip.open(os.path.join(d, "w.bin"), "wb") as f:
+            f.write(blob)
+        path = os.path.join(d, "w.json")
+        surface = {"lightmap_page": 0, "uv2_offset": 1024, "vertex_count": 4, "index_offset": 1056, "index_count": 6}
+        with open(path, "w") as f:
+            json.dump({"bin": {"file": "w.bin"}, "surfaces": [surface], "lightmap": {"scale": scale, "pages": [
+                {"offset": 0, "width": 16, "height": 16}]}}, f)
+        return path
+
+    def test_lightless_bake_still_stored_is_stale(self):
+        self.assertIn("drops", check_exposure.stale(self.write(0.0004, 1.0)))
+
+    def test_dim_bake_without_its_exposure_is_stale(self):
+        self.assertIn("gives 2.0", check_exposure.stale(self.write(0.08, 1.0)))
+        self.assertIsNone(check_exposure.stale(self.write(0.08, 2.05)))
+
+    def test_ordinary_bake_is_not_stale(self):
+        self.assertIsNone(check_exposure.stale(self.write(0.8, 1.0)))
+
+    def test_burnt_bake_stored_uncapped_is_stale(self):
+        self.assertIn("uncapped", check_exposure.stale(self.write(8.0, 1.0)))
 
 
 if __name__ == "__main__":

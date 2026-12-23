@@ -138,6 +138,43 @@ def luxels(bsp, face, lumps, levels=None):
     return out
 
 
+def exposure_for(peaks):
+    """The `lightmap.scale` of a bake from its texels' peak channels: 1 unless the bake is dim (see `DIM_PEAK`)."""
+    p95 = float(np.percentile(peaks, 95))
+    if not 0.0 < p95 < DIM_PEAK:
+        return 1.0
+    p50, p99 = (max(float(np.percentile(peaks, q)), 1e-9) for q in (50, 99))
+    return round(max(1.0, min(DIM_MAX_SCALE, DIM_TARGET / p95, DIM_MEDIAN / p50, BURNT_PEAK / p99)), 3)
+
+
+def page_peaks(doc, blob):
+    """The peak channel of every atlas texel a written world's triangles sample (`blob` is its unpacked .bin): each
+    triangle's UV2 rectangle, so unused page space, borders and the unlit white patch are left out."""
+    pages = (doc.get("lightmap") or {}).get("pages", [])
+    used = [np.zeros((p["height"], p["width"]), dtype=bool) for p in pages]
+    for s in doc.get("surfaces", []):
+        if "uv2_offset" not in s or s.get("lightmap_page") is None or s.get("emissive"):
+            continue
+        page = s["lightmap_page"]
+        height, width = used[page].shape
+        uv = np.frombuffer(blob, dtype="<f4", count=2 * s["vertex_count"], offset=s["uv2_offset"]).reshape(-1, 2)
+        tri = (uv * (width, height))[np.frombuffer(blob, dtype="<u4", count=s["index_count"], offset=s["index_offset"])]
+        tri = tri.reshape(-1, 3, 2)
+        lo = np.maximum(np.floor(tri.min(axis=1) + 1e-3).astype(np.int64), 0)
+        hi = np.ceil(tri.max(axis=1) - 1e-3).astype(np.int64)
+        for (x0, y0), (x1, y1) in zip(lo.tolist(), hi.tolist()):
+            used[page][y0:y1, x0:x1] = True
+    out = []
+    for i, page in enumerate(pages):
+        if i == 0:
+            used[0][:WHITE + 2 * PAD, :WHITE + 2 * PAD] = False
+        v = np.frombuffer(blob, dtype="<u4", count=page["width"] * page["height"], offset=page["offset"])
+        v = v[used[i].ravel()]
+        top = np.maximum(np.maximum(v & 511, (v >> 9) & 511), (v >> 18) & 511)
+        out.append(top * 2.0 ** ((v >> 27).astype(np.float64) - 24))
+    return np.concatenate(out) if out else np.zeros(0)
+
+
 def pack(bsp, faces):
     """An `Atlas` holding every lit face of `faces` (tuples of `bsp.faces`), or None if there is none."""
     lumps = _light_lump(bsp)
@@ -157,10 +194,7 @@ def pack(bsp, faces):
     jobs.sort(key=lambda j: -j[1].shape[0])
     atlas = Atlas()
     atlas.burnt = float((peaks > BURNT_PEAK).mean())
-    p95 = float(np.percentile(peaks, 95))
-    if 0.0 < p95 < DIM_PEAK:
-        p50, p99 = (max(float(np.percentile(peaks, q)), 1e-9) for q in (50, 99))
-        atlas.scale = round(max(1.0, min(DIM_MAX_SCALE, DIM_TARGET / p95, DIM_MEDIAN / p50, BURNT_PEAK / p99)), 3)
+    atlas.scale = exposure_for(peaks)
     if atlas.burnt >= BURNT_FRACTION:
         capped = []
         for f, lx in jobs:

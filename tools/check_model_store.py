@@ -5,12 +5,15 @@ worlds, a directory that does not exist there, and every lib/ prop of those maps
 
     tools/check_model_store.py <maps repo> [ids...] [--require-store]
 
-Checked per world (`worlds/<id>/<id>.json`), always:
+Checked per world (`worlds/<id>/<id>.json`, or flat `worlds/<id>.json`), always:
   - a world with lib/ stand-ins names `licence.model_store`;
   - every lib/ stand-in a prop uses has a `licence.model_stand_ins` row with a store_file (or file);
   - all worlds of the repository name the same model store (a regen in a checkout without `.stores` writes a different one).
 When the store directory is there (a working checkout), also:
-  - the named directory exists for every world, and each row's store_file is in it.
+  - the named directory exists for every world, and each row's store_file is in it;
+  - when the store ships with the repository's pack (inside its Godot project, not a hidden folder), the `.import` markers beside a used
+    model name that project's own files: a tree fetched from a published pack keeps `res://<mount>/<old version>/` paths, which the
+    publisher passes through and every such model draws as a box (mg-wipeout-maps 1.0.6, Dec 2026).
 With no store at all (a CI clone: the stores are not in git) the file checks are skipped unless `--require-store`.
 Props drawn as a neutral block (a `box` record, no stand_in) are counted, never failed: that is the converter's choice.
 Exit 1 on any failure.
@@ -18,6 +21,7 @@ Exit 1 on any failure.
 import collections
 import json
 import os
+import re
 import sys
 
 
@@ -35,7 +39,33 @@ def world_ids(root):
         names = sorted(os.listdir(base))
     except OSError:
         return []
-    return [n for n in names if os.path.isfile(os.path.join(base, n, n + ".json"))]
+    ids = [n for n in names if os.path.isfile(os.path.join(base, n, n + ".json"))]
+    # The flat layout (mg-wipeout-maps): `<id>.json` only, not its `.doc.json` / `.coverage.json` or the credits.
+    ids += [n[:-5] for n in names if n.endswith(".json") and n.count(".") == 1 and n != "credits.json" and n[:-5] not in ids]
+    return sorted(ids)
+
+
+def world_path(root, mid):
+    nested = os.path.join(root, "worlds", mid, mid + ".json")
+    return nested if os.path.isfile(nested) else os.path.join(root, "worlds", mid + ".json")
+
+
+def bad_import_paths(root, folder):
+    """Errors for every `.import` under [folder] that names a file which is not this project's."""
+    errors = []
+    for base, _dirs, files in os.walk(folder):
+        for name in sorted(files):
+            if not name.endswith(".import"):
+                continue
+            marker = os.path.join(base, name)
+            own = "res://" + os.path.relpath(marker[:-len(".import")], root).replace(os.sep, "/")
+            with open(marker, encoding="utf-8", errors="replace") as f:
+                for key, value in re.findall(r'^(path(?:\.\w+)?|source_file)="([^"]*)"', f.read(), re.M):
+                    if value != own if key == "source_file" else not value.startswith("res://.godot/"):
+                        errors.append("%s: %s=%s is not this pack's (draws as a box once published)"
+                                      % (os.path.relpath(marker, root), key, value))
+                        break
+    return errors
 
 
 def check(root, ids=None, require_store=False):
@@ -45,9 +75,10 @@ def check(root, ids=None, require_store=False):
     named = collections.defaultdict(list)
     pending = []        # (id, store dir, rows) whose files are checked once we know whether any store is present
     for mid in ids or world_ids(root):
-        doc = _load(os.path.join(root, "worlds", mid, mid + ".json"))
+        path = world_path(root, mid)
+        doc = _load(path)
         if not isinstance(doc, dict):
-            errors.append("%s: worlds/%s/%s.json is missing or not JSON" % (mid, mid, mid))
+            errors.append("%s: %s is missing or not JSON" % (mid, os.path.relpath(path, root)))
             continue
         stats["worlds"] += 1
         lic = doc.get("licence") if isinstance(doc.get("licence"), dict) else {}
@@ -72,7 +103,7 @@ def check(root, ids=None, require_store=False):
             errors.append("%s: %d lib/ prop(s) but licence.model_store is not set" % (mid, sum(used.values())))
             continue
         named[store].append(mid)
-        pending.append((mid, os.path.normpath(os.path.join(root, "worlds", mid, store)), store,
+        pending.append((mid, os.path.normpath(os.path.join(os.path.dirname(path), store)), store,
                         [(s, rows[s], used[s]) for s in sorted(used) if s in rows]))
     if len(named) > 1:
         most = max(named, key=lambda k: len(named[k]))
@@ -85,6 +116,8 @@ def check(root, ids=None, require_store=False):
     if pending and not present and not require_store:
         notes.append("no model store found (%s): file checks skipped" % ", ".join(sorted(named)))
         return errors, notes, stats
+    imports = set()
+    project = os.path.isfile(os.path.join(root, "project.godot"))
     for mid, d, store, rows in pending:
         if not os.path.isdir(d):
             errors.append("%s: licence.model_store %r is not a directory (%s)" % (mid, store, d))
@@ -93,6 +126,12 @@ def check(root, ids=None, require_store=False):
             rel = r.get("store_file") or r.get("file")
             if not os.path.isfile(os.path.join(d, rel)):
                 errors.append("%s: %s (%d prop(s)) store_file %s is not in %s" % (mid, s, n, rel, store))
+            # Also without the source: a fetched pack keeps only the marker, and that says why.
+            inside = os.path.relpath(os.path.join(d, rel), root).split(os.sep)
+            if project and inside[0] != ".." and not any(part.startswith(".") for part in inside):
+                imports.add(os.path.dirname(os.path.join(d, rel)))
+    for folder in sorted(imports):
+        errors += bad_import_paths(root, folder)
     return errors, notes, stats
 
 

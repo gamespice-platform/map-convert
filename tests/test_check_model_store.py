@@ -49,6 +49,32 @@ class ModelStoreTest(unittest.TestCase):
         self.assertTrue(any("is not a directory" in e and e.startswith("b:") for e in errs), errs)
         self.assertTrue(any("1 world(s) name model_store '../../model-library'" in e for e in errs), errs)
 
+    def test_flat_worlds_and_import_paths(self):
+        r = os.path.join(self.r, "flat")
+        model = os.path.join(r, "model-library", "ph", "tree", "tree.gltf")
+        put(model)
+        put(os.path.join(r, "worlds", "credits.json"))
+        put(os.path.join(r, "worlds", "c.doc.json"))
+        put(os.path.join(r, "worlds", "c.json"), {"licence": {"model_store": "../model-library", "model_stand_ins": [
+            {"stand_in": "lib/tree", "store_file": "ph/tree/tree.gltf"}]}, "props": [{"stand_in": "lib/tree"}]})
+        with open(os.path.join(r, "project.godot"), "w"):
+            pass
+
+        def marker(mount):
+            with open(model + ".import", "w") as f:
+                f.write('path="res://%s.godot/imported/t.scn"\nsource_file="res://%smodel-library/ph/tree/tree.gltf"\n' % (mount, mount))
+
+        marker("")
+        errs, _n, st = check_model_store.check(r)
+        self.assertEqual((errs, st["worlds"], st["lib"]), ([], 1, 1))
+        marker("dot_cloud/o/p/1.0.5/")
+        errs, _n, _s = check_model_store.check(r)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("is not this pack's", errs[0])
+        os.remove(model)
+        errs, _n, _s = check_model_store.check(r)
+        self.assertIn("is not in", errs[0])
+
     def test_store_file_absent(self):
         world(self.r, "a", rows=[{"stand_in": "lib/tree", "store_file": "ph/gone/gone.gltf"}])
         errs, _n, _s = check_model_store.check(self.r)

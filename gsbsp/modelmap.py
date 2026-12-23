@@ -855,6 +855,17 @@ def two_sided(src, dst):
     os.replace(tmp, dst)
 
 
+def copy_beside(src, dst):
+    """`copytree` of a model's folder into the store, leaving a file the store already links to its source: the PH mirror's
+    `Textures/colormap.png` is such a link, and copying a file onto itself raised and stopped the regen."""
+    import shutil
+
+    def copy(a, b):
+        if not (os.path.exists(b) and os.path.samefile(a, b)):
+            shutil.copy2(a, b)
+    shutil.copytree(src, dst, dirs_exist_ok=True, copy_function=copy)
+
+
 def ship(row, store, root=None):
     """Copies a picked library model into the shared model store, keeping its library-relative path (a pack's
     models share its texture folder), and returns the store path a map draws. A glTF goes with everything beside it."""
@@ -870,7 +881,7 @@ def ship(row, store, root=None):
     if rel.endswith(".gltf"):
         warn_heavy(rel, src)
         if not os.path.isfile(dst):
-            shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
+            copy_beside(os.path.dirname(src), os.path.dirname(dst))
         fixed = modelfix.cutout_leaves(src, store, rel)
         return _backed(os.path.join(store, fixed), store, fixed)
     if not os.path.isfile(dst) or own and os.path.getsize(dst) != os.path.getsize(src):
@@ -879,7 +890,7 @@ def ship(row, store, root=None):
         print("warning: %s refers to %s, which the library lacks (it loads untextured)" % (rel, uri), file=sys.stderr)
     tex = os.path.join(os.path.dirname(src), "Textures")
     if os.path.isdir(tex):
-        shutil.copytree(tex, os.path.join(os.path.dirname(dst), "Textures"), dirs_exist_ok=True)
+        copy_beside(tex, os.path.join(os.path.dirname(dst), "Textures"))
     if own:
         return rel
     fixed = modelfix.fixed_glb(src, store, rel)

@@ -288,6 +288,21 @@ class ShapeFit(unittest.TestCase):
                    if ln.strip() and not ln.startswith("#")]
         self.assertTrue(any(rx.search("models/effects/light_cone_farm_32.mdl") for rx in dropped))
 
+    def test_a_texture_the_store_links_to_its_source_is_left_alone(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            src, dst = os.path.join(t, "lib"), os.path.join(t, "store")
+            os.makedirs(src)
+            os.makedirs(dst)
+            for name in ("colormap.png", "other.png"):
+                with open(os.path.join(src, name), "w") as f:
+                    f.write(name)
+            os.symlink(os.path.join(src, "colormap.png"), os.path.join(dst, "colormap.png"))
+            modelmap.copy_beside(src, dst)
+            self.assertTrue(os.path.islink(os.path.join(dst, "colormap.png")))
+            with open(os.path.join(dst, "other.png")) as f:
+                self.assertEqual(f.read(), "other.png")
+
 
 if __name__ == "__main__":
     unittest.main()

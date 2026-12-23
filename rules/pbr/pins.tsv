@@ -198,3 +198,13 @@ concrete/concretefloor010a	Concrete044C	dark concrete, not red sandstone
 de_tides/blend_concrete_dirt	Concrete044D	dirty concrete, not red sandstone
 de_nuke/nuke_metalgrate_01	MetalWalkway007	open square grate, not plates
 de_nuke/nukconcretewalla	Concrete034	light concrete, not corrugated iron
+de_chateau/brickh	red_bricks_04	dark red brick, not black speckled paint
+de_chateau/brcka	red_bricks_04	red brick, not black speckled paint
+composite/buildingset047a	Facade006	grey concrete office front with window rows, not bare plaster
+cs_italy/cobble03	brick_pavement_02	red-brown paving brick, not green crazy paving
+cs_italy/cobble04	cobblestone_pavement	laid cobbles, not granite
+tile/tilewall009b	long_white_tiles	small white wall tiles, not a checker
+models/props_debris/tilewall009b	long_white_tiles	small white wall tiles, not a checker
+wood/woodwall045c	distressed_painted_planks	painted barn planks, not wood chips
+wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing
+concrete/concreteceiling004a	Concrete030	dark cast concrete, not block wall

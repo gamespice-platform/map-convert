@@ -203,6 +203,14 @@ class Pins(unittest.TestCase):
             self.assertEqual(rows.get(name), pbrmap.GENERIC + sid, name)
             self.assertIn(pbrmap.GENERIC + sid, free)
 
+    def test_owner_footage_picks_stay_fixed(self):
+        # Seen in play (modern-shootout): red brick as black noise, an office front as night-lit glass,
+        # white wall tiles as a checker. Each was the colour match's pick against the decoded original.
+        pins = pbrmap.load_pins(os.path.join(os.path.dirname(HERE), "rules", "pbr", "pins.tsv"))
+        self.assertEqual({n: pins.get(n) for n in ("de_chateau/brickh", "composite/buildingset047a", "tile/tilewall009b")},
+                         {"de_chateau/brickh": "red_bricks_04", "composite/buildingset047a": "Facade006",
+                          "tile/tilewall009b": "long_white_tiles"})
+
     def test_a_lettered_set_never_stands_in_for_a_wall(self):
         # PaintedMetal017 is a DANGER DO NOT ENTER sign: on hangar's flipped cs_assault/metalwall001
         # faces it read as a mirrored, upside-down decal. A lettered set leaves the library at load.

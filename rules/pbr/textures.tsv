@@ -200,7 +200,7 @@ composite/buildingset023a	pbr_clay_plaster
 composite/buildingset031a	pbr_PaintedPlaster016	
 composite/buildingset038a	pbr_PaintedPlaster015	
 composite/buildingset044a	pbr_PaintedPlaster012	
-composite/buildingset047a	pbr_PaintedPlaster008	
+composite/buildingset047a	pbr_Facade006	
 composite/buildingset050a	pbr_worn_plaster_wall	
 concrete/computerwall003	pbr_brushed_concrete	
 concrete/computerwall003d	pbr_concrete_wall_008	
@@ -209,7 +209,7 @@ concrete/computerwall006	pbr_Concrete009
 concrete/concreteceiling001a	pbr_plastered_wall_04	
 concrete/concreteceiling002a	pbr_concrete_wall_004	
 concrete/concreteceiling003a	pbr_Concrete013	
-concrete/concreteceiling004a	pbr_concrete_block_wall	
+concrete/concreteceiling004a	pbr_Concrete030	
 concrete/concretefloor001a	pbr_Tiles007	
 concrete/concretefloor002a	pbr_concrete_layers_02	
 concrete/concretefloor002b	pbr_Concrete008	
@@ -449,6 +449,7 @@ cs_italy/black	flat
 cs_italy/brickwall01	pbr_patterned_brick_floor	
 cs_italy/carpet-sn03	pbr_Fabric039	
 cs_italy/cellarwall01b	pbr_PaintedPlaster016	
+cs_italy/cobble04	pbr_cobblestone_pavement	
 cs_italy/cr_miscwood2b	pbr_dark_paneled_wood	
 cs_italy/cugena	pbr_PaintedMetal018	
 cs_italy/culighta	pbr_brushed_concrete	
@@ -627,7 +628,7 @@ de_cbble/woodceiling01	pbr_Wood049
 de_cbble/woodfloor01	pbr_WoodFloor022	
 de_chateau/barrelend01	pbr_WoodSiding004	
 de_chateau/barrelside01	pbr_Planks011	
-de_chateau/brcka	pbr_PaintedBricks005	
+de_chateau/brcka	pbr_red_bricks_04	
 de_chateau/brickfarch	pbr_Bricks019	
 de_chateau/brickfarchiv	pbr_Bricks078	
 de_chateau/brickfbrkn	pbr_Bricks067	
@@ -1589,7 +1590,7 @@ tile/tileroof003b	pbr_rock_tile_floor_02
 tile/tileroof004a	pbr_clay_roof_tiles_03	
 tile/tileroof004b	pbr_granite_tile_02	
 tile/tilewall006a	pbr_Tiles136B	
-tile/tilewall009b	pbr_Tiles079	
+tile/tilewall009b	pbr_long_white_tiles	
 tile/tilewall009d	pbr_Tiles136C	
 vegas/pa-pacman_bottom	pbr_PaintedPlaster004	
 vegas/pa-pacman_feild	pbr_PavingStones004	
@@ -1616,7 +1617,7 @@ wood/milflr002lit	pbr_Planks023A
 wood/milflr003	pbr_dark_planks	
 wood/milroof001	pbr_ThatchedRoof002A	
 wood/milroof002	pbr_RoofingTiles004	
-wood/milroof005	pbr_RoofingTiles003	
+wood/milroof005	pbr_clay_roof_tiles_03	
 wood/milwall010	pbr_aerial_wood_snips	
 wood/milwall016	pbr_Wood045	
 wood/milwall017	pbr_wood_inlaid_stone_wall	
@@ -1694,6 +1695,7 @@ wood/woodwall037a	pbr_dark_planks
 wood/woodwall040a	pbr_PaintedWood008A	
 wood/woodwall041a	pbr_rough_wood	
 wood/woodwall043a	pbr_distressed_painted_planks	
+wood/woodwall045c	pbr_distressed_painted_planks	
 wwii/roof/roof01	pbr_RoofingTiles004	
 wwii/roof/roof1_diffuse	pbr_grey_roof_tiles	
 wwii/roof/roof2_black_diffuse	pbr_grey_roof_tiles	
@@ -2360,7 +2362,7 @@ cs_italy/boxsides_t01	pbr_patterned_cobblestone_02
 cs_italy/ceiling01	pbr_plaster_grey_04	
 cs_italy/cellarwall01c	pbr_herringbone_concrete_tile_03	
 cs_italy/cobble02	pbr_granite_tile	
-cs_italy/cobble03	pbr_stone_tiles	
+cs_italy/cobble03	pbr_brick_pavement_02	
 cs_italy/cuiceila	pbr_Rocks004	
 cs_italy/cxbrickj	pbr_concrete_tiles_02	
 cs_italy/pipe_wall5_1	pbr_metal_plate	
@@ -2467,7 +2469,7 @@ de_cbble/wallinterior01	pbr_PaintedPlaster011
 de_cbble/wallinterior01b	pbr_PaintedPlaster011	
 de_chateau/bricketrima	pbr_rough_plaster_brick_04	
 de_chateau/brickfdoorc01	pbr_Bricks067	
-de_chateau/brickh	pbr_PaintedBricks005	
+de_chateau/brickh	pbr_red_bricks_04	
 de_chateau/brickiend01	pbr_Bricks035	
 de_chateau/ceiling02	OfficeCeiling001	
 de_chateau/cnstrcttarp	pbr_PaintedWood007A	
@@ -3128,7 +3130,7 @@ models/props_c17/metalladder002	pbr_metal_plate_02
 models/props_canal/metalwall005b	pbr_corrugated_iron_02	
 models/props_canal/rock_riverbed01a	pbr_Rock026	0.78,0.77,0.76
 models/props_combine/combine_interface_disp	pbr_Fabric082B	
-models/props_debris/tilewall009b	pbr_Tiles079	
+models/props_debris/tilewall009b	pbr_long_white_tiles	
 models/props_foliage/oak_tree01	pbr_ScatteredLeaves005	
 models/props_lab/warp_sheet	pbr_SheetMetal001	
 models/props_rooftop/rooftopcluster01a	pbr_RoofingTiles003	

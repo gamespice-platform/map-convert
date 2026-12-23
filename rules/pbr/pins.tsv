@@ -208,3 +208,4 @@ models/props_debris/tilewall009b	long_white_tiles	small white wall tiles, not a 
 wood/woodwall045c	distressed_painted_planks	painted barn planks, not wood chips
 wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing
 concrete/concreteceiling004a	Concrete030	dark cast concrete, not block wall
+metal/metalwall003a	corrugated_iron	stock corrugated sheet wall: ribbed light iron, not the rust-blotched Metal056B its colour picked (seen on oxe-battleground)

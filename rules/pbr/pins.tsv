@@ -127,3 +127,74 @@ dev/dev_hazzardstripe01a	gs_hazard_yellow	diagonal hazard stripes, our own drawn
 props/hazardstrip001a	gs_hazard_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
 nature/rocks_red_grass	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)
 nature/rocks_red_grass_wvt_patch	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)
+stone/stonefloor011a	cobblestone_pavement	small dark cobbles, not climbing-wall holds
+concrete/concretefloor016a	concrete_pavement_02	square concrete slabs, not a climbing wall
+de_aztec/stonework05	stone_wall	irregular pale stone blocks, not a mosaic
+de_dust/rockwall01	aerial_ground_rock	brown rock, not white
+nature/rockwall009b	aerial_ground_rock	tan rock, not white
+de_chateau/rockf_blend	Rock060	dark rock, not white
+metal/metalgrate011a	worn_shutter	dark slats, not rust blotches
+metal/metalwall030a	Metal015	dull brown-grey metal, not heavy rust
+metal/citadel_metalwall078a	Metal027	dark blue metal, not white speckles
+de_train/train_metalceiling_01	worn_shutter	dark ribbed metal, not white speckles
+metal/citadel_tilewall005a	MetalPlates014	blue-grey metal, not terrazzo
+metal/citadel_metalwall063a	Metal031	smooth grey-blue panel, not a grid
+concrete/concretefloor001a	Tiles007	small square grey tiles, not smooth plaster
+concrete/offflrasnow	snow_02	snow, not concrete
+wood/woodwall006a	Planks006	grey slatted wood, not teal peeling paint
+concrete/concretewall011c	Concrete012	smooth concrete, not mossy plaster
+de_train/train_cement_floor_01	Concrete023	smooth cement floor, not mossy plaster
+nature/blendproddirtgrass	grass_path_3	light tan dirt and grass, not a plaster wall
+nature/blendcliffgrass001a	Rock038	grey cliff rock, not a plaster wall
+metal/metalfloor003a	Metal038	plain grey plate, not chequer
+nature/blendgrassgravel001a	Grass001	grass, not tree bark
+nature/blendgrassgravel003a	Grass001	grass, not tree bark
+de_tides/tides_grass_a	Grass001	grass, not tree bark
+nature/grassfloor003a	grass_path_3	dry grass ground, not tree bark
+nature/blenddirtgrass001b	Ground045	dark dirt, not orange leaf stripes
+de_cbble/grounddirt	Ground045	dark dirt, not dotted gravel
+nature/dirtfloor005c	Ground045	dark dirt, not dotted gravel
+metal/metalfloor007a	MetalWalkway003	fine dark mesh, not one drain photo
+metal/metalfloor005a	Metal025	dark rusty plate, not a wooden barrel
+metal/metalwall013a	rusty_painted_metal	red painted metal, not orange weave
+metal/metalhull003a	Metal046B	dark metal, not a rusty shutter
+cs_havana/metalwall085a	Metal046B	dark metal, not a rusty shutter
+metal/metalpipe001a	Metal046B	dark metal, not a rusty shutter
+vehicle/rubbertrainfloor001a	Metal036	dark smooth floor, not a rusty shutter
+metal/metalfloor010a	Metal046B	dark plate, not a red grid
+metal/metalpipe005a	Metal047B	rusty plate, not perforated holes
+metal/metalwall020a	Metal011	clean light panel, not rust blotches
+metal/metalwall001a	Metal009	ribbed grey metal, not rust blotches
+metal/metalwall013d	Metal011	white painted metal, not rust
+metal/metalhull010b	Metal041A	light painted hull, not corrugated iron
+building_template/building_template002a	Bricks019	white block wall, not pink blotches
+building_template/building_template007a	Plaster007	off-white stained plaster, not pink blotches
+plaster/plasterceiling003a	Plaster007	white stained ceiling, not pink blotches
+tile/ceilingtilea	Tiles010	square ceiling tiles, not plaster
+plaster/plasterwall008a	patterned_clay_plaster	warm stucco, not bricks
+brick/brickwall031a	Bricks082B	red brick, not green tiles
+brick/brickwall020a	whitewashed_brick	worn whitewashed brick, not striped blocks
+brick/brickwall014a	Bricks073C	dark brick, not a pattern
+tile/tilefloor005a	red_sandstone_tiles	dark square tiles, not crazy paving
+tile/tilefloor001a	square_tiles	checker floor
+tile/tilefloor011a	Tiles010	white tiles, not narrow strips
+tile/tileroof002a	RoofingTiles003	roof shingles, not floor tiles
+cs_italy/stonewall02	stone_wall_05	horizontal stone blocks, not herringbone
+de_train/train_cement_floor_03	Concrete032	plain dark concrete, not herringbone
+de_cbble/cobbleroad01	cobblestone_floor_08	cobbles, not a checker
+stone/stonewall014a	stone_wall_04	brown stacked stone, not paving
+stone/stonewall006a	stone_wall_05	dressed grey blocks, not pebbles
+stone/stonewall024a	stone_tile_wall	light grey blocks, not white rock
+stone/stonefloor006a	cobblestone_floor_08	stone floor, not loose rocks
+wood/woodfloor005a	brown_planks_03	straight planks, not herringbone
+wood/woodfloor007a	weathered_planks	straight planks, not basket parquet
+concrete/concretefloor008a	Concrete044D	plain concrete, no rebar rust
+concrete/concretewall036a	Concrete044D	plain concrete, no rebar rust
+concrete/concretewall059d	Concrete044D	plain concrete, no rebar rust
+concrete/concretefloor026a	Concrete022	plain floor, not a block wall
+concrete/milflr001	Concrete022	plain floor, not a block wall
+concrete/concretewall002c	concrete_layers_02	streaked concrete, not a block wall
+concrete/concretefloor010a	Concrete044C	dark concrete, not red sandstone
+de_tides/blend_concrete_dirt	Concrete044D	dirty concrete, not red sandstone
+de_nuke/nuke_metalgrate_01	MetalWalkway007	open square grate, not plates
+de_nuke/nukconcretewalla	Concrete034	light concrete, not corrugated iron

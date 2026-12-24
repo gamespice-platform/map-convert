@@ -93,9 +93,18 @@ def live(lighting):
 
 
 def thin_fog(lighting, width):
-    """Holds fog that starts at the eye and is solid within FOG_REACH of the map's `width` (map units) to FOG_CAP. Returns `lighting`."""
+    """Fog that starts at the eye and is solid within FOG_REACH of the map's `width` (map units) hides the map. Under an
+    editor-default sun, whose light `resolve` already takes from the sky's mood, the fog is the editor's too and becomes the
+    mood's own (surf_legends: 192 grey, solid at 2700 units of 28,000); else it is held to FOG_CAP. The entity's numbers
+    stay under fog["editor_default"]. Idempotent. Returns `lighting`."""
     fog = lighting.get("fog") or {}
-    if (fog.get("enabled") and fog.get("start", 0.0) <= 0.0 and 0.0 < fog.get("end", 0.0) < FOG_REACH * width
-            and fog.get("max_density", 1.0) > FOG_CAP):
+    if (not fog.get("enabled") or fog.get("start", 0.0) > 0.0 or not 0.0 < fog.get("end", 0.0) < FOG_REACH * width):
+        return lighting
+    mood = mood_for(lighting.get("sky_name", ""))
+    if mood is not None and (lighting.get("sun") or {}).get("editor_default"):
+        colour, start, end, density = mood["fog"]
+        was = {k: fog[k] for k in ("start", "end", "colour") if k in fog}
+        fog.update({"colour": list(colour), "start": start, "end": end, "max_density": density, "editor_default": was})
+    elif fog.get("max_density", 1.0) > FOG_CAP:
         fog["max_density"] = FOG_CAP
     return lighting

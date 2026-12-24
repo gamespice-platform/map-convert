@@ -38,7 +38,7 @@ def _dprp(origin=(32.0, 32.0, 64.0), yaw=0.0, kind=1):
 
 def load(mats=MATS, **kw):
     ents = [{"classname": "worldspawn", "detailmaterial": "detail/detailsprites"}]
-    return reader.Bsp("synth.bsp", data=synth.build(faces=True, materials=mats, box_material=[0], entities=ents,
+    return reader.Bsp("synth.bsp", data=synth.build(faces=True, materials=mats, box_material=[0] * len(kw.get("boxes", (0,))), entities=ents,
                                                     **kw)).load()
 
 
@@ -134,6 +134,32 @@ class Build(unittest.TestCase):
         self.assertTrue(s.sky3d)
         self.assertFalse(_of(left, "detail_sprite"))
         self.assertEqual(left.skipped["detail:sky"], 1)
+
+    def test_sealed_sky_room_is_not_drawn_as_a_box(self):
+        # walls round the whole room hide the sky the map names; the scenery inside them stays
+        box = ((0.0, 0.0, 0.0), (512.0, 512.0, 512.0))
+        room, rock = box[0] + box[1], (200.0, 200.0, 200.0, 300.0, 300.0, 300.0)
+        real = mesh.skybox_of
+
+        def drawn(boxes, box=box):
+            mesh.skybox_of = lambda bsp: ((256.0, 256.0, 100.0), 16.0, box)
+            try:
+                bsp = load(boxes=boxes)
+                return mesh.build(bsp, scale=1.0).skipped["face:sky3d_shell"], len(mesh.source_drawn(bsp, scale=1.0))
+            finally:
+                mesh.skybox_of = real
+        self.assertEqual(drawn((room, rock)), (6, 12))
+        self.assertEqual(drawn((room,)), (0, 12))                                    # only walls: the sky its author wanted
+        self.assertEqual(drawn((room, rock), (box[0], (512.0, 512.0, 1024.0))), (0, 24))      # open above
+
+    def test_sky_room_texture_repeats_less_with_distance(self):
+        far = lambda d: ((-d, 32.0, 32.0), 16.0, ((-5000.0,) * 3, (5000.0,) * 3))
+        bsp = load()
+        name = bsp.face_material(bsp.model_faces(0)[0])[0]
+        near, mid, out = (mesh.sky_repeats(bsp, far(d), 16.0)[name] for d in (1.0, 1000.0, 4900.0))
+        self.assertEqual(near, 16.0)              # close: the room's own texel density
+        self.assertTrue(1.0 <= out < mid < 16.0, (near, mid, out))
+        self.assertEqual(mesh.sky_repeats(bsp, None, None), {})
 
     def test_view_of_stands_over_the_ground(self):
         flat = lambda x, z: 0.0

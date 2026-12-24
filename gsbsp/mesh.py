@@ -234,6 +234,60 @@ def sky_scale(bsp, sky, drawn):
     return k
 
 
+# The smallest share of its distance from the sky camera one tile of a 3D sky room's texture is drawn at (about 20 pixels of a
+# 1080p view): below it a far mountain is a grid of tiny repeats that shimmers and bands.
+SKY_TILE = 0.02
+
+
+def sky_repeats(bsp, sky, k):
+    """{material name: how often its texture repeats over the engine's one tile} in the 3D sky room: `k`, which keeps the room's
+    own texel density, held to what SKY_TILE allows at the material's farthest face. One number per material, so neighbouring
+    faces still meet. (surf_meister_v3_final2: its mountains, 45 times enlarged, had a 2.4 m tile 950 m away.)"""
+    if sky is None:
+        return {}
+    far, tile = {}, {}
+    for f in bsp.model_faces(0):
+        ti = bsp.texinfo[f[5]]
+        td = int(ti[17])
+        if bsp.face_material(f)[1] & reader.SKIP_MASK or not 0 <= td < len(bsp.texdata) or not _sky_face(bsp, f, (0.0, 0.0, 0.0), sky):
+            continue
+        name = bsp.face_material(f)[0]
+        pts = [p for t in bsp.displacement_tris(f) for p in t] if f[6] >= 0 else bsp.face_points(f)
+        far[name] = max([far.get(name, 0.0)] + [math.dist(p, sky[0]) for p in pts])
+        size = min(max(1, bsp.texdata[td][4 + a]) / (math.hypot(*ti[4 * a:4 * a + 3]) or 1.0) for a in (0, 1))
+        tile[name] = min(tile.get(name, size), size)
+    return {name: min(k, max(1.0, tile[name] / (SKY_TILE * d))) if d > 0.0 else k for name, d in far.items()}
+
+
+# How much of the ceiling and of every side wall solid material must cover before the 3D sky room counts as sealed.
+SKY_SEALED = 0.9
+
+
+def sky_shell(bsp, sky):
+    """ids of the world faces that wall a 3D sky room in, when they cover its ceiling and all four sides: no sky brush is
+    left to see, so the room draws as a closed box of wall material over the sky the map names (surf_legends: a stone box
+    800 m wide, fogged to one flat grey). Empty for a room open to the sky anywhere, whose ground slab is scenery, and for a
+    room with nothing in it but its walls, whose colour is the sky its author wanted (surf_lt_omnific's black one)."""
+    if sky is None:
+        return set()
+    lo, hi = sky[2]
+    size = [hi[a] - lo[a] for a in range(3)]
+    ids, cover, inside = set(), {}, 0
+    for f in bsp.model_faces(0):
+        if f[6] >= 0 or bsp.face_material(f)[1] & reader.SKIP_MASK or not _sky_face(bsp, f, (0.0, 0.0, 0.0), sky):
+            continue
+        pts, inside = bsp.face_points(f), inside + 1
+        for a in range(3):
+            for end, wall in enumerate((lo[a], hi[a])):
+                if all(abs(p[a] - wall) <= SKY_SHELL for p in pts):
+                    b, c = [i for i in range(3) if i != a]
+                    area = abs(sum(p[b] * q[c] - q[b] * p[c] for p, q in zip(pts, pts[1:] + pts[:1]))) / 2.0
+                    ids.add(id(f))
+                    cover[(a, end)] = cover.get((a, end), 0.0) + area / max(size[b] * size[c], 1.0)
+    sides = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 1)]
+    return ids if inside > len(ids) and all(cover.get(side, 0.0) >= SKY_SEALED for side in sides) else set()
+
+
 def _drawn_models(bsp, drawn_classes):
     """[(model, entity index or None, entity, offset)] of the world and every drawn brush entity."""
     owners = model_entities(bsp)
@@ -562,6 +616,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     owners = model_entities(bsp)
     keep = crop_keep(crop)
     sky, k = _sky_setup(bsp, drawn_classes)
+    shell, repeats = sky_shell(bsp, sky), sky_repeats(bsp, sky, k)
     if sky is not None:
         out.sky = {"camera": list(sky[0]), "scale": k, "camera_scale": sky[1],
                    "room": [list(sky[2][0]), list(sky[2][1])]}
@@ -631,6 +686,9 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                 if _water_underside(bsp, f, name, hit, sheets):
                     out.skipped["face:water_beneath"] += 1     # the liquid shader draws both sides of the top sheet
                     continue
+                if id(f) in shell:
+                    out.skipped["face:sky3d_shell"] += 1     # the sky the map names shows instead of a closed box
+                    continue
                 in_sky = _sky_face(bsp, f, off, sky)
                 if in_sky and res is not None and not (hit is not None and hit[0] == "water") and res.sky_card(name):
                     out.skipped["face:sky3d_card"] += 1     # the sky behind it shows instead of a slab
@@ -648,7 +706,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                 _add_face(bsp, f, name, at, at_ei, at_cls, e.get("targetname", ""), off, surfaces, tmap,
                           classify, g_sky if in_sky else g, gn, in_sky, cell,
                           out.translucent_unmapped if flags & SURF_TRANS else None, out.atlas, res, flags,
-                          k if in_sky else 1.0)
+                          repeats.get(name, k) if in_sky else 1.0)
         solid = mi == 0 or cls in solid_classes
         if not solid:
             continue
@@ -931,8 +989,8 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
     tw = th = 1
     if 0 <= td < len(bsp.texdata):
         tw, th = max(1, bsp.texdata[td][4]), max(1, bsp.texdata[td][5])
-        # The 3D skybox is drawn `uv_scale` times larger than it was built; its texture is repeated that often
-        # so it keeps the texel density of the room it was painted in (not a few huge blurred blocks).
+        # The 3D skybox is drawn larger than it was built; its texture is repeated `uv_scale` times so it keeps the texel
+        # density of the room it was painted in (not a few huge blurred blocks), as far as `sky_repeats` allows.
         if s.colour is None:
             # the texture's own pixels first: the compiler's reflectivity can be far brighter than them (brick 0.52 for
             # 0.39), which tints a dark floor pale
@@ -1264,11 +1322,14 @@ def source_drawn(bsp, scale=_units.VISUAL, y0=0.0, drawn_classes=DRAWN_BRUSH_ENT
     """Every triangle the SOURCE draws, independently of `build`'s grouping: the reference.
     3D skybox faces are placed where the engine draws them, as `build` places them."""
     sky, k = _sky_setup(bsp, drawn_classes)
+    shell = sky_shell(bsp, sky)
     out = []
     for mi, _ei, _e, off in _drawn_models(bsp, drawn_classes):
         for f in bsp.model_faces(mi):
             name, flags = bsp.face_material(f)
             if flags & reader.SKIP_MASK or (f[6] < 0 and UNSEEN_TOOLS.match(reader.clean_material(name).upper())):
+                continue
+            if id(f) in shell:
                 continue
             if _sky_face(bsp, f, off, sky):
                 def g(p, off=off):

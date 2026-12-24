@@ -910,6 +910,20 @@ class MoodTest(unittest.TestCase):
         self.assertIsNone(cap(28000, enabled=False))
         self.assertEqual(cap(28000, max_density=0.3), 0.3)
 
+    def test_editor_fog_under_an_editor_sun_takes_the_mood(self):
+        from gsbsp import mood
+        light = {"sky_name": "sky_day01_09", "sun": {"editor_default": True},
+                 "fog": {"enabled": True, "start": 0.0, "end": 2700.0, "colour": [0.75, 0.75, 0.75], "max_density": 0.6}}
+        fog = mood.thin_fog(light, 28000)["fog"]
+        colour, start, end, density = mood.mood_for("sky_day01_09")["fog"]
+        self.assertEqual((fog["colour"], fog["start"], fog["end"], fog["max_density"]), (list(colour), start, end, density))
+        self.assertEqual(fog["editor_default"], {"start": 0.0, "end": 2700.0, "colour": [0.75, 0.75, 0.75]})
+        again = copy.deepcopy(light)
+        self.assertEqual(mood.thin_fog(again, 28000), light)
+        # a sun the mapper set keeps the mapper's fog, held to the cap
+        own = mood.thin_fog({"sky_name": "sky_day01_09", "sun": {}, "fog": {"enabled": True, "start": 0.0, "end": 2700.0}}, 28000)["fog"]
+        self.assertEqual((own["end"], own["max_density"]), (2700.0, mood.FOG_CAP))
+
 
 @unittest.skipUnless(os.environ.get("GSBSP_TEST_MAPS"), "set GSBSP_TEST_MAPS to a folder of real maps")
 class RealMaps(unittest.TestCase):

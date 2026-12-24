@@ -392,7 +392,12 @@ italiancypress_a_0\d$	kenney_nature-kit_tree_tall(_dark)?$|kenney_nature-kit_tre
 ^(garbage_)?coffeemug\d|^coffee_mug$	dm_coffeemug	0.1	0.1	0.1	cyl	d8d4c8
 ^furnitureshelf002a	dm_shelfsmall	0.81	0.31	0.29	box	80583a
 ^garbage_takeoutcarton\d	dm_takeoutcarton	0.14	0.2	0.13	box	e8e4dc
-^dryer_box$	dm_appliancebox	0.81	1.18	0.8	box	b38c5c
+# Wrong picks (2026-12-24, dm_dust_factory): a washer carton drew a planter box, a transformer a fire hydrant, a steam engine an iron gate, fertilizer a road barrier, a trash bag an open dumpster
+^(dryer|washer)_box\d*$	dm_appliancebox	0.81	1.18	0.8	box	b38c5c
+^steamengine\d+[a-z]?$	ph_old_military_compressor	6.1	2.1	2.7	box	5a5048
+^fertilizer$	old_burlap_bag|compost_bag	0.7	0.85	1.4	box	8a7a60
+^transformer$	dm_electricalbox|portable_generator	1.1	1.75	2.1	box	7a8078
+^garbage_bag\d+[a-z]?$	ph_trashbag|trash_bags	0.34	0.2	0.25	cyl	303438
 ^ceilingtruss_	dm_ceilingtruss	1.0	0.3	1.0	box	737570
 ^trafficcone\d	dm_trafficcone	0.31	0.57	0.31	cyl	e65a10
 ^shelvinggrocery\d	dm_grocery_shelving	1.38	1.75	0.43	box	c4c4bc

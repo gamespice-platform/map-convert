@@ -718,6 +718,8 @@ def _sky_moved(props, room, moved, scale, y0):
             q["box"] = [round(v * k, 3) for v in q["box"]]
         q.pop("solid", None)
         q.pop("collide", None)
+        if str(q.get("stand_in", "")).startswith("lib/own_box_"):
+            q.pop("bounds", None)       # the sky room's own place: the block is exact, so it needs no seating
         q["sky3d"] = True
         out.append(q)
     return out
@@ -745,7 +747,7 @@ def _shaped_placements(spots, shaped, scale, y0, boxed=frozenset(), packed=None,
             out.append({**_box_record(model, o, ang, k, s, scale, y0, sol), **tag})
             continue
         if s.get("parts"):
-            out += [{**_box_record(model, o, ang, k, {"centre": c, "dims": d}, scale, y0, sol), **tag} for c, d in s["parts"]]
+            out += [{**_part_record(model, o, ang, k, c, d, scale, y0, sol), **tag} for c, d in s["parts"]]
             continue
         cx, cz = s["centre"][0] * k, -s["centre"][2] * k
         gx = o[0] * scale + cx * math.cos(a) - cz * math.sin(a)
@@ -827,6 +829,33 @@ def _source_marks(rec, tilt, skin):
     if skin:
         rec["skin"] = int(skin)
     return rec
+
+
+# Parts blocks whose category colour would texture masonry as metal: openings in walls.
+PART_MASONRY = re.compile(r"arch|doorframe|doorway")
+PART_STONE, PART_PLAIN = "a8a090", "8a8880"
+
+
+def part_colour(model, dims, _cache=[]):
+    from . import modelmap as _mm
+    if PART_MASONRY.search(model.lower().rsplit("/", 1)[-1]):
+        return PART_STONE
+    if not _cache:
+        _cache.append(_mm.categories())
+    name = model[len("models/"):] if model.startswith("models/") else model
+    cat = _mm.target(name, _cache[0], {name: ((0.0, 0.0, 0.0), tuple(dims))})[0]
+    return cat["colour"] if cat else PART_PLAIN
+
+
+def _part_record(model, o, ang, k, centre, dims, scale, y0, solid=0):
+    """One block of a combined model (model_parts.tsv) as a generated own box, so it is textured: gs-map draws a bare
+    `box` record flat grey. One record per block keeps the openings between them."""
+    b = _box_record(model, o, ang, k, {"centre": centre, "dims": dims}, scale, y0, solid)
+    sx, sy, sz = (max(round(v * 100), 2) for v in b["box"])
+    box = {"box": [sx / 100, sy / 100, sz / 100], "at": b["at"], "yaw": b["yaw"]}
+    return {"stand_in": "lib/own_box_%dx%dx%d_%s" % (sx, sy, sz, part_colour(b["model"], dims)), "model": b["model"],
+            "shape": True, "at": [b["at"][0], round(b["at"][1] - sy / 200, 4), b["at"][2]], "yaw": b["yaw"], "scale": 1.0,
+            "size": max(box["box"]), **({"solid": solid, "collide": box} if solid else {"bounds": box})}
 
 
 def _box_record(model, o, ang, k, s, scale, y0, solid=0):

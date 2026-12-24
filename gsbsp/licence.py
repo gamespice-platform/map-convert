@@ -258,6 +258,14 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
         if row:
             used_models.setdefault(row["stand_in"], dict(row, files=[], count=0))
             used_models[row["stand_in"]]["count"] += n
+    for p in doc.get("props", []):          # the generated blocks of combined models: one row and one glb per size
+        ident = str(p.get("stand_in", ""))
+        if not ident.startswith("lib/own_box_") or not modelmap.OWN_ID.match(ident[4:]):
+            continue
+        row = used_models.setdefault(ident, {"stand_in": ident, "file": "own/%s/%s.glb" % (ident[4:], ident[4:]), "source": modelmap.OWN_SOURCE,
+                                             "url": modelmap.OWN_URL, "author": modelmap.OWN_AUTHOR, "licence": "CC0-1.0", "files": [], "count": 0, "parts": True})
+        if row.get("parts"):
+            row["count"] += 1
     free_sounds = free_sounds or standins.sounds()
     used_sounds = {}
     for s in doc.get("sounds", {}).get("ambient", []):

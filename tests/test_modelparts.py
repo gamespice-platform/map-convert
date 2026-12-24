@@ -85,10 +85,12 @@ class Placement(unittest.TestCase):
         spots = [("models/street.mdl", [100.0, 0.0, 0.0], [0, 90, 0], None, 6)]
         got = standins._shaped_placements(spots, shaped, scale=0.01, y0=0.0)
         self.assertEqual(len(got), 2)
-        self.assertEqual(got[0]["box"], [2.0, 1.0, 1.0])
-        self.assertEqual(got[0]["at"], [1.0, 0.5, -1.0])       # +x turned 90 degrees is -z
+        self.assertRegex(got[0]["stand_in"], r"^lib/own_box_200x100x100_[0-9a-f]{6}$")   # textured, never a bare grey box
+        self.assertNotIn("box", got[0])
+        self.assertEqual(got[0]["collide"], {"box": [2.0, 1.0, 1.0], "at": [1.0, 0.5, -1.0], "yaw": 90})
+        self.assertEqual(got[0]["at"], [1.0, 0.0, -1.0])       # +x turned 90 degrees is -z; the model stands on its base
         self.assertEqual(got[0]["solid"], 6)
-        self.assertEqual(got[1]["at"], [1.0, 0.5, 3.0])
+        self.assertEqual(got[1]["collide"]["at"], [1.0, 0.5, 3.0])
 
 
 class FakeBsp:

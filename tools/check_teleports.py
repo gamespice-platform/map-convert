@@ -17,6 +17,15 @@ through the importer's own transform (bsp_import.to_godot), and fails a map when
                        sends, directly or through the teleports its landing stands in
     gated_pit          a teleport that starts disabled (and no logic_auto leaves on) is a pit:
                        it fires from the first second though the map switches it on later
+    uncovered          a teleport that runs from the start has a brush no pit or zone touches: whoever
+                       falls through there falls out of the map
+    no_destination     only pits without a destination lie there, and a game may skip those
+    audit_broken       the manifest shipped with a `teleport_audit.broken` entry
+
+A teleport a rule of the map's zones file takes (a drop with its note, a finish line), or the map's own
+logic kills, needs no pit, nor does one a spawn stands in or drops into. One `sealed_teleports` names must
+send to the spawn the importer picks.
+A run that finds no map at all fails: it would have tested nothing.
 
 `ambiguous` is reported, never failed: two teleports that are both on, overlap and send to
 different places, which Source resolves by touch order (surf_10x_final's 232/233).
@@ -27,8 +36,8 @@ different places, which Source resolves by touch order (surf_10x_final's 232/233
     tools/check_teleports.py -v                     list every problem
 
 The source of map <id> is the mapsrc store's `arena/<id>` (`$GS_MAPSRC_STORE`, default
-~/mapsrc/store, as regen_worlds.sh stores it), else `--src DIR/<id>/<id>.bsp`. A map listed in
-tools/teleports_known.json with exactly the failure counts it records is `known`, as in
+~/mapsrc/store, as regen_worlds.sh stores it; else the one `<anything>/<id>` it holds), else
+`--src DIR/<id>/<id>.bsp`. A map listed in tools/teleports_known.json with exactly the failure counts it records is `known`, as in
 check_playable.py; the list can only shrink by a fix.
 
 This is the shared copy; a map repository runs it through its own tools/check_teleports.py launcher.
@@ -55,9 +64,10 @@ import bsp_import as bi  # noqa: E402
 import bsp_mechanics  # noqa: E402
 import check_playable as cp  # noqa: E402
 from bsp_read import Bsp  # noqa: E402
+from gsbsp.movers import outputs  # noqa: E402
 
 FAILS = ("null_target", "unresolved", "at_origin", "no_landing", "in_solid", "no_floor",
-         "wrong_destination", "gated_pit")
+         "wrong_destination", "gated_pit", "uncovered", "no_destination", "audit_broken")
 SAME = 2.0
 
 
@@ -80,6 +90,45 @@ def first_pit(zones, p):
     for z in zones:
         if z.get("kind") == "RESPAWN" and z.get("destination") is not None and _inside(p, z["min"], z["max"]):
             return z
+    return None
+
+
+def _overlaps(box, zone):
+    """Whether a source brush box touches a converted zone (both corners go through the importer's axes)."""
+    a, b = (bi.to_godot(c) for c in box)
+    return all(min(a[k], b[k]) <= max(zone["min"][k], zone["max"][k])
+               and max(a[k], b[k]) >= min(zone["min"][k], zone["max"][k]) for k in range(3))
+
+
+def killed(bsp):
+    """Lower-case targetnames some output of the map sends Kill to."""
+    return {o["target"].lower() for e in bsp.entities for o in outputs(e) if o["input"].lower() == "kill"}
+
+
+def _spawned_into(z, spawns, box):
+    """Whether a spawn stands in a trigger box, or drops into it with no floor between: the importer gives
+    such a pit no destination on purpose, or the spawn would feed it for ever."""
+    lo, hi = box
+    for s in spawns:
+        at = s["origin_src"]
+        if not all(lo[a] - 16.0 <= at[a] <= hi[a] + 16.0 for a in range(2)):
+            continue
+        if lo[2] - 16.0 <= at[2] <= hi[2] + 16.0:
+            return True
+        if at[2] - 512.0 <= hi[2] <= at[2] + 96.0 and not bi.floored(z, at, hi[2]):
+            return True
+    return False
+
+
+def uncaught(t, zones, z, spawns):
+    """(kind, brush centre) of the first brush of a live teleport no zone catches a player in, or None."""
+    for box in t["boxes"]:
+        there = [o for o in zones if "min" in o and _overlaps(box, o)]
+        if any(o["kind"] != "RESPAWN" or o.get("destination") is not None for o in there) \
+                or _spawned_into(z, spawns, box):
+            continue
+        centre = list(bi.to_godot([(box[0][a] + box[1][a]) / 2 for a in range(3)]))
+        return ("no_destination" if there else "uncovered", centre)
     return None
 
 
@@ -136,12 +185,22 @@ def _reach(ts):
         t["reach"] = reach
 
 
-def check_map(bsp, m=None):
-    """[(kind, what, at)] for one source map; m is the converted check_playable.Map, or None."""
+def check_map(bsp, m=None, doc=None):
+    """[(kind, what, at)] for one source map; m is the converted check_playable.Map, or None, and
+    doc the map's zones file, whose rules say which teleports were dropped or resent on purpose."""
     z = bi.Zoner(bsp)
     ts = triggers(bsp, z)
+    ruled, spawns = bi.classify_zones(bsp, doc=doc)[:2] if m is not None else (z, [])
+    dropped = ruled.claimed - set(ruled.pit_zones)    # a teleport made into a pit is claimed too
+    dead = killed(bsp) if m is not None else ()
+    for t in ts:
+        if t["i"] in ruled.sealed:
+            t["src"] = t["moved"] = ruled.sealed[t["i"]][0]
+            t["sends"] = [_landing(t["src"])]
     _reach(ts)
     problems = []
+    for b in (m.doc.get("teleport_audit") or {}).get("broken") or [] if m is not None else []:
+        problems.append(("audit_broken", "#%s -> %s: %s" % (b.get("entity"), b.get("target"), b.get("problem")), None))
     for t in ts:
         if t["src"] is None:
             # Source does nothing with a teleport whose target names nothing (surf_29_12_06's
@@ -170,6 +229,10 @@ def check_map(bsp, m=None):
             problems.append(("in_solid", t["name"], land))
         elif not m.has_floor(land):
             problems.append(("no_floor", t["name"], land))
+        if not t["gated"] and t["i"] not in dropped and t["e"].get("targetname", "").strip().lower() not in dead:
+            hole = uncaught(t, m.zones, z, spawns)
+            if hole:
+                problems.append((hole[0], t["name"], hole[1]))
         for lo, hi in t["boxes"]:
             c = [(lo[a] + hi[a]) / 2 for a in range(3)]
             g = list(bi.to_godot(c))
@@ -194,7 +257,9 @@ def check_map(bsp, m=None):
 def source_of(mid, store, src):
     idx = store / "index.json"
     if idx.is_file():
-        h = json.loads(idx.read_text()).get("arena/" + mid)
+        index = json.loads(idx.read_text())
+        others = {h for k, h in index.items() if k.split("/", 1)[-1] == mid}
+        h = index.get("arena/" + mid) or (others.pop() if len(others) == 1 else None)
         if h and (store / h / "source.bsp").is_file():
             return store / h / "source.bsp"
     p = src / mid / (mid + ".bsp") if src else None
@@ -206,6 +271,7 @@ def main(argv=None, root=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("maps", nargs="*")
     ap.add_argument("--maps-dir", default=str(root / "maps"))
+    ap.add_argument("--zones-dir", default=str(root / "zones"), help="the maps' zones files")
     ap.add_argument("--known", default=str(root / "tools" / "teleports_known.json"))
     ap.add_argument("--store", default=os.environ.get("GS_MAPSRC_STORE", str(Path.home() / "mapsrc" / "store")))
     ap.add_argument("--src", default="", help="DIR/<id>/<id>.bsp when the store has no arena/<id>")
@@ -221,6 +287,9 @@ def main(argv=None, root=None):
         orig = Path(a.originals)
         jobs += [("original/" + d.name, d / (d.name + ".bsp"), None) for d in sorted(orig.iterdir())
                  if d.name.startswith("surf_") and (d / (d.name + ".bsp")).is_file()]
+    if not jobs:
+        print("check_teleports: no maps in %s: nothing was checked" % maps_dir)
+        return 1
     failed = held = 0
     for mid, bsp_path, base in jobs:
         if bsp_path is None:
@@ -237,7 +306,7 @@ def main(argv=None, root=None):
             print("FAIL %s: unreadable: %s" % (mid, e))
             failed += 1
             continue
-        problems = check_map(bsp, m)
+        problems = check_map(bsp, m, bi.load_overrides(a.zones_dir, mid) if m is not None else None)
         n = len(triggers(bsp, bi.Zoner(bsp)))
         fails = [p for p in problems if p[0] in FAILS]
         kinds = {}

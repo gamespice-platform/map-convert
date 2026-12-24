@@ -2098,6 +2098,8 @@ class Zoner:
         self._player_brushes = None
         self._stuck = {}
         self._walls = None
+        # {entity index: (spawn point, yaw)} for the teleports `sealed_teleports` sends to a spawn.
+        self.sealed = {}
         # {id(entity): how} for the teleports `sends` moved off a destination in a brush.
         self.resent = {}
 
@@ -3636,27 +3638,36 @@ def parented_teleports(z):
     return len(names)
 
 
-def sealed_teleports(z, rule):
-    """Drop the teleports aimed at a destination that is a room with no way out.
+def sealed_teleports(z, rule, spawns=None):
+    """Drop the teleports aimed at a destination that is a room with no way out, or send them to a spawn.
 
     A fall into a sealed destination is a trap this game cannot undo: the map's player
     leaves such a room with `kill`, an exit nobody here has. surf_ski_2's weapon room is
     walled and roofed with no door at all, and a floor pad aimed at it left every faller
     stuck. Opt-in and by destination name (a sealed room can be a puzzle), and a name that
     no teleport aims at stops the import.
+
+    [param spawns] is given for a combat map, and then the volume is kept and sends to the spawn
+    nearest the sealed destination: it is often all there is under the ride, and dropped,
+    surf_machine_remix_final's fallers stood on the bottom of the skybox for good.
     """
     names = [str(n).strip().lower() for n in rule.get("targets", [])]
     used = collections.Counter()
     for i, e in list(z.entities("trigger_teleport")):
         target = e.get("target", "").strip().lower()
         if target in names:
-            z.claimed.add(i)
+            hits = z.destinations(target) if spawns else []
+            if hits:
+                sp = min(spawns, key=lambda s: math.dist(s["origin_src"], hits[0][0]))
+                z.sealed[i] = (tuple(sp["origin_src"]), sp["yaw_src"])
+            else:
+                z.claimed.add(i)
             used[target] += 1
     stale = [n for n in names if not used[n]]
     if stale:
         raise ValueError("sealed_teleports names destinations no teleport aims at: %s" % ", ".join(stale))
-    z.notes.append("%d sealed-room teleports dropped (%s)"
-                   % (sum(used.values()), ", ".join("%s x%d" % kv for kv in sorted(used.items()))))
+    z.notes.append("%d sealed-room teleports %s (%s)"
+                   % (sum(used.values()), "sent to a spawn" if spawns else "dropped", ", ".join("%s x%d" % kv for kv in sorted(used.items()))))
     return sum(used.values())
 
 
@@ -3926,7 +3937,7 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
     # After the zones file's own lists, so one that names these teleports still resolves.
     parented_teleports(z)
     if "sealed_teleports" in doc:
-        sealed_teleports(z, doc["sealed_teleports"])
+        sealed_teleports(z, doc["sealed_teleports"], spawns if doc.get("kind") == "arena" else None)
     if "doorways" in doc:
         doorway_teleports(z, doc["doorways"])
     implied_zones(z)
@@ -3955,8 +3966,8 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
     # And every place a pit sends somebody, now that a pit sends somebody somewhere: a
     # slab grown over its own section's start would catch the player it just put there,
     # on every tick, for ever.
-    for _i, e in z.entities("trigger_teleport"):
-        at, _yaw = z.sends(e)
+    for i, e in z.entities("trigger_teleport"):
+        at, _yaw = z.sealed.get(i) or z.sends(e)
         if at is not None:
             arrivals.append([at[0], at[1], at[2] + DESTINATION_LIFT])
     respawn = []
@@ -3968,7 +3979,7 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
         # same, because a gate is a teleport too. Source sends the player to the
         # trigger's own destination and the run goes on, so that is what the zone carries
         # now; only a teleport whose target resolves to nothing still means the spawn.
-        sends_to, sends_yaw = z.sends(e)
+        sends_to, sends_yaw = z.sealed.get(i) or z.sends(e)
         boxes = brush_boxes_indexed(bsp, e)
         if not boxes:
             box = brush_box(bsp, e)
@@ -4058,6 +4069,10 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
     # combat maps, whose spawn rooms lead into the round's own logic (a random stage, a
     # jail; followed, players fell 80 to 500 m), and pits under a spawn that stands on a
     # floor. Sending to the spawn is what every pit did before 2026-10-08.
+    # On a combat map only a pit the spawn stands in, or falls into with no floor between:
+    # its game skips a pit with no destination, so one merely some way under a spawn
+    # room's floor (surf_mai_redone_final2's secret exit) was a dead passage.
+    arena = doc.get("kind") == "arena"
     spawn_zones_now = [zz for zz in z.zones
                        if zz["kind"] == "SPAWN" and zz.get("destination") is not None]
     followed = {id(p) for p in pits for sz in spawn_zones_now
@@ -4072,7 +4087,8 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
         for sp in spawn_points:
             inside_xy = all(zz["min"][a] - 16.0 <= sp[a] <= zz["max"][a] + 16.0 for a in (0, 1))
             inside = inside_xy and zz["min"][2] - 16.0 <= sp[2] <= zz["max"][2] + 16.0
-            if inside or (inside_xy and sp[2] - 512.0 <= zz["max"][2] <= sp[2] + 96.0):
+            under = inside_xy and sp[2] - 512.0 <= zz["max"][2] <= sp[2] + 96.0
+            if inside or (under and not (arena and floored(z, sp, zz["max"][2]))):
                 del zz["destination"]
                 zz.pop("destination_yaw", None)
                 held += 1
@@ -4134,6 +4150,16 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
                        % ", ".join("%d by %s" % (n, how) for how, n in sorted(collections.Counter(z.resent.values()).items())))
     z.audit = teleport_audit(z)
     return z, spawns, respawn, push, other, dropped
+
+
+def floored(z, at, low):
+    """Whether a world brush lies under the point [param at] (Source axes) and above height [param low]."""
+    if z._player_brushes is None:
+        z._player_brushes = [i for i in sorted(z.bsp.model_brushes(0))
+                             if z.bsp.brushes[i][2] & MASK_PLAYERSOLID]
+    steps = int(max(0.0, at[2] - low) // 4.0) + 1
+    points = [(at[0], at[1], at[2] - 4.0 * n) for n in range(steps)]
+    return any(point_in_brush(z.bsp, i, p, 0.0) for i in z._player_brushes for p in points if p[2] > low)
 
 
 def teleport_audit(z):

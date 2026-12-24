@@ -20,7 +20,7 @@ import re
 
 from bsp_read import to_godot
 
-CONTENTS_SLIME, CONTENTS_WATER = 0x10, 0x20
+CONTENTS_SOLID, CONTENTS_SLIME, CONTENTS_WATER = 0x1, 0x10, 0x20
 CONTENTS_LADDER = 0x20000000
 
 # A material whose name says liquid. A brush entity has no contents of its own that
@@ -182,10 +182,14 @@ def water_volumes(bsp, origin_of):
 
     Three sources, because a map can say "water" three ways: a world brush whose contents
     are WATER or SLIME (what vbsp gives a brush painted in a water material), a
-    `func_water_analog` or `func_water` (moving water, its own entity), and any other
-    brush entity painted in a water material -- evolve's section-one river is a
-    `func_illusionary` in `watersource/river/river_clear`, which Source swims in and this
-    game used to fall straight through.
+    `func_water_analog` or `func_water` (moving water, its own entity), and a brush
+    entity nobody stands on painted in a water material -- evolve's section-one river is
+    a `func_illusionary` in `watersource/river/river_clear`, which this game used to fall
+    straight through.
+
+    Paint alone never makes a SOLID brush water: surf_legends' spawn ramps are a solid
+    `func_breakable` in `liquids/aztecwater`, and as water their bounding box (127 x 83 x 44 m)
+    had players swimming through the air.
     """
     out = []
     for i in bsp.model_brushes(0):
@@ -202,9 +206,12 @@ def water_volumes(bsp, origin_of):
         if cls.startswith("trigger_"):
             continue
         whole = cls in ("func_water_analog", "func_water")
+        paint = cls == "func_illusionary" or not solid_for_players(e)
         for i, (lo, hi) in entity_brushes(bsp, e, origin_of):
-            if whole or bsp.brushes[i][2] & (CONTENTS_WATER | CONTENTS_SLIME) \
-                    or any(is_water_material(m) for m in brush_materials(bsp, i)):
+            contents = bsp.brushes[i][2]
+            if whole or contents & (CONTENTS_WATER | CONTENTS_SLIME) \
+                    or (paint and not contents & CONTENTS_SOLID
+                        and any(is_water_material(m) for m in brush_materials(bsp, i))):
                 out.append((cls, lo, hi))
     vols = []
     for src, lo, hi in out:

@@ -201,5 +201,27 @@ class SwitchedOff(unittest.TestCase):
         self.assertEqual(bsp_mechanics.switched_off(bsp, origin), [])
 
 
+class PaintedWater(unittest.TestCase):
+    """A water material makes a volume only of a brush nobody stands on (surf_legends' solid ramps were swum in)."""
+
+    def water(self, cls, contents, material):
+        bsp = Map([{"classname": cls, "model": "*1"}], [Brush(box_planes((0, 0, 0), (512, 512, 256)))] * 2)
+        first, count, _ = bsp.brushes[0]  # the second is this fake's world brush (model 0)
+        bsp.brushes[0] = (first, count, contents)
+        bsp.brushsides = [(side[0], 0) for side in bsp.brushsides]
+        bsp.texinfo, bsp.texdata, bsp.texnames = [(0,) * 17 + (0,)], [(0, 0, 0, 0)], [material]
+        return [v["from"] for v in bsp_mechanics.water_volumes(bsp, origin)]
+
+    def test_solid_paint_is_not_water(self):
+        for cls in ("func_breakable", "func_button", "func_door", "func_rotating", "func_illusionary"):
+            self.assertEqual(self.water(cls, 0x1, "maps/surf_legends/liquids/aztecwater"), [], cls)
+        self.assertEqual(self.water("func_breakable", 0x2, "liquids/aztecwater"), [])
+
+    def test_real_water_and_the_painted_river_stay(self):
+        self.assertEqual(self.water("func_illusionary", 0x10000002, "WATERSOURCE/RIVER/RIVER_CLEAR"), ["func_illusionary"])
+        self.assertEqual(self.water("func_water_analog", 0x1, "tools/toolsnodraw"), ["func_water_analog"])
+        self.assertEqual(self.water("func_movelinear", 0x20, "tools/toolsnodraw"), ["func_movelinear"])
+
+
 if __name__ == "__main__":
     unittest.main()

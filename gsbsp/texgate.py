@@ -85,11 +85,14 @@ TINT_SLACK = 0.02    # drawn_colour: how much further from the original a tint m
 TRUE_BLACK = 0.03    # sRGB: a texture averaging this has no pixel a player tells from black
 
 
-def flat_is_right(material, colour, free):
+def flat_is_right(material, colour, free, uniform=False):
     """True when the original is itself one flat colour and `free` draws that colour: `tools/toolsblack`, a texture
-    plain black or white by name and measure, one measured as black, or one bright solid colour (neon)."""
+    plain black or white by name and measure, one measured as black, one bright solid colour (neon), or one whose
+    pixels are all one colour (`uniform`)."""
     if material == licence.BLACK_TOOL or colour and max(colour[:3]) <= TRUE_BLACK:
         return free == licence.BLACK_FREE
+    if uniform and colour and free == licence.flat_key(colour, True):
+        return True
     own = pbrmap.plain(material, colour) or pbrmap.solid_colour(material, colour, "flat" if str(free).startswith("generated:flat:") else None)
     return bool(own) and free == licence.flat_key(own)
 
@@ -124,7 +127,7 @@ def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
         hits = []
         if not free:
             hits.append("untextured")
-        elif free.startswith("generated:flat") and not flat_is_right(mat, s.get("colour"), free):
+        elif free.startswith("generated:flat") and not flat_is_right(mat, s.get("colour"), free, s.get("uniform", False)):
             hits.append("flat")
         picked = [sets.get(i) for i in (_set_id(free), _set_id(s.get("free2"))) if i]
         picked = [p for p in picked if p]

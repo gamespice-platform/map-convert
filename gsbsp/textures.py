@@ -18,6 +18,9 @@ def _png(w, h, rgb_rows):
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+EVEN_GRAIN = 0.02    # a texture that is one colour: just enough tooth to read as a surface
+
+
 def generate(generic, colour, size=128, grain=0.12):
     """PNG bytes: `colour` (r, g, b in 0..1) with tileable value noise of `grain` amplitude.
     The noise lattice wraps, so the image tiles without a seam."""
@@ -65,7 +68,7 @@ def dev_grid(colour, size=256):
     return _png(size, size, [[round(c * 255) for x in range(size) for c in pixel(x, y)] for y in range(size)])
 
 
-def write(path, generic, colour, size=128):
+def write(path, generic, colour, size=128, grain=None):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "wb") as f:
-        f.write(generate(generic, colour, size))
+        f.write(generate(generic, colour, size, 0.12 if grain is None else grain))

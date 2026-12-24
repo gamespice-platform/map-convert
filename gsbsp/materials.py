@@ -92,7 +92,8 @@ class Resolver:
         n = len(px) or 1
         return {"share": sum(1 for c in px if c[3] >= 128) / n, "mean": sum(c[3] for c in px) / n / 255.0,
                 "mid": sum(1 for c in px if 32 < c[3] < 224) / n,
-                "colour": vtf.average([c[:3] + (255,) for c in px] if solid else px)}
+                "colour": vtf.average([c[:3] + (255,) for c in px] if solid else px),
+                "uniform": solid and vtf.uniform(px)}
 
     def properties(self, name, flags=0):
         """{translucent, alpha_test, additive, two_sided, selfillum, source, share?, mean?, colour?}."""
@@ -172,8 +173,14 @@ class Resolver:
                     data = stock.get("materials/%s.vtf" % base) if stock else None
                 if t is None and data is not None:
                     t = self._texture(keys, data, solid)
+            self._cache[("uniform", name)] = bool(t and t.get("uniform"))
             self._cache[key] = [round(c, 4) for c in t["colour"][:3]] if t and t.get("colour") else None
         return self._cache[key]
+
+    def uniform(self, name):
+        """True when the opaque texture `average` measured is one flat colour."""
+        self.average(name)
+        return self._cache.get(("uniform", name), False)
 
     def water_colour(self, name):
         """A water material's own colour, sRGB 0-1: its `$fogcolor` (packed keys over the stock ones), which is what

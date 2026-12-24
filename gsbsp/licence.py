@@ -52,15 +52,16 @@ def _key(r):
 FINE_COLOUR = ("grate", "bars", "fence", "ladder", "devgrid", "devsand")
 
 
-def _snap(colour, generic=None):
-    """Colour on a coarse grid, so a map's many near-equal averages share one generated image."""
-    steps = 32 if generic in FINE_COLOUR else 8
+def _snap(colour, generic=None, fine=False):
+    """Colour on a coarse grid, so a map's many near-equal averages share one generated image. `fine` for a
+    texture that is itself one colour, whose own colour is the whole of its look."""
+    steps = 32 if fine or generic in FINE_COLOUR else 8
     return [round(min(1.0, max(0.0, c)) * steps) / steps for c in (colour or (0.5, 0.5, 0.5))[:3]]
 
 
-def flat_key(colour):
+def flat_key(colour, fine=False):
     """The `free` key of a surface drawn as the generated flat image of `colour`."""
-    return "generated:flat:" + "".join("%02x" % round(c * 255) for c in _snap(colour))
+    return "generated:flat:" + "".join("%02x" % round(c * 255) for c in _snap(colour, fine=fine))
 
 
 BLACK_TOOL = "tools/toolsblack"
@@ -126,19 +127,22 @@ def _library_row(generic):
     return {"kind": "pbr", "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"]} if e else None
 
 
-def replacement(generic, colour, table, material=None, pin=None):
+def replacement(generic, colour, table, material=None, pin=None, uniform=False):
     """The free replacement record of a surface of this generic id and average colour. A texture
     no row names gets the nearest photo set by name or colour (`how`), else a flat generated image. `pin` is the id a
-    person chose for it, which a plain black or white texture's own flat colour does not beat."""
+    person chose for it, which a plain black or white texture's own flat colour does not beat. `uniform` is a
+    texture measured as one colour: unpinned, it draws that colour and no photo set."""
     generic = str(generic or "").split("+")[0] or None    # a blend's `first+second` on a plain surface: its base texture
     measured, colour = colour, colour or name_colour(material)
+    uniform = bool(uniform and measured and not pin and generic not in NOT_SOLID + ("grate", "bars", "fence", "ladder")
+                   and not str(generic).startswith("glass"))
     if pin == DEV_GRID or not pin and dev_grid(material) and generic not in NOT_SOLID + ("grate", "bars") and not str(generic).startswith("glass"):
         colour, generic, pin = _grid_colour(material, measured), DEV_GRID, DEV_GRID
     elif str(material or "").lower() == BLACK_TOOL:    # the original draws it black: never a photo, never the grey of an unmeasured colour
         colour, generic = (0.0, 0.0, 0.0), "flat"
     elif not pin and generic not in NOT_SOLID and pbrmap.plain(material, measured):
         colour, generic = pbrmap.plain(material, measured), "flat"
-    solid = not pin and generic not in NOT_SOLID and pbrmap.solid_colour(material, measured, generic)
+    solid = measured[:3] if uniform else not pin and generic not in NOT_SOLID and pbrmap.solid_colour(material, measured, generic)
     if solid:
         colour, generic = solid, "flat"
     row = table.get(generic) or _library_row(generic)
@@ -158,10 +162,14 @@ def replacement(generic, colour, table, material=None, pin=None):
         if e:
             gid, how = pbrmap.GENERIC + e["id"], "library"
             row = {"kind": "pbr", "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"]}
-    r = {"generic": gid, "colour": _snap(colour, gid), "how": how}
+    r = {"generic": gid, "colour": _snap(colour, gid, uniform), "how": how}
     r.update(row)
     if r["kind"] == "generated":
-        r["file"] = "textures/gen_%s_%s.png" % (r["generic"], "".join("%02x" % round(c * 255) for c in r["colour"]))
+        even = uniform and r["generic"] == "flat"    # one colour in the original: no blotches to draw over it
+        if even:
+            r["grain"] = textures.EVEN_GRAIN
+        r["file"] = "textures/gen_%s_%s%s.png" % (r["generic"], "".join("%02x" % round(c * 255) for c in r["colour"]),
+                                                  "_even" if even else "")
     elif r["kind"] == "pbr":
         r["file"] = "pbr/%s" % r["generic"][len(pbrmap.GENERIC):]
         r["metres"] = pbrmap.set_metres(r["generic"][len(pbrmap.GENERIC):])
@@ -199,7 +207,7 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
             # a surface the converter made see-through from its material record draws the look, not its texture's photo
             g = s.get("glass") if s.get("glass") in table else s.get("generic")
             kept = s.get("glass") or s.get("decal") or s.get("water") or (pinned(s.get("material")) if pinned else None)
-            recs = [replacement(g, s.get("colour"), table, s.get("material"), kept)]
+            recs = [replacement(g, s.get("colour"), table, s.get("material"), kept, s.get("uniform", False))]
         s["free"] = _key(recs[0])
         if len(recs) > 1:
             s["free2"] = _key(recs[1])
@@ -212,7 +220,7 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
             if r["kind"] == "generated" and outdir:
                 p = os.path.join(outdir, r["file"])
                 if not os.path.exists(p):
-                    textures.write(p, r["generic"], r["colour"])
+                    textures.write(p, r["generic"], r["colour"], grain=r.get("grain"))
     have = {s["material"] for s in doc["surfaces"]}
     skin_rows = []
     for m in sorted(set(skins) - have):
@@ -222,7 +230,7 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
         u = used.setdefault(key, dict(r, sources=collections.Counter(), surfaces=0, area=0.0))
         u["sources"][m] += 1
         if r["kind"] == "generated" and outdir and not os.path.exists(os.path.join(outdir, r["file"])):
-            textures.write(os.path.join(outdir, r["file"]), r["generic"], r["colour"])
+            textures.write(os.path.join(outdir, r["file"]), r["generic"], r["colour"], grain=r.get("grain"))
         skin_rows.append({"material": m, "free": key})
     if skin_rows:
         doc["skin_materials"] = skin_rows

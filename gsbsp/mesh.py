@@ -327,13 +327,14 @@ def _sky_face(bsp, f, off, sky):
 
 class Surface:
     __slots__ = ("model", "entity", "classname", "targetname", "material", "generic", "tint",
-                 "colour", "texels", "water", "water_colour", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
+                 "colour", "uniform", "texels", "water", "water_colour", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
                  "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden")
 
     def __init__(self, model, entity, classname, targetname, material):
         self.model, self.entity, self.classname, self.targetname = model, entity, classname, targetname
         self.material = material
         self.generic, self.tint, self.colour, self.texels = None, None, None, None
+        self.uniform = False
         self.water_colour = None
         self.water = self.displacement = self.collide = self.sky3d = False
         self.glass = self.decal = None
@@ -995,6 +996,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
             # the texture's own pixels first: the compiler's reflectivity can be far brighter than them (brick 0.52 for
             # 0.39), which tints a dark floor pale
             s.colour = (res.average(name) if res is not None else None) or srgb(bsp.texdata[td][0:3])
+            s.uniform = res is not None and res.uniform(name)
             s.texels = [tw, th]
         tw, th = tw / uv_scale, th / uv_scale
         # A cutout kind (bars, grate, fence) is generated as a square tile whatever the source texture's
@@ -1131,7 +1133,7 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
             v = getattr(s, k)
             if v:
                 rec[k] = v
-        for k in ("water", "displacement", "collide", "sky3d", "hidden"):
+        for k in ("water", "displacement", "collide", "sky3d", "hidden", "uniform"):
             if getattr(s, k):
                 rec[k] = True
         if s.glass:
@@ -1213,7 +1215,7 @@ def read(prefix):
         s.collide, s.sky3d, s.tint, s.colour = rec.get("collide", False), rec.get("sky3d", False), rec.get("tint"), rec.get("colour")
         s.water_colour = rec.get("water_colour")
         s.texels, s.chunk = rec.get("texels"), rec.get("chunk")
-        s.hidden = rec.get("hidden", False)
+        s.hidden, s.uniform = rec.get("hidden", False), rec.get("uniform", False)
         n = rec["vertex_count"]
         pos = struct.unpack_from("<%df" % (3 * n), blob, rec["position_offset"])
         nor = struct.unpack_from("<%df" % (3 * n), blob, rec["normal_offset"])

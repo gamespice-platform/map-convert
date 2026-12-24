@@ -214,6 +214,19 @@ def average(px):
     return tuple(round(sum(c[k] for c in n) / len(n) / 255, 3) for k in range(3))
 
 
+UNIFORM_STEP, UNIFORM_SHARE = 8, 0.01    # 8 bit levels off the mean, and the share of pixels allowed past it
+
+
+def uniform(px):
+    """True when a texture is one colour: nearly every pixel is within a few levels of the mean, so it has no
+    surface a photo set could stand in for. A low-contrast wall (concrete, plaster) is not."""
+    if not px:
+        return False
+    mean = [sum(c[k] for c in px) / len(px) for k in range(3)]
+    far = sum(1 for c in px if any(abs(c[k] - mean[k]) > UNIFORM_STEP for k in range(3)))
+    return far <= UNIFORM_SHARE * len(px)
+
+
 def png(w, h, px):
     raw = b"".join(b"\0" + bytes(v for c in px[y * w:(y + 1) * w] for v in c) for y in range(h))
     return _png(w, h, 6, raw, 6)

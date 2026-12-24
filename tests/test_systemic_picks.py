@@ -46,6 +46,12 @@ class Systemic(unittest.TestCase):
         for name in ("large1_closed", "large2_closed", "small3_closed"):
             self.assertEqual(rows["models/props_windows/inset_windowframe_%s.mdl" % name][1], "dm_shutterwindow", name)
 
+    def test_louvred_street_windows_are_shut_shutters(self):
+        # the originals are closed louvred shutters; cherbourg drew all six as a blue glass pane
+        rows, sets = picks(), ownset.load()
+        for name in ("wndb", "wndb_interior", "wndc", "wndc_interior", "wndc2", "wndc2_interior"):
+            self.assertIn(rows["models/props_windows/%s.mdl" % name][1], sets, name)
+
     def test_doorways_are_open_frames(self):
         rows, sets = picks(), ownset.load()
         for name in ("doorway16_stone", "doorway16_stone_arched", "doorway16_wood"):   # placed piece by piece

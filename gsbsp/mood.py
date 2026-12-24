@@ -61,6 +61,8 @@ def resolve(lighting):
 SUN_UNIT, SUN_RANGE, AMBIENT_SHARE = 200.0, (0.35, 2.0), 0.8
 # The most light a surface facing the sun of an unbaked map gets, 1 being its own colour.
 LIVE_LEVEL = 1.05
+# Dimming takes from the sun first: a wall the sun misses has only the ambient, and keeps up to this much of it.
+LIVE_AMBIENT = 0.8
 # An unbaked map that names no sun: afternoon light, already within LIVE_LEVEL.
 LIVE_SUN = {"colour": [1.0, 0.96, 0.9], "brightness": 64.0, "pitch_src": -55.0, "yaw_src": -35.0, "ambient_colour": [0.5, 0.52, 0.56]}
 CLEAR_TOP = [0.36, 0.55, 0.82]
@@ -79,10 +81,12 @@ def live(lighting):
     energy = min(max((max(sun.get("brightness", SUN_UNIT), 0.0) / SUN_UNIT) ** 0.5, SUN_RANGE[0]), SUN_RANGE[1])
     level = energy * max(colour) + AMBIENT_SHARE * max(ambient)
     if level > LIVE_LEVEL and "unbaked" not in sun:
-        k = LIVE_LEVEL / level
+        peak = max(ambient)
+        fill = max(LIVE_LEVEL / level, min(1.0, LIVE_AMBIENT / peak)) if peak > 0 else 1.0
+        k = max(LIVE_LEVEL - AMBIENT_SHARE * peak * fill, 0.0) / (energy * max(colour))
         sun["unbaked"] = {"brightness": sun.get("brightness"), "ambient_colour": sun.get("ambient_colour")}
         sun["brightness"] = round(SUN_UNIT * (energy * k) ** 2, 3)
-        sun["ambient_colour"] = [round(c * k, 4) for c in ambient]
+        sun["ambient_colour"] = [round(c * fill, 4) for c in ambient]
     if "sky_top" not in lighting:
         lighting["sky_top"] = list((mood_for(lighting.get("sky_name", "")) or {"top": CLEAR_TOP})["top"])
     return lighting

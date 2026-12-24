@@ -891,6 +891,7 @@ class MoodTest(unittest.TestCase):
         self.assertAlmostEqual(self.level(noon), mood.LIVE_LEVEL, places=2)
         self.assertEqual(noon["sun"]["unbaked"]["brightness"], 300.0)
         self.assertEqual(noon["sun"]["pitch_src"], -87.0)
+        self.assertEqual(max(noon["sun"]["ambient_colour"]), mood.LIVE_AMBIENT)
         self.assertLess(max(noon["sky_top"]), 0.2)
         none = mood.live({"sky_name": "tides"})
         self.assertTrue(none["sun"]["default"])

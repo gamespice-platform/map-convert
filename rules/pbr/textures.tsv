@@ -1300,8 +1300,8 @@ plaster/plasterwall030c	pbr_beige_wall_002
 plaster/plasterwall030c_c17	pbr_beige_wall_002	
 plaster/plasterwall031b	pbr_plastered_wall_03	
 plaster/plasterwall032a	pbr_Plaster007	
-plaster/plasterwall034a	pbr_Plaster007	
-plaster/plasterwall034a_c17	pbr_Plaster007	
+plaster/plasterwall034a	pbr_Plaster005	
+plaster/plasterwall034a_c17	pbr_Plaster005	
 plaster/plasterwall034b	pbr_plastered_wall_02	
 plaster/plasterwall034d	pbr_plastered_wall_02	
 plaster/plasterwall034e	pbr_worn_plaster_wall	
@@ -3290,7 +3290,7 @@ penguin/thesign	pbr_Tiles003
 penguin/whatorson	pbr_Planks022	
 perftest/blendrockdirt001a	pbr_Asphalt020L	
 pinkglow/map2	pbr_Fabric048	
-plaster/plasterceiling003a	pbr_Plaster007	
+plaster/plasterceiling003a	pbr_Plaster006	
 plaster/plasterceiling007a	OfficeCeiling001	
 plaster/plasterwall005a	pbr_Plaster007	
 plaster/plasterwall005c_c17	Concrete036	

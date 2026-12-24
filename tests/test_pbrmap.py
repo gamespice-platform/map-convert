@@ -215,7 +215,7 @@ class Pins(unittest.TestCase):
         # The roam judge read these as blurry blotches (holed white plaster tiled over a house) and floor slabs.
         pins = pbrmap.load_pins(os.path.join(os.path.dirname(HERE), "rules", "pbr", "pins.tsv"))
         self.assertEqual({n: pins.get(n) for n in ("plaster/plasterwall034a_c17", "stone/stonewall010", "stone/stonewall015")},
-                         {"plaster/plasterwall034a_c17": "Plaster007", "stone/stonewall010": "rough_block_wall",
+                         {"plaster/plasterwall034a_c17": "Plaster005", "stone/stonewall010": "rough_block_wall",
                           "stone/stonewall015": "broken_wall"})
 
     def test_a_lettered_set_never_stands_in_for_a_wall(self):

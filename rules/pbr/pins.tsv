@@ -169,7 +169,7 @@ metal/metalwall013d	Metal011	white painted metal, not rust
 metal/metalhull010b	Metal041A	light painted hull, not corrugated iron
 building_template/building_template002a	Bricks019	white block wall, not pink blotches
 building_template/building_template007a	Plaster007	off-white stained plaster, not pink blotches
-plaster/plasterceiling003a	Plaster007	white stained ceiling, not pink blotches
+plaster/plasterceiling003a	Plaster006	white ceiling, faintly mottled, not Plaster007's mossy patches
 tile/ceilingtilea	Tiles010	square ceiling tiles, not plaster
 plaster/plasterwall008a	patterned_clay_plaster	warm stucco, not bricks
 brick/brickwall031a	Bricks082B	red brick, not green tiles
@@ -209,6 +209,7 @@ wood/woodwall045c	distressed_painted_planks	painted barn planks, not wood chips
 wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing
 concrete/concreteceiling004a	Concrete030	dark cast concrete, not block wall
 metal/metalwall003a	corrugated_iron	stock corrugated sheet wall: ribbed light iron, not the rust-blotched Metal056B its colour picked (seen on oxe-battleground)
-plaster/plasterwall034a_c17	Plaster007	pale worn plaster, not white_rough_plaster: its grey holes tile into blotches over a whole house (seen on daybreak)
+plaster/plasterwall034a_c17	Plaster005	pale even plaster: Plaster007's mossy patches repeat as columns up a room wall (seen on daybreak)
 stone/stonewall010	rough_block_wall	grey-tan stone block wall, not the brown floor slabs of stone_pavers
 stone/stonewall015	broken_wall	coursed grey-tan stone wall, not plaster with a few stones in it
+plaster/plasterwall034a	Plaster005	pale even plaster, as plasterwall034a_c17

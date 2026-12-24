@@ -11,6 +11,7 @@ a glb whose materials are all textured is left untouched.
 
 The 25 cm seam grid suits plate and masonry, not wood or cardboard (a crate read as stone blocks): materials named for wood
 get a plank grain and soft ones (card, cloth, glass, foliage) a seamless grime, also where an earlier run left the grid.
+A brick face modelled as one box (`fp_brick`) gets running-bond courses; bricks modelled one by one (`brick`, `brick2`) do not.
 """
 import json, re, struct, sys, zlib
 from pathlib import Path
@@ -18,17 +19,18 @@ from pathlib import Path
 TILE_M = 0.5
 SIZE = 64
 WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark")
+BRICK = re.compile(r"_brick(work|s)?$")
 SOFT = re.compile(r"card|plaster|box_(tape|print)|cloth|fabric|canvas|rubber|leaf|leaves|foliage|plant|skin|glass|pane|glow")
 
 
 def _kind(name):
     name = (name or "").lower()
-    return "wood" if WOOD.search(name) else "soft" if SOFT.search(name) else "panel"
+    return "wood" if WOOD.search(name) else "soft" if SOFT.search(name) else "brick" if BRICK.search(name) else "panel"
 
 
 def _png(size, seed, kind="panel"):
     """A grayscale image (mean ~0.75) as PNG bytes, wrapped value noise from a small lcg: "panel" grime with seams every half
-    tile, "soft" the same grime without them, "wood" grain streaks along u."""
+    tile, "soft" the same grime without them, "wood" grain streaks along u, "brick" 25 x 6 cm bricks in running bond, each its own shade."""
     s = (seed * 2654435761 + 12345) & 0xFFFFFFFF
     cx, cy = (2, 24) if kind == "wood" else (8, 8)
     grid = []
@@ -53,6 +55,11 @@ def _png(size, seed, kind="panel"):
             v = 0.55 + 0.45 * n + grain
             if kind == "panel" and (x % 32 < 2 or y % 32 < 2):  # panel seams: read as built, not as one flat colour
                 v *= 0.6
+            elif kind == "brick":
+                course = y // 8
+                along = (x + 16 * (course % 2)) % size
+                shade = 0.8 + 0.2 * g(course, along // 32 * 4 + course % 2)
+                v = min(1.0, 0.62 + 0.38 * v) * (0.62 if y % 8 < 1 or along % 32 < 1 else shade)
             row.append(max(0, min(255, int(v * 255))))
         rows.append(bytes(row))
     raw = b"".join(rows)

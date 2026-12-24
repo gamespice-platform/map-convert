@@ -1,7 +1,7 @@
 """texture_flat: flat glb materials gain a texture and box-projected UVs; a second run changes nothing.
 Run: python3 -P tests/test_texture_flat.py
 """
-import os, struct, sys, tempfile, unittest
+import os, struct, sys, tempfile, unittest, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools", "models"))
 import texture_flat as tf  # noqa: E402
@@ -98,6 +98,17 @@ class T(unittest.TestCase):
             before = open(p, "rb").read()
             self.assertEqual(tf.texture_glb(p), 0)
             self.assertEqual(open(p, "rb").read(), before)
+
+    def test_a_brick_face_gets_running_bond_and_a_modelled_brick_does_not(self):
+        raw = tf._png(tf.SIZE, 4, "brick")
+        n = struct.unpack(">I", raw[33:37])[0]
+        px = zlib.decompress(raw[41:41 + n])
+        rows = [px[y * 65 + 1:y * 65 + 65] for y in range(64)]
+        self.assertTrue(all(sum(rows[y]) < 0.85 * sum(rows[y + 3]) for y in range(0, 64, 8)))  # a bed joint every 6 cm
+        joints = [{x for x in range(64) if sum(rows[y][x] for y in range(c * 8 + 1, c * 8 + 8)) < 0.8 * sum(
+            rows[y][(x + 9) % 64] for y in range(c * 8 + 1, c * 8 + 8))} for c in range(8)]
+        self.assertEqual(joints, [{0, 32}, {16, 48}] * 4)
+        self.assertEqual([tf._kind(n) for n in ("fp_brick", "rw_brick", "brick", "brick2")], ["brick", "brick", "panel", "panel"])
 
     def test_a_webp_textured_material_is_left_alone(self):
         with tempfile.TemporaryDirectory() as d:

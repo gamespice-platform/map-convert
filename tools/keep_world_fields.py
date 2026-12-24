@@ -3,7 +3,7 @@
 
     tools/keep_world_fields.py <old world.json> <new world.json> [field ...]
 
-Default fields: name volumes spawns skin_materials licence.pbr_store licence.model_store licence.sounds (dotted = inside a section).
+Default fields: name volumes spawns vehicle_pads skin_materials licence.pbr_store licence.model_store licence.sounds (dotted = inside a section).
 `bsp.py regen` rebuilds them from the raw BSP, so a world whose settled spawns (yaw, floor height, team padding) or tuned skin
 materials came from elsewhere drifted on every regen. Only fields present in the old manifest and not empty are restored; a
 field it lacks is left as regenerated. Prints the names it restored.
@@ -15,7 +15,7 @@ drew garbage triangles (arches, holes, missing floors; dust-factory 2026-12-05) 
 import json
 import sys
 
-DEFAULT = ("name", "volumes", "spawns", "skin_materials", "licence.pbr_store", "licence.model_store", "licence.sounds")
+DEFAULT = ("name", "volumes", "spawns", "vehicle_pads", "skin_materials", "licence.pbr_store", "licence.model_store", "licence.sounds")
 # Fields tied to the .bin (offsets) or to the surfaces' material picks; refused even when named on the command line.
 BIN_BOUND = ("surfaces", "licence.textures", "lightmap", "hulls", "vis", "bin")
 

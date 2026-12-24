@@ -1,5 +1,5 @@
 """Hand-modelled stand-ins for fixtures no free library carries (water cooler, towel rack, shower tray, poster board,
-address sign, tiered fountain, plush doll, light fittings, hedges, cattails). Blender, headless:
+address sign, tiered fountain, plush doll, light fittings, hedges, cattails, leafless winter trees). Blender, headless:
 
     blender -b --factory-startup --python tools/models/fixtures.py -- <library models dir> [id ...]
 
@@ -585,6 +585,70 @@ SANDBAGS = {
 }
 
 
+def bare_tree(seed, size, trunk_r, trunk_top, limbs, reach, lift):
+    """A leafless winter tree: a trunk, `limbs` boughs from `trunk_top` down (lengths `reach` of the height, climbing `lift`
+    of straight up), side branches and twigs, stretched to `size` (w, h, d) so it fills the original's box."""
+    rnd = random.Random(seed)
+    w, h, d = size
+    verts, faces = [], []
+
+    def tube(p0, p1, r0, r1, sides):
+        axis = (p1 - p0).normalized()
+        side = axis.orthogonal().normalized()
+        other = axis.cross(side)
+        base = len(verts)
+        for p, r in ((p0, r0), (p1, r1)):
+            for i in range(sides):
+                a = math.tau * i / sides
+                verts.append(p + side * (math.cos(a) * r) + other * (math.sin(a) * r))
+        faces.extend([base + i, base + (i + 1) % sides, base + (i + 1) % sides + sides, base + i + sides] for i in range(sides))
+
+    def limb(start, way, length, radius, level):
+        p, points = start, [start]
+        for _ in range(3):
+            way = (way + mathutils.Vector((rnd.uniform(-0.22, 0.22), rnd.uniform(-0.22, 0.22), rnd.uniform(-0.05, 0.22)))).normalized()
+            p = p + way * (length / 3)
+            points.append(p)
+        for i in range(3):
+            tube(points[i], points[i + 1], radius * (1 - 0.27 * i), radius * (1 - 0.27 * (i + 1)), 5 if level == 0 else 3)
+        if level == 2:
+            return
+        for k in range(5):
+            t = 0.25 + 0.75 * (k + rnd.random() * 0.5) / 5
+            i = min(int(t * 3), 2)
+            out = mathutils.Matrix.Rotation(rnd.uniform(0.5, 1.0), 3, way.orthogonal()) @ way
+            out = mathutils.Matrix.Rotation(k * 2.4 + rnd.random(), 3, way) @ out
+            limb(points[i].lerp(points[i + 1], t * 3 - i), (out + mathutils.Vector((0, 0, lift * 0.5))).normalized(),
+                 length * rnd.uniform(0.32, 0.52) * (1.15 - 0.5 * t), radius * 0.42, level + 1)
+
+    crown = mathutils.Vector((0, 0, h * trunk_top))
+    mid = mathutils.Vector((rnd.uniform(-0.3, 0.3) * trunk_r, rnd.uniform(-0.3, 0.3) * trunk_r, crown.z * 0.5))
+    tube(mathutils.Vector((0, 0, 0)), mid, trunk_r, trunk_r * 0.8, 9)
+    tube(mid, crown, trunk_r * 0.8, trunk_r * 0.6, 9)
+    for i in range(limbs):
+        t = i / limbs
+        a = i * 2.4 + rnd.uniform(-0.3, 0.3)
+        up = lift + (1 - lift) * t * 0.6
+        out = mathutils.Vector((math.cos(a) * (1 - up), math.sin(a) * (1 - up), up)).normalized()
+        limb(crown * (0.55 + 0.45 * t), out, h * reach * (1.0 - 0.4 * t), trunk_r * (0.5 - 0.25 * t), 0)
+    limb(crown, mathutils.Vector((0, 0, 1)), h * (1 - trunk_top) * 0.9, trunk_r * 0.6, 0)
+    lo = [min(v[i] for v in verts) for i in range(3)]
+    hi = [max(v[i] for v in verts) for i in range(3)]
+    # Blender X width, Y depth, Z height; the trunk's foot stays on the ground
+    span, low = (w, d, h), (-w / 2, -d / 2, 0.0)
+    fitted = [tuple(low[i] + (v[i] - lo[i]) * span[i] / (hi[i] - lo[i]) for i in range(3)) for v in verts]
+    _quads("wood", fitted, faces, mat("bare_treeskin", (48, 40, 33), 0.95))  # not "bark": wood grain rings a trunk
+    return size
+
+
+def build_bare_tree_tall():
+    return bare_tree(5, (5.84, 21.335, 5.326), 0.42, 0.62, 14, 0.3, 0.78)
+
+
+def build_bare_tree_wide():
+    return bare_tree(9, (24.645, 22.798, 22.043), 0.95, 0.32, 13, 0.52, 0.45)
+
+
 BUILDERS = {
     "fxsignarrowl": build_sign_arrow_left, "fxsignarrowr": build_sign_arrow_right,
     "fxsignarrowlsm": build_sign_arrow_left_small, "fxsignarrowrsm": build_sign_arrow_right_small,
@@ -598,6 +662,7 @@ BUILDERS = {
     "fxtubestrip": build_tube_strip, "fxuplighter": build_uplighter, "fxbracketarm": build_bracket_arm, "fxspotcan": build_spot_can,
     "fxhedge": build_hedge, "fxhedgelong": build_hedge_long, "fxhedgetall": build_hedge_tall,
     "fxhedgeblock": build_hedge_block, "fxcattails": build_cattails,
+    "fxbaretreetall": build_bare_tree_tall, "fxbaretreewide": build_bare_tree_wide,
 }
 
 

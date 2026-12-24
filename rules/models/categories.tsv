@@ -1,6 +1,9 @@
 # name regex (on the model's file name)	library id regexes, best first, joined by | (NONE = generated only)	default w	h	d (m, when no size is known)	generated shape if nothing fits: box|cyl	colour; an optional 8th column "fixed" ignores the measured size (a weapon header box is an idle-pose hull, not its shape) and uses the default w h d
 # Wrong picks (2026-12-06, bsp-props-float-2): a freight boxcar drew a cardboard box, a cooling tank a fire extinguisher and a street trash bin a trash bag, because a name word matched a smaller thing's category
 # Wrong kind (2026-12-21, converter props): a word inside a longer name chose the kind (s-tree-tsign was a tree, weapon-stripper a rifle, hedge-hog a bush, wall_console a vending machine, stone_window a boulder). These rows name the thing itself; NONE draws an own block of the measured size, which reads better than the wrong object
+# Winter trees: HL2's poplar and oak are leafless; a name-matched tree was a leafy pine or oak (cs_chupong_mountain)
+^tree_poplar_01$	^fxbaretreetall$	5.84	21.34	5.33	cyl	463c32
+^oak_tree01$	^fxbaretreewide$	24.65	22.8	22.04	cyl	463c32
 # Missing props (2026-12-21, converter props): 905 models had no size or pick and were in no world. A stray name word chose the wrong thing for these (a steel bridge support was a bridge, a hedge a fence, a palm an oak); the thing itself, else an own block set of the measured size
 # Left out on purpose (2026-12-21, converter props): no size is known, or one plain block would be a wall the original is not (a silo, a stack, a shed), or the map packs its collision, which gsbsp.phy draws in its true shape
 # Light fittings (2026-12-22): the originals' shapes, own CC0 (tools/models/fixtures.py). Above every broader light row

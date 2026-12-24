@@ -4,9 +4,13 @@ blender -b --factory-startup --python gallery_props.py -- outdir
 Writes dm_windowpane, dm_galleryarrow, dm_gallerycubes, dm_gallerystand, dm_galleryglobe, dm_ceilinglightpanel, dm_ceilinglightpendant, dm_rockettube, dm_steelbeamtall and dm_steelbeamdiag (.glb) into outdir. Origin on the floor, centred, in the proportions of the originals so the contain fit is tight. Plain colour materials only, under 400 triangles each.
 """
 import math
+import os
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 outdir = sys.argv[sys.argv.index("--") + 1]
 
@@ -15,7 +19,7 @@ def mat(name, rgb, rough=0.8, metal=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    mk.paint(m, b, rgb)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
     return m

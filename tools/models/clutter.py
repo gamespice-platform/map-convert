@@ -161,7 +161,7 @@ mk.finish(p, "dm_antenna", out("dm_antenna"))
 
 # Truss: square-section lattice girder, 2 m long, 0.4 x 0.4 section.
 p = mk.fresh()
-girder = mk.mat("truss_steel", (0.55, 0.56, 0.52), 0.6, 0.6)
+girder = mk.mat("truss_steel", (0.41, 0.41, 0.39), 0.6, 0.6)
 L, S = 2.0, 0.2
 for y in (-S, S):
     for z in (0.0, 2 * S):

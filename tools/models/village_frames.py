@@ -45,7 +45,7 @@ def paint(name):
     if m:
         return m
     rgb, rough, metal = PAINT[name]
-    return mk.mat(name, [(c / 255.0 / 12.92) if c <= 10 else ((c / 255.0 + 0.055) / 1.055) ** 2.4 for c in rgb], rough, metal)
+    return mk.mat(name, [c / 255.0 for c in rgb], rough, metal)
 
 
 def prism(parts, outline, y0, y1, m):

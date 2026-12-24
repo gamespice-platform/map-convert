@@ -16,6 +16,9 @@ import bpy
 import bmesh
 import mathutils
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
+
 AUTHOR = "Gamespice (modelled for map)"
 URL = "https://github.com/gamespice-platform/map"
 
@@ -24,7 +27,7 @@ def mat(name, rgb, rough=0.6, metal=0.0, alpha=1.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*[c / 255.0 for c in rgb], 1.0)
+    mk.paint(m, b, [c / 255.0 for c in rgb])
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
     if alpha < 1.0:
@@ -201,7 +204,7 @@ def gbox(name, size, at, m, bevel=0.0):
 def glow(name, rgb, strength=1.0):
     m = mat(name, rgb, 0.4)
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Emission Color"].default_value = (*[c / 255.0 for c in rgb], 1.0)
+    mk.paint(m, b, [c / 255.0 for c in rgb], "Emission Color")
     b.inputs["Emission Strength"].default_value = strength
     return m
 
@@ -378,12 +381,12 @@ def hedge(length, height, depth):
     a scanned shrub was 27k each)."""
     rnd = random.Random(int(length * 100 + height * 10))
     hx, hy, inset = length / 2, depth / 2, 0.14
-    core = mat("hedge_core", (9, 19, 5), 0.95)
+    core = mat("hedge_core", (53, 77, 38), 0.95)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (height - inset) / 2))
     o = bpy.context.object
     o.scale = (length - 2 * inset, depth - 2 * inset, height - inset)
     finish(o, core, smooth=False)
-    mats = [mat("hedge_leaf", (19, 38, 9), 0.9), mat("hedge_leaf_light", (33, 60, 14), 0.9)]
+    mats = [mat("hedge_leaf", (77, 108, 53), 0.9), mat("hedge_leaf_light", (101, 133, 66), 0.9)]
     verts, faces = ([], []), ([], [])
     # (normal axis, sign, plane, two free spans)
     sides = [(0, -1, -hx, (-hy, hy), (0, height)), (0, 1, hx, (-hy, hy), (0, height)), (1, -1, -hy, (-hx, hx), (0, height)),
@@ -434,8 +437,8 @@ def build_hedge_block():
 def build_cattails():
     """A clump of cattails: bent blades and stems with brown seed heads, about 600 triangles."""
     rnd = random.Random(11)
-    blade_mat, stem = mat("reed_leaf", (30, 55, 14), 0.9), mat("reed_stem", (48, 62, 20), 0.9)
-    head = mat("reed_head", (38, 17, 6), 0.95)
+    blade_mat, stem = mat("reed_leaf", (96, 128, 66), 0.9), mat("reed_stem", (120, 135, 79), 0.9)
+    head = mat("reed_head", (108, 73, 42), 0.95)
     hx, hy, h = 0.8, 0.6, 2.0
     verts, faces = [], []
 
@@ -502,7 +505,7 @@ def sandbags(w, h, d, path=None, ragged=0.0, seed=7):
     """Stacked burlap bags along `path` (plan points, glTF x and z; default a straight run), then fitted to the
     original's box w x h x d."""
     rnd = random.Random(seed)
-    cloth = [mat("burlap", (74, 60, 36), 0.95), mat("burlap_dark", (60, 48, 28), 0.95)]
+    cloth = [mat("burlap", (147, 133, 105), 0.95), mat("burlap_dark", (133, 120, 93), 0.95)]
     path = path or [(-w / 2, 0.0), (w / 2, 0.0)]
     pts = [mathutils.Vector((x, -z)) for x, z in path]
     seg = [(a, b - a, (b - a).length) for a, b in zip(pts, pts[1:])]
@@ -637,7 +640,7 @@ def bare_tree(seed, size, trunk_r, trunk_top, limbs, reach, lift):
     # Blender X width, Y depth, Z height; the trunk's foot stays on the ground
     span, low = (w, d, h), (-w / 2, -d / 2, 0.0)
     fitted = [tuple(low[i] + (v[i] - lo[i]) * span[i] / (hi[i] - lo[i]) for i in range(3)) for v in verts]
-    _quads("wood", fitted, faces, mat("bare_treeskin", (48, 40, 33), 0.95))  # not "bark": wood grain rings a trunk
+    _quads("wood", fitted, faces, mat("bare_treeskin", (120, 110, 101), 0.95))  # not "bark": wood grain rings a trunk
     return size
 
 

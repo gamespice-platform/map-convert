@@ -4,9 +4,13 @@ blender -b --factory-startup --python building_props.py -- outdir [id ...]
 Writes dm_<id>.glb into outdir (all when no id is given). Z up in Blender (glTF Y up), the long axis along X, origin on the floor, centred. Plain colour materials (lights emissive), real-world metres, under 900 triangles each; the picker rescales.
 """
 import math
+import os
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
 outdir = args[0]
@@ -19,11 +23,11 @@ def mat(name, rgb, rough=0.7, metal=0.0, glow=0.0):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        b.inputs["Base Color"].default_value = (*rgb, 1.0)
+        mk.paint(m, b, rgb)
         b.inputs["Roughness"].default_value = rough
         b.inputs["Metallic"].default_value = metal
         if glow:
-            b.inputs["Emission Color"].default_value = (*rgb, 1.0)
+            mk.paint(m, b, rgb, "Emission Color")
             b.inputs["Emission Strength"].default_value = glow
         M[name] = m
     return M[name]

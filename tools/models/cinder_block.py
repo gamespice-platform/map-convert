@@ -3,9 +3,13 @@
 blender -b --factory-startup --python cinder_block.py -- out.glb [upright]
 39 x 19 x 19 cm lying with its cores up, or `upright`: 20 x 19 x 43 cm standing on its end with the two cores clean through, so the room behind shows. Origin on the floor, centred. One plain material, under 300 triangles.
 """
+import os
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 out, *variant = sys.argv[sys.argv.index("--") + 1:]
 upright = variant == ["upright"]
@@ -13,7 +17,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 m = bpy.data.materials.new("concrete")
 m.use_nodes = True
 b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-b.inputs["Base Color"].default_value = (0.52, 0.51, 0.49, 1.0)
+mk.paint(m, b, (0.52, 0.51, 0.49))
 b.inputs["Roughness"].default_value = 0.95
 
 L, W, H = (0.20, 0.19, 0.43) if upright else (0.39, 0.19, 0.19)

@@ -3,9 +3,13 @@
 blender -b --factory-startup --python light_inset.py -- out.glb
 0.21 x 0.03 x 0.21 m, origin at the top, diffuser facing -Y (down).
 """
+import os
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -15,11 +19,11 @@ def mat(name, rgb, rough, metal=0.0, emit=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    mk.paint(m, b, rgb)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
     if emit:
-        b.inputs["Emission Color"].default_value = (*rgb, 1.0)
+        mk.paint(m, b, rgb, "Emission Color")
         b.inputs["Emission Strength"].default_value = emit
     return m
 

@@ -3,9 +3,13 @@
 blender -b --factory-startup --python bed.py -- out.glb
 1.0 x 0.95 x 2.0 m (width X, depth Z), origin on the floor, centred, head at -Z.
 """
+import os
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -15,7 +19,7 @@ def mat(name, rgb, rough):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    mk.paint(m, b, rgb)
     b.inputs["Roughness"].default_value = rough
     return m
 

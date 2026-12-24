@@ -4,10 +4,14 @@ blender -b --factory-startup --python ivy_curtain.py -- out.glb
 4.96 m long, 2.17 m high, about 0.4 m deep, origin on the floor, centred. Two plain double-sided materials, under 1500 triangles.
 """
 import math
+import os
 import random
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -20,12 +24,12 @@ def material(name, colour):
     m.use_nodes = True
     m.use_backface_culling = False
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*colour, 1.0)
+    mk.paint(m, b, colour)
     b.inputs["Roughness"].default_value = 0.9
     return m
 
 
-mats = [material("leaf_dark", (0.045, 0.095, 0.025)), material("leaf_light", (0.095, 0.17, 0.04))]
+mats = [material("leaf_dark", (0.235, 0.341, 0.172)), material("leaf_light", (0.341, 0.449, 0.221))]
 verts, faces, which = [], [], []
 
 

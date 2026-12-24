@@ -7,7 +7,7 @@ original, never an edit of it: a regen on another box only brings new store file
 - `_ns.glb`: a rock or a log textured with `tools/models/texture_flat.py`'s noise carries its panel seams, a tile grid
   over every face. It gets seamless noise at a coarser scale.
 - `_4f.glb`: `dm_truss` is braced on two sides only, so end on it is two posts. A second copy of its mesh turned about
-  its length braces the other two, and the steel is darkened.
+  its length braces the other two, and the steel of a glb without `srgb` extras (typed as linear) is darkened.
 - `_lv.glb`: `dm_ivy_curtain` is two plain colours, so it draws as two flat patches. Its leaves get seamless mottling
   (box-projected by `texture_flat`), with the colour factor raised by what the noise takes away.
 - `_cr.glb`: the broken-masonry kits' colours were typed as sRGB but a glTF factor is linear, so rubble drew as pale as
@@ -253,6 +253,12 @@ def _deseam(doc, binary):
     return True
 
 
+def _typed(m):
+    """The sRGB colour a kit script typed for the material `m`; None for a glb older than `modelkit.paint`, whose factor
+    is that colour unconverted."""
+    return m.get("extras", {}).get("srgb")
+
+
 def _four_faces(doc):
     """Braces the truss's other two sides: its mesh again, turned a quarter about its length (x)."""
     nodes = doc["nodes"]
@@ -268,7 +274,8 @@ def _four_faces(doc):
     for m in doc.get("materials", []):
         pbr = m.setdefault("pbrMetallicRoughness", {})
         c = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
-        pbr["baseColorFactor"] = [v * TRUSS_SHADE for v in c[:3]] + [c[3]]
+        if _typed(m) is None:
+            pbr["baseColorFactor"] = [v * TRUSS_SHADE for v in c[:3]] + [c[3]]
     return True
 
 
@@ -333,7 +340,7 @@ def _masonry(doc, binary, folder):
     for m in doc["materials"]:
         pbr = m["pbrMetallicRoughness"]
         c = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
-        lin = [_linear(v) for v in c[:3]]
+        lin = [_linear(v) for v in _typed(m) or c[:3]]
         if not m.get("name", "").endswith("rebar"):
             lin = [min(1.0, v * MASONRY_SHADE) for v in lin]
             pbr["baseColorTexture"] = slots["albedo"]

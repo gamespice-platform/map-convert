@@ -16,11 +16,25 @@ def fresh():
     return []
 
 
+def linear(rgb):
+    """The typed sRGB colour (0-1) in linear light, which is what a Blender colour input and a glTF factor hold."""
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+
+
+def paint(m, bsdf, rgb, slot="Base Color"):
+    """Sets a colour input of `m` from an sRGB colour; every script sets its colours here (typed straight into the input
+    they draw pale: brick turned pink). The base colour is kept as the material's `srgb`, which modelfix reads."""
+    bsdf.inputs[slot].default_value = (*linear(rgb), 1.0)
+    if slot == "Base Color":
+        m["srgb"] = [float(c) for c in rgb]
+
+
 def mat(name, rgb, rough=0.8, metal=0.0):
+    """A plain material; `rgb` is sRGB, 0-1."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    paint(m, b, rgb)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
     return m
@@ -67,4 +81,4 @@ def finish(parts, name, path):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.quads_convert_to_tris()
     bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True, export_extras=True)

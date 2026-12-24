@@ -5,7 +5,7 @@
 A library prop built from plain Principled colours renders as a flat block (map roam flags
 flat-colour-prop) and its default scaled-primitive UVs stretch any texture (stretched-uv).
 For every material of a glb with no baseColorTexture this embeds a small tileable noise PNG
-(the factor stays as the tint) and rewrites TEXCOORD_0 of each primitive using that material by
+(the factor stays as the tint, raised by the light the noise takes away) and rewrites TEXCOORD_0 of each primitive using that material by
 projecting positions along the dominant normal axis at TILE_M metres per repeat. Idempotent:
 a glb whose materials are all textured is left untouched.
 
@@ -61,6 +61,21 @@ def _png(size, seed, kind="panel"):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 0, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def _light(png):
+    """The mean of a `_png` image in linear light: what it multiplies a colour factor by."""
+    n = struct.unpack(">I", png[33:37])[0]
+    raw, w = zlib.decompress(png[41:41 + n]), struct.unpack(">I", png[16:20])[0] + 1
+    px = [v / 255.0 for i, v in enumerate(raw) if i % w]
+    return sum(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in px) / len(px)
+
+
+def _raise(pbr, light):
+    """Divides the colour factor by `light`, less where a channel would pass 1 (all three alike, so the hue stays)."""
+    c = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+    k = min(1.0 / light, 1.0 / max(max(c[:3]), 1e-6))
+    pbr["baseColorFactor"] = [v * k for v in c[:3]] + [c[3]]
 
 
 def _read(path):
@@ -127,7 +142,7 @@ def _has_grid(j, binb, material, seed):
 
 
 def texture_glb(path, png=None):
-    """Texture one glb in place (with `png`, else by material name). Returns the materials textured (0 = untouched)."""
+    """Texture one glb in place (with `png`, whose light the caller makes up for, else by material name). Returns the materials textured (0 = untouched)."""
     j, binb = _read(path)
     mats = j.get("materials", [])
     todo = {i for i, m in enumerate(mats) if "baseColorTexture" not in m.get("pbrMetallicRoughness", {})}
@@ -139,8 +154,12 @@ def texture_glb(path, png=None):
     for i in sorted(todo | regrid):
         kind = "given" if png else _kind(mats[i].get("name"))
         if kind not in made:
-            made[kind] = _add_texture(j, binb, png or _png(SIZE, len(mats), kind))
-        mats[i].setdefault("pbrMetallicRoughness", {})["baseColorTexture"] = {"index": made[kind]}
+            image = png or _png(SIZE, len(mats), kind)
+            made[kind] = _add_texture(j, binb, image), None if png else _light(image)
+        pbr = mats[i].setdefault("pbrMetallicRoughness", {})
+        pbr["baseColorTexture"] = {"index": made[kind][0]}
+        if i in todo and not png:
+            _raise(pbr, made[kind][1])
     # UVs a textured primitive also reads (one Kenney glb shares them between palette and glass) must not move.
     keep = {p["attributes"].get("TEXCOORD_0") for m in j.get("meshes", []) for p in m["primitives"] if p.get("material") not in todo}
     done = set()

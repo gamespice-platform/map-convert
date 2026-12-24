@@ -5,9 +5,13 @@ Writes dm_boxtruck, dm_flatbedtruck, dm_boxtrailer, dm_forkliftmachine, dm_fuelt
 Body paint, cargo, deck and refuse materials carry a small generated grime texture (own work, CC0) so the surfaces are not flat colour; the rest are plain colour. Under 700 triangles each, real-world scale (the picker rescales).
 """
 import math
+import os
 import sys
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modelkit as mk  # noqa: E402
 
 outdir = sys.argv[sys.argv.index("--") + 1]
 M = {}
@@ -38,7 +42,7 @@ def mat(name, rgb, rough=0.7, metal=0.0, tex=False):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        b.inputs["Base Color"].default_value = (*rgb, 1.0)
+        mk.paint(m, b, rgb)
         if tex:
             t = m.node_tree.nodes.new("ShaderNodeTexImage")
             t.image = grime_image(name, rgb)

@@ -43,6 +43,23 @@ class T(unittest.TestCase):
             self.assertEqual(tf.texture_glb(p), 0)
             self.assertEqual(open(p, "rb").read(), before)
 
+    def test_the_noise_does_not_darken_the_colour(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, rgb in (("fp_brick", [.21, .04, .02]), ("tr_wood", [.1, .1, .1]), ("sheet_cloth", [.9, .45, .3])):
+                p = os.path.join(d, "m.glb")
+                make_glb(p)
+                j, b = tf._read(p)
+                j["materials"][0].update(name=name, pbrMetallicRoughness={"baseColorFactor": rgb + [1]})
+                tf._write(p, j, b)
+                tf.texture_glb(p)
+                j, b = tf._read(p)
+                got = j["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"]
+                light = tf._light(tf._png(tf.SIZE, 1, tf._kind(name)))
+                self.assertTrue(0.4 < light < 0.7, light)
+                self.assertAlmostEqual(got[0], min(1.0, rgb[0] / light), 5)
+                for a, c in zip(got, rgb):  # a colour too bright to raise fully keeps its hue
+                    self.assertAlmostEqual(a / got[0], c / rgb[0], 5)
+
     def test_uvs_shared_with_a_textured_primitive_stay(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "m.glb")

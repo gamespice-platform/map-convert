@@ -68,6 +68,16 @@ class Fixed(unittest.TestCase):
         self.assertEqual(doc["nodes"][1]["translation"], [0.0, 0.22, -0.22])
         self.assertLess(doc["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"][0], 0.3)
 
+    def test_a_truss_with_its_colour_already_linear_is_not_darkened(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "in.glb")
+            with open(src, "wb") as f:
+                f.write(glb())
+            doc, binary = modelfix._read(src)
+        doc["materials"][0]["extras"] = {"srgb": [0.7, 0.7, 0.7]}
+        _rel, _out, (doc, _b) = self.fixed("dm_truss", modelfix._glb(doc, binary))
+        self.assertEqual(doc["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"][0], 0.5)
+
     def test_the_ivy_curtain_gets_mottled_leaves_even_without_uvs(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
@@ -89,7 +99,8 @@ class Fixed(unittest.TestCase):
         self.assertGreater(max(uv) - min(uv), 0.5)
 
     def test_broken_masonry_gets_real_concrete_and_dark_rebar(self):
-        for stem in modelfix.MASONRY:
+        # an old glb's factors are the typed colours; a rebuilt one's are linear, its typed colours in `srgb`
+        for stem, rebuilt in [(s, r) for s in modelfix.MASONRY for r in (False, True)]:
             with tempfile.TemporaryDirectory() as d:
                 folder = os.path.join(d, "pbr-library", modelfix.MASONRY_SET, "1k")
                 store, rel = os.path.join(d, "model-library"), "dotmap/%s/%s.glb" % (stem, stem)
@@ -106,6 +117,10 @@ class Fixed(unittest.TestCase):
                 conc["name"] = "cw_conc"
                 conc["pbrMetallicRoughness"]["baseColorFactor"] = [0.6, 0.59, 0.56, 1.0]
                 doc["materials"].append({"name": "cw_rebar", "pbrMetallicRoughness": {"baseColorFactor": [0.35, 0.22, 0.14, 1.0]}})
+                for m in doc["materials"] if rebuilt else ():
+                    c = m["pbrMetallicRoughness"]["baseColorFactor"]
+                    m["extras"] = {"srgb": c[:3]}
+                    c[:3] = [modelfix._linear(v) for v in c[:3]]
                 with open(src, "wb") as f:
                     f.write(modelfix._glb(doc, binary))
                 with mock.patch.dict(os.environ):
@@ -118,7 +133,8 @@ class Fixed(unittest.TestCase):
                 view = doc["bufferViews"][doc["images"][tex["extensions"]["EXT_texture_webp"]["source"]]["bufferView"]]
                 self.assertEqual(bytes(binary[view["byteOffset"]:view["byteOffset"] + view["byteLength"]]), b"albedo")
                 self.assertIn("normalTexture", conc)
-                self.assertLess(rebar["pbrMetallicRoughness"]["baseColorFactor"][0], 0.12)  # rust, not orange
+                self.assertAlmostEqual(rebar["pbrMetallicRoughness"]["baseColorFactor"][0], 0.1005, 3)  # rust, not orange
+                self.assertAlmostEqual(conc["pbrMetallicRoughness"]["baseColorFactor"][0], 0.7008, 3)
 
     def test_a_rock_loses_its_seams_and_nothing_else_does(self):
         _rel, out, (doc, binary) = self.fixed("dm_rockcliff1", glb(texture_flat_png()))

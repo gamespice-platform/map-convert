@@ -184,7 +184,7 @@ cs_italy/stonewall02	stone_wall_05	horizontal stone blocks, not herringbone
 de_train/train_cement_floor_03	Concrete032	plain dark concrete, not herringbone
 de_cbble/cobbleroad01	cobblestone_floor_08	cobbles, not a checker
 stone/stonewall014a	stone_wall_04	brown stacked stone, not paving
-stone/stonewall006a	stone_wall_05	dressed grey blocks, not pebbles
+stone/stonewall006a	stone_wall_04	dressed grey blocks, not pebbles
 stone/stonewall024a	stone_tile_wall	light grey blocks, not white rock
 stone/stonefloor006a	cobblestone_floor_08	stone floor, not loose rocks
 wood/woodfloor005a	brown_planks_03	straight planks, not herringbone
@@ -208,7 +208,7 @@ tile/tilewall009b	long_white_tiles	small white wall tiles, not a checker
 models/props_debris/tilewall009b	long_white_tiles	small white wall tiles, not a checker
 wood/woodwall045c	distressed_painted_planks	painted barn planks, not wood chips
 wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing
-concrete/concreteceiling004a	Concrete030	dark cast concrete, not block wall
+concrete/concreteceiling004a	Concrete043A	dark cast concrete, not block wall
 metal/metalwall003a	corrugated_iron	stock corrugated sheet wall: ribbed light iron, not the rust-blotched Metal056B its colour picked (seen on oxe-battleground)
 plaster/plasterwall034a_c17	Plaster005	pale even plaster: Plaster007's mossy patches repeat as columns up a room wall (seen on daybreak)
 stone/stonewall010	rough_block_wall	grey-tan stone block wall, not the brown floor slabs of stone_pavers

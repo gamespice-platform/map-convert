@@ -209,7 +209,7 @@ concrete/computerwall006	pbr_Concrete009
 concrete/concreteceiling001a	pbr_plastered_wall_04	
 concrete/concreteceiling002a	pbr_concrete_wall_004	
 concrete/concreteceiling003a	pbr_Concrete013	
-concrete/concreteceiling004a	pbr_Concrete030	
+concrete/concreteceiling004a	pbr_Concrete043A	
 concrete/concretefloor001a	pbr_Tiles007	
 concrete/concretefloor002a	pbr_concrete_layers_02	
 concrete/concretefloor002b	pbr_Concrete008	
@@ -3685,7 +3685,7 @@ stone/stonearch003b	pbr_rock_tile_floor_02
 stone/stonefloor008a	pbr_PavingStones004	
 stone/stonewall004a	pbr_PavingStones039	
 stone/stonewall005a	pbr_stone_wall_04	
-stone/stonewall006a	pbr_stone_wall_05	
+stone/stonewall006a	pbr_stone_wall_04	
 stone/stonewall006b	pbr_stone_wall_04	
 stone/stonewall013a	pbr_Marble018	
 stone/stonewall014a	pbr_stone_wall_04	

@@ -38,6 +38,14 @@ class Systemic(unittest.TestCase):
         self.assertTrue(allows(oak, "ph_island_tree_01"))
         self.assertTrue(allows(palm, "kenney_pirate-kit_palm-straight"))
 
+    def test_shuttered_windows_are_shut_and_closed_ones_keep_their_shutters(self):
+        # cherbourg drew both as a blue glass grid: "_shuttered" is shut shutters, "_closed" glazing between open ones
+        rows, sets = picks(), ownset.load()
+        for name in ("large1_shuttered", "large2_shuttered", "small3_shuttered"):
+            self.assertIn(rows["models/props_windows/inset_windowframe_%s.mdl" % name][1], sets, name)
+        for name in ("large1_closed", "large2_closed", "small3_closed"):
+            self.assertEqual(rows["models/props_windows/inset_windowframe_%s.mdl" % name][1], "dm_shutterwindow", name)
+
     def test_doorways_are_open_frames(self):
         rows, sets = picks(), ownset.load()
         for name in ("doorway16_stone", "doorway16_stone_arched", "doorway16_wood"):   # placed piece by piece

@@ -18,7 +18,7 @@ What a class becomes:
 | --- | --- |
 | World brushes and `func_detail` | `mesh` surfaces, by material; every texture is replaced (`source_textures.tsv` generic ids), never shipped |
 | Displacements (terrain) | `mesh` surfaces flagged `displacement`, collided as triangles |
-| `func_illusionary`, `func_brush`, `func_wall`, breakables, doors, buttons | `mesh` surfaces of their model, offset by the entity origin; hidden ones (`rendermode 10`, alpha 0, a func_brush that starts disabled) are not drawn |
+| `func_illusionary`, `func_brush`, `func_wall`, breakables, doors, buttons | `mesh` surfaces of their model, offset by the entity origin; hidden ones (`rendermode 10`, alpha 0, a func_brush that starts disabled) are not drawn. Unnamed, unparented static ones (`mesh.STATIC_BRUSH_ENTITIES`: func_lod, func_brush, func_wall, func_physbox, func_illusionary) join the world model |
 | `sky_camera` and its room (the 3D skybox) | the room's faces are moved out and scaled up around the world origin as the engine draws them, flagged `sky3d`, never solid (`mesh.skybox_of`) |
 | `light`, `light_spot`, `light_environment`, `env_sun`, `shadow_control` | the intermediate's `lights` and the sun (`gsbsp/lights.py`) |
 | `env_fog_controller`, `env_tonemap_controller`, `color_correction`, `water_lod_control` | `point` data a game reads for its environment; colour-grade lookup files are the source's own and never shipped |

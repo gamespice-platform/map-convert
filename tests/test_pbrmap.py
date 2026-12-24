@@ -211,6 +211,13 @@ class Pins(unittest.TestCase):
                          {"de_chateau/brickh": "red_bricks_04", "composite/buildingset047a": "Facade006",
                           "tile/tilewall009b": "long_white_tiles"})
 
+    def test_daybreak_walls_are_plain_plaster_and_coursed_stone(self):
+        # The roam judge read these as blurry blotches (holed white plaster tiled over a house) and floor slabs.
+        pins = pbrmap.load_pins(os.path.join(os.path.dirname(HERE), "rules", "pbr", "pins.tsv"))
+        self.assertEqual({n: pins.get(n) for n in ("plaster/plasterwall034a_c17", "stone/stonewall010", "stone/stonewall015")},
+                         {"plaster/plasterwall034a_c17": "Plaster007", "stone/stonewall010": "rough_block_wall",
+                          "stone/stonewall015": "broken_wall"})
+
     def test_a_lettered_set_never_stands_in_for_a_wall(self):
         # PaintedMetal017 is a DANGER DO NOT ENTER sign: on hangar's flipped cs_assault/metalwall001
         # faces it read as a mirrored, upside-down decal. A lettered set leaves the library at load.

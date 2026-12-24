@@ -3,6 +3,36 @@
 # Wrong kind (2026-12-21, converter props): a word inside a longer name chose the kind (s-tree-tsign was a tree, weapon-stripper a rifle, hedge-hog a bush, wall_console a vending machine, stone_window a boulder). These rows name the thing itself; NONE draws an own block of the measured size, which reads better than the wrong object
 # Winter trees: HL2's poplar and oak are leafless; a name-matched tree was a leafy pine or oak (cs_chupong_mountain)
 ^tree_poplar_01$	^fxbaretreetall$	5.84	21.34	5.33	cyl	463c32
+# Purpose-built or same-kind models for what shape matching alone got wrong (a wall as cliff rock, a flue as a wrench).
+^doorway16_stone$	^fxwaystone$	1.35	2.13	0.42	box	8a8880
+^(doorway16_stone_arched|entarch1)$	^fxwayarched$	1.34	2.15	0.38	box	8a8880
+^doorway16_wood$	^fxwaywood$	1.26	2.13	0.42	box	6a5a48
+^flash_arch1$	^fxarchlow$	2.96	2.33	0.42	box	8a8880
+^chimney1$	^fxchimneystone$	1.31	2.60	0.57	box	8a8078
+^chimney2$	^fxchimneybrick$	1.48	2.21	1.13	box	7a5040
+^chimney3$	^fxchimneythree$	1.62	2.56	0.47	box	7a5040
+^chimney4$	^fxchimneytwo$	1.43	3.10	0.58	box	7a5040
+^chimney5$	^fxchimneysquare$	0.85	2.44	0.84	box	7a5040
+^vrba1a$	^fxbaretreewide$	13.7	12.9	10.1	cyl	463c32
+^tree_cliff_01a$	^fxbaretreewide$	8.2	14.0	8.3	cyl	463c32
+^barricade_short0\d\w*$	^fxwallbroken$|^fxwallbrokenlong$	1.9	1.1	1.2	box	8a8078
+^barricade_tall0\d\w*$	^dm_rubbleheap$|^dm_rubblepile$	2.0	2.3	1.5	box	8a8078
+^walldestroyed01a$	^dm_ruinwall$	7.2	2.9	0.3	box	b0a494
+^walldestroyed0\d\w*$	^dm_concretewall$	2.4	2.4	0.3	box	8a8078
+^plaster_ceilingpile\w*$	^dm_rubblepile$	1.9	0.6	1.7	box	8a8078
+^(corner|edge|wall|floor)_rubble\d\w*$	^dm_rubblepile$	1.9	0.8	1.9	box	8a8078
+^destroyed_floor_section\d\w*$	^dm_rubblepile$|^dm_rubbleheap$	2.4	0.8	2.4	box	8a8078
+^physics_debris_wood\d\w*$	^dm_woodfence$	1.2	1.0	0.1	box	7a6248
+^fireplace[12]$	^dm_fireplace$	1.36	1.65	0.56	box	8a4a34
+^windowframe_01a$	^fxwinlow$	1.1	1.1	0.1	box	6a5a48
+^(lamp001a|lamp-1)$	^ph_vintage_oil_lamp$	0.2	0.6	0.2	cyl	5a5040
+^cafe_barstool\d$	^ph_painted_wooden_stool$	0.4	0.66	0.4	cyl	5a4030
+^piano_bench$	^ph_painted_wooden_bench$	1.0	0.5	0.4	box	5a3a24
+^piano$	NONE	1.5	1.3	0.7	box	5a3a24
+^flower_barrel$	^ph_wine_barrel_01$	0.74	0.87	0.76	cyl	5a4030
+^kubelwagen$	^ph_covered_car$	1.5	1.3	3.3	box	5a5c48
+^truck002a_cab$	^sf_destroyed_car_03_backrooms_car_gameready_efc4df$	5.4	2.5	3.3	box	3a3834
+^chimneypipe01a$	NONE	0.4	2.9	0.4	cyl	6a6a68
 ^oak_tree01$	^fxbaretreewide$	24.65	22.8	22.04	cyl	463c32
 # Missing props (2026-12-21, converter props): 905 models had no size or pick and were in no world. A stray name word chose the wrong thing for these (a steel bridge support was a bridge, a hedge a fence, a palm an oak); the thing itself, else an own block set of the measured size
 # Left out on purpose (2026-12-21, converter props): no size is known, or one plain block would be a wall the original is not (a silo, a stack, a shed), or the map packs its collision, which gsbsp.phy draws in its true shape
@@ -36,11 +66,11 @@
 ^tree_pine_card_cluster_\d+$	NONE	4	8	4	none	3a5a34
 ^(jeep(_us_snow|_us_destroyed1)?|w_eq_flashbang|w_defuser|w_stick|w_tnt)$	NONE	1	1	1	box	5a5c48
 ^(attic_beam001[ab]|wood_support001|bridgesupports001|sawmill_deck2|dartboard|board00[12]_reference|dresser1|beercart_2_1|basket-1|grainbasket01[bc]|laundry_basket002|wastebasket01|canopy_frame_1|teleportframe|mvm_newspaper_frame|trench_planks|mp_bridge|christmas_leaves_\w+_arch|pool_plitka_02|pool_batareya_01|brewerysign|domhotel_sign_\w+|genvivi_trainstop|minesign_black|train_stop|dog_crib|awning001)$	NONE	1	1	1	box	7a5c3c
-^(stone_trim_\w+|stone_base_\w+|stone_arch00\w*|arch_italian_stone_0\w*|anzio_church_arch\w*|trainstation_arch001|arch_ct3|arch_b1|entarch2_broken\w*|cupola\w*|concrete_block001|st_concrete_block_01_1|busted_concrete_0\d|dustbowl_roof03|archroofa|rooftop_set01b|brewery_roof|prop_roof_0\w*|fireplace1|dragonsteeth\w*)$	NONE	1	1	1	box	8a8880
+^(stone_trim_\w+|stone_base_\w+|stone_arch00\w*|arch_italian_stone_0\w*|anzio_church_arch\w*|trainstation_arch001|arch_ct3|arch_b1|entarch2_broken\w*|cupola\w*|concrete_block001|st_concrete_block_01_1|busted_concrete_0\d|dustbowl_roof03|archroofa|rooftop_set01b|brewery_roof|prop_roof_0\w*|dragonsteeth\w*)$	NONE	1	1	1	box	8a8880
 ^(tractor_tire001|stack_tires)$	NONE	1	0.4	1	cyl	303030
 ^(mill_water_wheel)$	NONE	0.8	3	3	cyl	7a5c3c
 ^(hedge_128\w*|hedge01_\w+|ah_hedge_\w+|hedgerow01_large-bushy)$	^fxhedge\w*$	2	1.2	0.6	box	4a6a34
-^(bush01|bush2|ah_hawthorn_512_static|rostlina1|vrba1a)$	^ph_shrub_0\d$|^kenney_retro-urban-kit_tree-shrub$	1.5	1.2	1.5	box	4a6a34
+^(bush01|bush2|ah_hawthorn_512_static|rostlina1)$	^ph_shrub_0\d$|^kenney_retro-urban-kit_tree-shrub$	1.5	1.2	1.5	box	4a6a34
 ^(coconutpalm03b?|palmachlup0\d|nicepalma|palm03|palmspike|pearpalmb?|palmahight|kokosovnik\d)$	^sf_coconut_palm_\w+$|^sf_palm_tree\w+$	4	7	4	box	4a6a34
 ^(oak_01\w*|oak_02)$	^sf_oak_tree_\w+$|^sf_oak_trees_\w+$	6	8	6	box	4a6a34
 ^(baum04)$	^sf_leaf_tree\w+$|^sf_oak_tree_\w+$	5	7	5	box	4a6a34
@@ -97,7 +127,8 @@
 ^(toilet\d*|furnituretoilet\d+\w?|spongetoiletwall)$	^dm_toilethightank$|^kenney_furniture-kit_toilet$|^sf_toilet_132a8e$	0.45	1.8	0.45	box	f0f0f0
 ^track_arc_\w+$	^dm_railtrackarc$|^dm_railtrack$	2.4	0.13	2.4	box	6a6660
 ^air_intake$	^dm_airintake$|^dm_roofvent$	1.84	1.84	1.05	box	707070
-^dormer\d+$	^kenney_holiday-kit_cabin-roof-dormer$	2.0	1.6	1.0	box	6a5a48
+^supply_crate03$	^dm_wood_crate_cube$|^ph_wooden_crate_02$|^ph_wooden_crate_01$	0.6	0.5	0.6	box	7a6248
+^dormer\d+$	NONE	2.0	1.6	1.0	box	6a5a48
 # A size-only pick named a saw, a laptop, a plant or a frying pan for these; a plain own box of the measured size reads better
 ^(wood_board\d+\w?|furnituremattress\d+\w?)$	NONE	2.4	0.05	0.2	box	8a6a48
 ^(gclock\d+|grandfatherclock\d+)$	NONE	0.35	1.8	0.4	box	5a3a24

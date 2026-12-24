@@ -10,6 +10,8 @@ original, never an edit of it: a regen on another box only brings new store file
   its length braces the other two, and the steel is darkened.
 - `_lv.glb`: `dm_ivy_curtain` is two plain colours, so it draws as two flat patches. Its leaves get seamless mottling
   (box-projected by `texture_flat`), with the colour factor raised by what the noise takes away.
+- `_cr.glb`: the broken-masonry kits' colours were typed as sRGB but a glTF factor is linear, so rubble drew as pale as
+  ice under faint noise, and its rebar bright orange. They get a real concrete set and their colours in linear light.
 """
 
 import importlib.util
@@ -28,6 +30,9 @@ NOT_LEAVES = re.compile(r"glass|flame|window", re.I)   # blended on purpose
 NATURAL = re.compile(r"rock(?!et)|cliff|boulder|rubble|stump|driftwood|(?<![a-z])logs?(?![a-z])")
 TRUSS_SHADE = 0.45
 LEAF_CARDS = ("dm_ivy_curtain",)
+MASONRY = ("dm_concretewall", "dm_rubblepile", "dm_rubbleheap")
+MASONRY_SET = "concrete_debris"   # broken concrete with bits of brick in it
+MASONRY_SHADE = 2.2                # brings the kits' lightest colour (0.62 sRGB) to three quarters of the set
 NOISE_LIGHT = 0.48  # the seamless noise's mean (0.72 sRGB) in linear light
 NOISE_SIZE = 256
 NOISE_UV = 0.25     # texture_flat repeats every 0.5 m; a rock face repeats every 2 m
@@ -296,14 +301,67 @@ def _mottle(src, dst):
             os.remove(tmp)
 
 
+def _linear(v):
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _masonry(doc, binary, folder):
+    """Textures the concrete of a broken-masonry kit with the PBR set in `folder` and puts its colours in linear light;
+    False when the set or the kit's UVs are missing."""
+    if not os.path.isfile(os.path.join(folder, "albedo.webp")):
+        return False
+    prims = [p for mesh in doc["meshes"] for p in mesh["primitives"]]
+    if any("TEXCOORD_0" not in p["attributes"] for p in prims):
+        return False
+    slots = {}
+    doc.setdefault("samplers", []).append({"wrapS": 10497, "wrapT": 10497, "magFilter": 9729, "minFilter": 9987})
+    for slot in ("albedo", "normal"):
+        path = os.path.join(folder, slot + ".webp")
+        if not os.path.isfile(path):
+            continue
+        with open(path, "rb") as f:
+            data = f.read()
+        binary += b"\0" * (-len(binary) % 4)
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(data)})
+        binary += data
+        doc.setdefault("images", []).append({"bufferView": len(doc["bufferViews"]) - 1, "mimeType": "image/webp"})
+        doc.setdefault("textures", []).append({"sampler": len(doc["samplers"]) - 1,
+                                               "extensions": {"EXT_texture_webp": {"source": len(doc["images"]) - 1}}})
+        slots[slot] = {"index": len(doc["textures"]) - 1}
+    for key in ("extensionsUsed", "extensionsRequired"):
+        doc[key] = sorted(set(doc.get(key, [])) | {"EXT_texture_webp"})
+    for m in doc["materials"]:
+        pbr = m["pbrMetallicRoughness"]
+        c = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        lin = [_linear(v) for v in c[:3]]
+        if not m.get("name", "").endswith("rebar"):
+            lin = [min(1.0, v * MASONRY_SHADE) for v in lin]
+            pbr["baseColorTexture"] = slots["albedo"]
+            pbr["roughnessFactor"] = 1.0
+            if "normal" in slots:
+                m["normalTexture"] = slots["normal"]
+        pbr["baseColorFactor"] = lin + [c[3]]
+    return True
+
+
+def _set_folder(src, store, rel):
+    """The masonry set's folder: in `$GS_PBR_STORE`, else in the `pbr-library` beside the store or beside `src`'s."""
+    root = src[:-len(rel)] if src.endswith(rel) else store
+    cands = [os.environ.get("GS_PBR_STORE")] + [os.path.join(os.path.dirname(os.path.normpath(r)), "pbr-library")
+                                                 for r in (store, root)]
+    dirs = [os.path.join(c, MASONRY_SET, "1k") for c in cands if c]
+    return next((d for d in dirs if os.path.isdir(d)), "")
+
+
 def fixed_glb(src, store, rel):
     """The store file for the library glb `rel`: `rel`, or a fixed copy (`_4f` truss, `_ns` natural without seams,
-    `_lv` mottled leaves)."""
+    `_lv` mottled leaves, `_cr` real concrete)."""
     stem = os.path.splitext(os.path.basename(rel))[0]
     truss, leaves = stem == "dm_truss", stem in LEAF_CARDS
-    if not truss and not leaves and not NATURAL.search(stem.lower()):
+    folder = _set_folder(src, store, rel) if stem in MASONRY else ""
+    if not truss and not leaves and not folder and not NATURAL.search(stem.lower()):
         return rel
-    out = "%s_%s.glb" % (os.path.splitext(rel)[0], "4f" if truss else "lv" if leaves else "ns")
+    out = "%s_%s.glb" % (os.path.splitext(rel)[0], "4f" if truss else "lv" if leaves else "cr" if folder else "ns")
     dst = os.path.join(store, out)
     if os.path.isfile(dst):
         return out
@@ -311,7 +369,14 @@ def fixed_glb(src, store, rel):
         if leaves:
             return out if _mottle(src, dst) else rel
         doc, binary = _read(src)
-        if binary is None or not (_four_faces(doc) if truss else _deseam(doc, binary)):
+        if binary is None:
+            return rel
+        if folder:
+            _deseam(doc, binary)
+            done = _masonry(doc, binary, folder)
+        else:
+            done = _four_faces(doc) if truss else _deseam(doc, binary)
+        if not done:
             return rel
         _atomic(dst, _glb(doc, binary))
         return out

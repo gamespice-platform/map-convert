@@ -117,6 +117,20 @@ def hidden(e):
     return e.get("classname") == "func_brush" and str(e.get("StartDisabled", "0")).strip() == "1"
 
 
+# Brush entities that only stand where they were built: no rule of the source moves or breaks them.
+STATIC_BRUSH_ENTITIES = {"func_lod", "func_brush", "func_wall", "func_physbox", "func_physbox_multiplayer",
+                         "func_illusionary", "func_wall_illusionary", "func_Detail"}
+
+
+def joins_world(e):
+    """Whether a brush entity is part of the world: a static class no input can name (no targetname) and nothing
+    carries (no parentname). Its faces and hulls are the world model's, chunked like any wall, because a runtime
+    draws brush models apart from the world or not at all (gs-map's `only_world`), and a mapper builds whole
+    houses of func_lod."""
+    return e.get("classname") in STATIC_BRUSH_ENTITIES and not hidden(e) and \
+        not str(e.get("targetname") or "").strip() and not str(e.get("parentname") or "").strip()
+
+
 def model_entities(bsp):
     """{model index: entity index} for every brush entity (`model` "*N")."""
     out = {}
@@ -592,6 +606,8 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
         e = bsp.entities[ei] if ei is not None else {}
         cls = e.get("classname", "worldspawn")
         off = tuple(reader.entity_vec(e)) if ei is not None else (0.0, 0.0, 0.0)
+        # `at`: the model it is written to. mi stays the source's, whose faces and brushes these are.
+        at, at_ei, at_cls = (0, None, "worldspawn") if mi > 0 and joins_world(e) else (mi, ei, cls)
         drawn = mi == 0 or (cls in drawn_classes and not hidden(e))
         if not drawn and mi > 0:
             out.skipped["model:" + cls] += 1
@@ -620,14 +636,14 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                 if in_sky:
                     out.skipped["face:sky3d_moved"] += 1
                 cell = None
-                if mi == 0 and chunk > 0 and not in_sky:
+                if at == 0 and chunk > 0 and not in_sky:
                     fp = bsp.face_points(f)
                     if fp:
                         c = g([sum(p[i] for p in fp) / len(fp) for i in range(3)], off)
                         cell = [int(math.floor(c[0] / chunk)), int(math.floor(c[2] / chunk))]
                         if CHUNK_Y > 0:
                             cell.append(int(math.floor(c[1] / CHUNK_Y)))
-                _add_face(bsp, f, name, mi, ei, cls, e.get("targetname", ""), off, surfaces, tmap,
+                _add_face(bsp, f, name, at, at_ei, at_cls, e.get("targetname", ""), off, surfaces, tmap,
                           classify, g_sky if in_sky else g, gn, in_sky, cell,
                           out.translucent_unmapped if flags & SURF_TRANS else None, out.atlas, res, flags,
                           k if in_sky else 1.0)
@@ -656,7 +672,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
             for (nx, ny, nz, d) in bsp.brush_planes(bi, off):
                 # n.p <= d in map units; in metres with y0, n' = (nx, nz, -ny), d' = d*s - nz*y0
                 planes.append((nx, nz, -ny, d * scale - nz * y0))
-            out.hulls.append({"brush": bi, "model": mi, "entity": ei, "classname": cls, "kind": kind,
+            out.hulls.append({"brush": bi, "model": at, "entity": at_ei, "classname": at_cls, "kind": kind,
                               "contents": contents, "points": [g(p, off) for p in pts], "planes": planes})
     if overlays:
         _add_overlays(bsp, out, surfaces, tmap, classify, (g, g_sky), gn, chunk, dropped, sky, res)

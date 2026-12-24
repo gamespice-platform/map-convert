@@ -19,9 +19,9 @@ def _manifest(folder):
 
 
 def _rebuild(root, rel, dest):
-    """Make the fixed copy `rel` (`_ns`, `_4f`, `_lv` of a library glb) in `dest` from its original in the store `root`;
+    """Make the fixed copy `rel` (`_ns`, `_4f`, `_lv`, `_cr` of a library glb) in `dest` from its original in the store `root`;
     False when it is none. A regen writes these into the maps repository's own store, never into the shared library."""
-    m = re.match(r"(.+)_(?:ns|4f|lv)\.glb$", rel)
+    m = re.match(r"(.+)_(?:ns|4f|lv|cr)\.glb$", rel)
     if not m or not os.path.isfile(os.path.join(root, m.group(1) + ".glb")):
         return False
     os.makedirs(os.path.join(dest, os.path.dirname(rel)), exist_ok=True)

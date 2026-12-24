@@ -52,10 +52,37 @@ class Systemic(unittest.TestCase):
         for name in ("wndb", "wndb_interior", "wndc", "wndc_interior", "wndc2", "wndc2_interior"):
             self.assertIn(rows["models/props_windows/%s.mdl" % name][1], sets, name)
 
+    def assert_picked(self, want):
+        rows = {}
+        for m, r in picks().items():
+            rows.setdefault(m.rsplit("/", 1)[-1][:-4], []).append((m, r[1]))
+        for name, ident in want.items():
+            self.assertTrue(rows.get(name), name)
+            for m, got in rows[name]:
+                self.assertEqual(got, ident, m)
+                self.assertFalse(standins.has_parts(m), m)
+
+    def test_daybreak_props_are_the_kind_they_replace(self):
+        self.assert_picked({
+            "vrba1a": "fxbaretreewide", "tree_cliff_01a": "fxbaretreewide", "chimney1": "fxchimneystone",
+            "chimney2": "fxchimneybrick", "chimney3": "fxchimneythree", "chimney4": "fxchimneytwo",
+            "chimney5": "fxchimneysquare", "entarch1": "fxwayarched",
+            "corner_rubble1": "dm_rubblepile", "edge_rubble1": "dm_rubblepile", "wall_rubble1": "dm_rubblepile", "floor_rubble1": "dm_rubblepile",
+            "destroyed_floor_section1": "dm_rubblepile", "walldestroyed08a": "dm_concretewall", "physics_debris_wood5": "dm_woodfence", "walldestroyed06b": "dm_concretewall", "fireplace1": "dm_fireplace",
+            "kubelwagen": "ph_covered_car", "truck002a_cab": "sf_destroyed_car_03_backrooms_car_gameready_efc4df"})
+
+    def test_dormers_and_supply_crate_are_not_toy_coloured(self):
+        rows, sets = picks(), ownset.load()
+        # daybreak: orange and green birdhouse dormers, a cyan plastic crate for a wooden one
+        for name in ("1", "1b", "2", "3"):
+            self.assertIn(rows["models/props_exteriors/dormer%s.mdl" % name][1], sets, name)
+        self.assertIn("wood", rows["models/props_crates/supply_crate03.mdl"][1])
+
     def test_doorways_are_open_frames(self):
         rows, sets = picks(), ownset.load()
-        for name in ("doorway16_stone", "doorway16_stone_arched", "doorway16_wood"):   # placed piece by piece
-            self.assertTrue(standins.has_parts("models/props_doors/%s.mdl" % name), name)
+        # modelled surrounds; as part boxes they drew flat grey on daybreak
+        self.assert_picked({"doorway16_stone": "fxwaystone", "doorway16_stone_arched": "fxwayarched",
+                            "doorway16_wood": "fxwaywood", "flash_arch1": "fxarchlow"})
         for name in ("02a", "05a", "07a"):
             self.assertIn(rows["models/props_doors/doorframe_%s.mdl" % name][1], sets, name)
 

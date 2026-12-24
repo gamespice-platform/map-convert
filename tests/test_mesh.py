@@ -152,12 +152,26 @@ class Build(unittest.TestCase):
 
     def test_illusionary_is_drawn_not_solid_and_hidden_is_neither(self):
         m = mesh.build(load(entity_box=(0, 0, 0, 8, 8, 8), entity_origin=(100, 0, 0), entity_class="func_illusionary"))
-        self.assertIn(1, {s.model for s in m.surfaces})
-        self.assertNotIn(1, {h["model"] for h in m.hulls})
+        self.assertEqual({s.model for s in m.surfaces}, {0})
+        self.assertEqual(len(m.hulls), 1)   # the world's own box only
         m = mesh.build(load(entity_box=(0, 0, 0, 8, 8, 8), entity_origin=(100, 0, 0), entity_class="func_brush",
                             entity_keys={"rendermode": "10"}))
         self.assertNotIn(1, {s.model for s in m.surfaces})
         self.assertEqual(m.skipped["model:func_brush"], 1)
+
+    def test_unnamed_static_brush_entities_join_the_world(self):
+        # a game may draw only the world model: daybreak lost its func_lod walls and floors that way
+        def models(cls, **keys):
+            m = mesh.build(load(entity_box=(0, 0, 0, 8, 8, 8), entity_origin=(100, 0, 0), entity_class=cls,
+                                entity_keys=keys))
+            return {s.model for s in m.surfaces}, max(v[0][0] for s in m.surfaces for v in s.verts)
+        for cls in ("func_lod", "func_brush", "func_wall", "func_physbox"):
+            got, far = models(cls)
+            self.assertEqual(got, {0}, cls)
+            self.assertGreaterEqual(far + 1e-4, 108 * units.VISUAL, cls)   # still offset by the entity origin
+        self.assertIn(1, models("func_brush", targetname="crates")[0])   # a named one can be moved or killed
+        self.assertIn(1, models("func_lod", parentname="lift")[0])
+        self.assertIn(1, models("func_door")[0])
 
     def test_trigger_is_neither(self):
         m = mesh.build(load(entity_box=(0, 0, 0, 8, 8, 8), entity_origin=(100, 0, 0), entity_class="trigger_hurt"))

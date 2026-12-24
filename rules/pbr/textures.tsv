@@ -1301,6 +1301,7 @@ plaster/plasterwall030c_c17	pbr_beige_wall_002
 plaster/plasterwall031b	pbr_plastered_wall_03	
 plaster/plasterwall032a	pbr_Plaster007	
 plaster/plasterwall034a	pbr_Plaster007	
+plaster/plasterwall034a_c17	pbr_Plaster007	
 plaster/plasterwall034b	pbr_plastered_wall_02	
 plaster/plasterwall034d	pbr_plastered_wall_02	
 plaster/plasterwall034e	pbr_worn_plaster_wall	
@@ -1526,6 +1527,8 @@ stone/stonefloor006f_c17	pbr_Rock060
 stone/stonefloor006h_c17	pbr_Rock060	
 stone/stonefloor011a	pbr_cobblestone_pavement	
 stone/stonewall002a	pbr_PavingStones039	
+stone/stonewall010	pbr_rough_block_wall	
+stone/stonewall015	pbr_broken_wall	
 stone/stonewall017a	pbr_stone_tiles_02	
 stone/stonewall017c	pbr_Rocks004	
 stone/stonewall021h	pbr_PavingStones059	

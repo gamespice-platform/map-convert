@@ -9,6 +9,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,6 +87,38 @@ class Fixed(unittest.TestCase):
         view = doc["bufferViews"][acc["bufferView"]]
         uv = struct.unpack_from("<6f", binary, view["byteOffset"])
         self.assertGreater(max(uv) - min(uv), 0.5)
+
+    def test_broken_masonry_gets_real_concrete_and_dark_rebar(self):
+        for stem in modelfix.MASONRY:
+            with tempfile.TemporaryDirectory() as d:
+                folder = os.path.join(d, "pbr-library", modelfix.MASONRY_SET, "1k")
+                store, rel = os.path.join(d, "model-library"), "dotmap/%s/%s.glb" % (stem, stem)
+                os.makedirs(folder)
+                os.makedirs(os.path.join(store, os.path.dirname(rel)))
+                for slot in ("albedo", "normal"):
+                    with open(os.path.join(folder, slot + ".webp"), "wb") as f:
+                        f.write(slot.encode())
+                src = os.path.join(store, rel)
+                with open(src, "wb") as f:
+                    f.write(glb(texture_flat_png()))
+                doc, binary = modelfix._read(src)
+                conc = doc["materials"][0]
+                conc["name"] = "cw_conc"
+                conc["pbrMetallicRoughness"]["baseColorFactor"] = [0.6, 0.59, 0.56, 1.0]
+                doc["materials"].append({"name": "cw_rebar", "pbrMetallicRoughness": {"baseColorFactor": [0.35, 0.22, 0.14, 1.0]}})
+                with open(src, "wb") as f:
+                    f.write(modelfix._glb(doc, binary))
+                with mock.patch.dict(os.environ):
+                    os.environ.pop("GS_PBR_STORE", None)
+                    out = modelfix.fixed_glb(src, store, rel)
+                self.assertEqual(out, rel[:-4] + "_cr.glb")
+                doc, binary = modelfix._read(os.path.join(store, out))
+                conc, rebar = doc["materials"]
+                tex = doc["textures"][conc["pbrMetallicRoughness"]["baseColorTexture"]["index"]]
+                view = doc["bufferViews"][doc["images"][tex["extensions"]["EXT_texture_webp"]["source"]]["bufferView"]]
+                self.assertEqual(bytes(binary[view["byteOffset"]:view["byteOffset"] + view["byteLength"]]), b"albedo")
+                self.assertIn("normalTexture", conc)
+                self.assertLess(rebar["pbrMetallicRoughness"]["baseColorFactor"][0], 0.12)  # rust, not orange
 
     def test_a_rock_loses_its_seams_and_nothing_else_does(self):
         _rel, out, (doc, binary) = self.fixed("dm_rockcliff1", glb(texture_flat_png()))

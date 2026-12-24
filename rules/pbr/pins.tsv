@@ -209,3 +209,6 @@ wood/woodwall045c	distressed_painted_planks	painted barn planks, not wood chips
 wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing
 concrete/concreteceiling004a	Concrete030	dark cast concrete, not block wall
 metal/metalwall003a	corrugated_iron	stock corrugated sheet wall: ribbed light iron, not the rust-blotched Metal056B its colour picked (seen on oxe-battleground)
+plaster/plasterwall034a_c17	Plaster007	pale worn plaster, not white_rough_plaster: its grey holes tile into blotches over a whole house (seen on daybreak)
+stone/stonewall010	rough_block_wall	grey-tan stone block wall, not the brown floor slabs of stone_pavers
+stone/stonewall015	broken_wall	coursed grey-tan stone wall, not plaster with a few stones in it

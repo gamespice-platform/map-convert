@@ -16,8 +16,8 @@ from gsbsp import modelmap  # noqa: E402
 
 WANT = {"props_foliage/hedge_medium": r"fxhedge", "props_foliage/hedge_256_128high": r"fxhedge",
         "props_foliage/hedge_128": r"fxhedge", "props_foliage/cattails": r"fxcattails$",
-        "props_swamp/cattails_ref01": r"fxcattails$", "props_debris/barricade_tall02a": r"own_",
-        "props_debris/barricade_tall04a": r"own_"}
+        "props_swamp/cattails_ref01": r"fxcattails$", "props_debris/barricade_tall02a": r"(own_|dm_rubbleheap$)",
+        "props_debris/barricade_tall04a": r"(own_|dm_rubbleheap$)"}
 
 
 def to_linear(v):

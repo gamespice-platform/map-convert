@@ -804,7 +804,7 @@ de_train/train_grass_floor_01	pbr_Grass001
 de_train/train_gravel_floor_01	pbr_Ground032	
 de_train/train_largemetal_door_01	pbr_Wood080	
 de_train/train_metalceiling_01	pbr_worn_shutter	
-de_train/train_metalceiling_02	pbr_Metal028	
+de_train/train_metalceiling_02	pbr_corrugated_iron_02	
 de_train/train_metalgrate_01	pbr_worn_shutter	
 de_train/train_officetile_01	pbr_long_white_tiles	
 de_train/train_oldbrick_01	pbr_MetalWalkway014	

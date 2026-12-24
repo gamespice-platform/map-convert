@@ -880,6 +880,35 @@ class MoodTest(unittest.TestCase):
                         "yaw_src": 210.0, "pitch_src": -65.0}, "sky_name": "hav"}
         self.assertNotIn("editor_default", mood.resolve(real)["sun"])
 
+    @staticmethod
+    def level(d):
+        return (d["sun"]["brightness"] / 200.0) ** 0.5 * max(d["sun"]["colour"]) + 0.8 * max(d["sun"]["ambient_colour"])
+
+    def test_unbaked_map_is_not_overlit(self):
+        from gsbsp import mood
+        noon = mood.live({"sun": {"colour": [1, 1, 1], "brightness": 300.0, "ambient_colour": [1, 1, 1], "pitch_src": -87.0},
+                          "sky_name": "AngryBeaver/AB_space"})
+        self.assertAlmostEqual(self.level(noon), mood.LIVE_LEVEL, places=2)
+        self.assertEqual(noon["sun"]["unbaked"]["brightness"], 300.0)
+        self.assertEqual(noon["sun"]["pitch_src"], -87.0)
+        self.assertLess(max(noon["sky_top"]), 0.2)
+        none = mood.live({"sky_name": "tides"})
+        self.assertTrue(none["sun"]["default"])
+        self.assertLessEqual(self.level(none), mood.LIVE_LEVEL)
+        self.assertEqual(none["sky_top"], mood.CLEAR_TOP)
+        dusk = {"colour": [1, 0.58, 0.32], "brightness": 90.0, "ambient_colour": [0.34, 0.31, 0.42]}
+        self.assertEqual(mood.live({"sun": dict(dusk)})["sun"], dusk)
+
+    def test_only_fog_that_hides_the_map_is_thinned(self):
+        from gsbsp import mood
+        def cap(width, **fog):
+            return mood.thin_fog({"fog": dict({"enabled": True, "start": 0.0, "end": 2700.0}, **fog)}, width)["fog"].get("max_density")
+        self.assertEqual(cap(28000), mood.FOG_CAP)
+        self.assertIsNone(cap(9000))
+        self.assertIsNone(cap(28000, start=500.0))
+        self.assertIsNone(cap(28000, enabled=False))
+        self.assertEqual(cap(28000, max_density=0.3), 0.3)
+
 
 @unittest.skipUnless(os.environ.get("GSBSP_TEST_MAPS"), "set GSBSP_TEST_MAPS to a folder of real maps")
 class RealMaps(unittest.TestCase):

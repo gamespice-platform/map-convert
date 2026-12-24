@@ -52,7 +52,7 @@ import bsp_mechanics  # noqa: E402
 import bsp_props  # noqa: E402
 import stock_standins  # noqa: E402
 from gsbsp import controlpoints as _controlpoints  # noqa: E402
-from gsbsp import mood as _mood  # noqa: E402
+from gsbsp import lightmap as _lightmap, mood as _mood  # noqa: E402
 from gsbsp import teams as _teams  # noqa: E402
 from gsbsp import docboxes as _docboxes, materials as _gsmaterials, props as _gsprops, ramps as _ramps  # noqa: E402
 
@@ -4628,7 +4628,9 @@ def lighting_of(bsp):
         if e.get("classname") in ("light", "light_spot")
     )
 
-    return _mood.resolve(out)
+    lo, hi = bsp.model_bounds(0)
+    _mood.thin_fog(_mood.resolve(out), max(hi[0] - lo[0], hi[1] - lo[1]))
+    return out if _lightmap.has_bake(bsp) else _mood.live(out)
 
 
 def load_overrides(path, map_id):

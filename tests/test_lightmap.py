@@ -76,6 +76,15 @@ class LightmapTest(unittest.TestCase):
         page, (u, v) = lightmap.uv2(a, other, b.texinfo[0], (5, 5, 5))
         self.assertEqual(unpack(a.pages[0][int(v * a.heights[0]), int(u * lightmap.PAGE)]), [1.0, 1.0, 1.0])
 
+    def test_bake_that_lit_next_to_nothing_is_empty(self):
+        floor = np.full(1000, 0.0004)
+        self.assertTrue(lightmap.is_empty(floor))
+        lamps = floor.copy()
+        lamps[:24] = 1.0
+        self.assertTrue(lightmap.is_empty(lamps))
+        lamps[:470] = 1.0
+        self.assertFalse(lightmap.is_empty(lamps))
+
     def test_burnt_bake_is_capped_with_hue_kept(self):
         bsp = FakeBsp()
         bsp.light = bytes((200, 100, 50, 4)) * 6    # 12.5, 6.2, 3.1 linear: far beyond the engine's range

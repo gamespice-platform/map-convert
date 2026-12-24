@@ -32,7 +32,7 @@ def stale(path, tolerance=0.15):
     if not len(peaks):
         return None
     stored = float(lm.get("scale", 1.0))
-    if float(np.percentile(peaks, 99)) < lightmap.EMPTY_PEAK:
+    if lightmap.is_empty(peaks):
         return "empty bake, current rule drops the lightmap"
     want = lightmap.exposure_for(peaks)
     if abs(want - stored) > tolerance * stored:

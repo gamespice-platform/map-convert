@@ -30,13 +30,15 @@ BURNT_PEAK, BURNT_FRACTION, BURNT_CAP = 3.0, 0.02, 1.0
 DIM_PEAK, DIM_TARGET, DIM_MAX_SCALE = 0.35, 0.7, 16.0
 # Never past the median texel of the ordinary bakes (0.164 over 176 maps): surf_2heaven_b1 is evenly lit, with few bright
 # texels but a median of 0.088, and exposing it by its peak alone (4.4) drew it over twice as bright as an ordinary map.
-# Nor may exposure burn a bake that was not: its 99th percentile stays under BURNT_PEAK (surf_greatriver, black but for a few lamps).
+# Nor may exposure burn a bake that was not: its 99th percentile stays under BURNT_PEAK.
 DIM_MEDIAN = 0.164
 # A map compiled with no light entity at all (whitehouse, cartersville-highschool, chupong-mountain) still gets a lightmap:
 # vrad's floor, 204 * 2^-11 / 255 = 0.0004, on every texel and ambient cube. Exposure cannot bring back shading that was
 # never baked, it only drew the map as one flat level, so a bake whose 99th-percentile texel is under EMPTY_PEAK is dropped
 # (and its ambient cubes with it) and the map is drawn by the runtime's own light, as a map with no lighting lump is.
-EMPTY_PEAK = 0.002
+# The same goes for a map whose few lamps reach a corner of it: surf_greatriver has 97.6 % of its texels at that floor and drew
+# its spawn solid black. EMPTY_FRACTION of texels under EMPTY_PEAK is no bake either (the next highest map has 53 %).
+EMPTY_PEAK, EMPTY_FRACTION = 0.002, 0.9
 # The default patterns of styles 1-12 ('a' is dark, 'm' normal, 'z' double). A styled light is added at its pattern's mean,
 # what the eye averages a flicker or pulse to; a style with no pattern draws at 'm'.
 PATTERNS = {
@@ -175,21 +177,39 @@ def page_peaks(doc, blob):
     return np.concatenate(out) if out else np.zeros(0)
 
 
-def pack(bsp, faces):
-    """An `Atlas` holding every lit face of `faces` (tuples of `bsp.faces`), or None if there is none."""
+def has_lump(bsp):
+    """True when the map has a lighting lump at all, whatever is in it."""
+    return bool(len(_light_lump(bsp)[0]))
+
+
+def is_empty(peaks):
+    """True when texel `peaks` (each texel's highest channel) are a bake that lit nothing, or next to nothing."""
+    return not len(peaks) or float(np.percentile(peaks, 99)) < EMPTY_PEAK or float((peaks < EMPTY_PEAK).mean()) >= EMPTY_FRACTION
+
+
+def _lit(bsp, faces):
+    """[(face, luxels)] of the lit faces of `faces`."""
     lumps = _light_lump(bsp)
     if not len(lumps[0]):
-        return None
+        return []
     levels = style_levels(getattr(bsp, "entities", None))
-    jobs = []
-    for f in faces:
-        lx = luxels(bsp, f, lumps, levels)
-        if lx is not None:
-            jobs.append((f, lx))
-    if not jobs:
-        return None
-    peaks = np.concatenate([lx.reshape(-1, 3).max(axis=1) for _, lx in jobs])
-    if float(np.percentile(peaks, 99)) < EMPTY_PEAK:
+    return [(f, lx) for f, lx in ((f, luxels(bsp, f, lumps, levels)) for f in faces) if lx is not None]
+
+
+def _peaks(jobs):
+    return np.concatenate([lx.reshape(-1, 3).max(axis=1) for _, lx in jobs]) if jobs else np.zeros(0)
+
+
+def has_bake(bsp):
+    """False when `pack` drops the map's lightmap, so the map is drawn by the renderer's own sun and ambient."""
+    return not is_empty(_peaks(_lit(bsp, [f for f in bsp.faces if not bsp.face_material(f)[1] & reader.SKIP_MASK])))
+
+
+def pack(bsp, faces):
+    """An `Atlas` holding every lit face of `faces` (tuples of `bsp.faces`), or None if there is none."""
+    jobs = _lit(bsp, faces)
+    peaks = _peaks(jobs)
+    if is_empty(peaks):
         return None
     jobs.sort(key=lambda j: -j[1].shape[0])
     atlas = Atlas()

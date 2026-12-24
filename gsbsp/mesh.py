@@ -600,6 +600,8 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     if lighting:
         out.ambient = _lightmap.ambient(bsp, scale, y0)
         out.atlas = _lightmap.pack(bsp, [f for f in bsp.faces if not bsp.face_material(f)[1] & reader.SKIP_MASK and id(f) not in dropped])
+        if out.atlas is None and _lightmap.has_lump(bsp):
+            out.ambient = []  # the cubes of a bake that lit next to nothing go with it
 
     surfaces = {}
     for mi, ei in models:

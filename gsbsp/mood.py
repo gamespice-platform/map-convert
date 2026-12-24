@@ -4,6 +4,9 @@ A mapper who never opened the light_environment compiles with the editor's defau
 255 255 at 200, angles 0 0 0 (a sun on the horizon), ambient white. The lightmap carries the real
 light, but a renderer that reads the entity draws a white noon sun over a dusk map. When the entity
 is exactly that default, the sky's name is the only statement the author made, so it picks a mood.
+
+`live` is for a map with no usable bake, where the renderer's sun and ambient are all the light there is. `_light` is what vrad
+compiled with, not a level to draw at: a noon sun over a white ambient lands at twice what a bake does and burns pale floors out.
 """
 
 # Sky-name patterns, first match wins. sun: colour, brightness, pitch, yaw; amb: ambient colour;
@@ -51,4 +54,44 @@ def resolve(lighting):
         colour, start, end, density = mood["fog"]
         lighting["fog"] = {"enabled": True, "colour": list(colour), "start": start, "end": end,
                            "max_density": density}
+    return lighting
+
+
+# What a renderer makes of the block (gs-lighting): sun energy sqrt(brightness / SUN_UNIT) in SUN_RANGE, ambient at AMBIENT_SHARE.
+SUN_UNIT, SUN_RANGE, AMBIENT_SHARE = 200.0, (0.35, 2.0), 0.8
+# The most light a surface facing the sun of an unbaked map gets, 1 being its own colour.
+LIVE_LEVEL = 1.05
+# An unbaked map that names no sun: afternoon light, already within LIVE_LEVEL.
+LIVE_SUN = {"colour": [1.0, 0.96, 0.9], "brightness": 64.0, "pitch_src": -55.0, "yaw_src": -35.0, "ambient_colour": [0.5, 0.52, 0.56]}
+CLEAR_TOP = [0.36, 0.55, 0.82]
+# Fog that starts at the eye and is solid within this share of the map's width hides the map: it is held to FOG_CAP.
+FOG_REACH, FOG_CAP = 0.15, 0.6
+
+
+def live(lighting):
+    """Bounds the light of a map with no bake in place, sun plus ambient, to LIVE_LEVEL, with a default sun if it names none and
+    a zenith if it has none. Only ever dims, and once: the entity's numbers stay under sun["unbaked"]. Returns `lighting`."""
+    sun = lighting.setdefault("sun", {})
+    if "colour" not in sun and "brightness" not in sun:
+        sun.update({k: (list(v) if isinstance(v, list) else v) for k, v in LIVE_SUN.items() if k not in sun})
+        sun["default"] = True
+    colour, ambient = sun.get("colour", [1.0, 1.0, 1.0]), sun.get("ambient_colour", LIVE_SUN["ambient_colour"])
+    energy = min(max((max(sun.get("brightness", SUN_UNIT), 0.0) / SUN_UNIT) ** 0.5, SUN_RANGE[0]), SUN_RANGE[1])
+    level = energy * max(colour) + AMBIENT_SHARE * max(ambient)
+    if level > LIVE_LEVEL and "unbaked" not in sun:
+        k = LIVE_LEVEL / level
+        sun["unbaked"] = {"brightness": sun.get("brightness"), "ambient_colour": sun.get("ambient_colour")}
+        sun["brightness"] = round(SUN_UNIT * (energy * k) ** 2, 3)
+        sun["ambient_colour"] = [round(c * k, 4) for c in ambient]
+    if "sky_top" not in lighting:
+        lighting["sky_top"] = list((mood_for(lighting.get("sky_name", "")) or {"top": CLEAR_TOP})["top"])
+    return lighting
+
+
+def thin_fog(lighting, width):
+    """Holds fog that starts at the eye and is solid within FOG_REACH of the map's `width` (map units) to FOG_CAP. Returns `lighting`."""
+    fog = lighting.get("fog") or {}
+    if (fog.get("enabled") and fog.get("start", 0.0) <= 0.0 and 0.0 < fog.get("end", 0.0) < FOG_REACH * width
+            and fog.get("max_density", 1.0) > FOG_CAP):
+        fog["max_density"] = FOG_CAP
     return lighting

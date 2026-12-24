@@ -18,7 +18,7 @@ from pathlib import Path
 TILE_M = 0.5
 SIZE = 64
 WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark")
-SOFT = re.compile(r"card|box_(tape|print)|cloth|fabric|canvas|rubber|leaf|leaves|foliage|plant|skin|glass|pane|glow")
+SOFT = re.compile(r"card|plaster|box_(tape|print)|cloth|fabric|canvas|rubber|leaf|leaves|foliage|plant|skin|glass|pane|glow")
 
 
 def _kind(name):

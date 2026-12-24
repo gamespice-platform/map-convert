@@ -1,6 +1,6 @@
-"""Add our own hazard-stripe sets (CC0) to the PBR library: no CC0 library has one.
+"""Add our own sets (CC0) to the PBR library: hazard stripes, and the half-timbered walls of `halftimber_textures.py`.
 
-Each set is drawn by code here: diagonal stripes of one colour and a near black (white for the red and blue team
+No CC0 library has either. Each hazard set is drawn by code here: diagonal stripes of one colour and a near black (white for the red and blue team
 hazard signs), worn by seeded speckle, in
 `<library>/gamespice/<id>/` as albedo, flat normal and constant roughness, with one `manifest.tsv` row (source
 GameSpice). `pbrmap` never picks one by colour: a source texture gets one only through `rules/pbr/pins.tsv`.
@@ -20,10 +20,12 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 from gsbsp import pbrmap  # noqa: E402
+import halftimber_textures as timber  # noqa: E402
 import kenney_prototypes  # noqa: E402
 
 SOURCE = "gamespice"       # the library folder; the manifest row says GameSpice
 URL = "https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py"
+TIMBER_URL = URL.replace("hazard_textures", "halftimber_textures")
 AUTHOR = "TMC (generated for gs-map-convert)"
 LICENCE = "CC0-1.0"
 PX = 512
@@ -75,6 +77,20 @@ def build(library):
         Image.new("RGB", (64, 64), (v, v, v)).save(os.path.join(dest, sid + "_Roughness.png"))
         files = sorted(f for f in os.listdir(dest) if f.endswith(".png"))
         rows.append("\t".join((sid, "GameSpice", URL, AUTHOR, LICENCE, "hazard,stripes,%s" % colour,
+                               "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(files))))
+        open(os.path.join(dest, ".done"), "w").close()
+    for sid, beams in sorted(timber.SETS.items()):
+        dest = os.path.join(library, SOURCE, sid)
+        os.makedirs(dest, exist_ok=True)
+        im, ao = timber.draw(beams)
+        im.save(os.path.join(dest, sid + "_Color.png"), optimize=True)
+        ao.save(os.path.join(dest, sid + "_AmbientOcclusion.png"), optimize=True)
+        r, g, b = (c / 255.0 for c in ImageStat.Stat(im).mean)
+        Image.new("RGB", (64, 64), (128, 128, 255)).save(os.path.join(dest, sid + "_NormalGL.png"))
+        v = round(timber.ROUGHNESS * 255)
+        Image.new("RGB", (64, 64), (v, v, v)).save(os.path.join(dest, sid + "_Roughness.png"))
+        files = sorted(f for f in os.listdir(dest) if f.endswith(".png"))
+        rows.append("\t".join((sid, "GameSpice", TIMBER_URL, AUTHOR, LICENCE, timber.TAGS,
                                "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(files))))
         open(os.path.join(dest, ".done"), "w").close()
     kenney_prototypes.merge_manifest(library, SOURCE, rows)

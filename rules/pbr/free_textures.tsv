@@ -619,6 +619,8 @@ pbr_gs_caution_pink	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert
 pbr_gs_caution_red	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_caution_white	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_caution_yellow	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
+pbr_gs_halftimber_braced	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/halftimber_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
+pbr_gs_halftimber_post	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/halftimber_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_hazard_blue_white	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_hazard_red_white	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0
 pbr_gs_hazard_yellow	pbr	GameSpice	https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py	TMC (generated for gs-map-convert)	CC0-1.0

@@ -48,7 +48,7 @@ import os
 import struct
 import sys
 
-from . import modeldims, modelmap, propfit, props as _props
+from . import modeldims, modelmap, modelparts, propfit, props as _props
 
 LOW, HIGH, OUTLIER, DISTORT = 0.8, 1.25, 10.0, 2.5
 BOUNDS_TOL, LIFT_TOL, SINK = 0.02, 0.08, 0.5
@@ -262,13 +262,33 @@ def model_box(rec, dims_tbl):
         _, n, axis = rec["tile"]
         mid, half = (lo[axis] + hi[axis]) / 2, (hi[axis] - lo[axis]) / 2 / n
         lo[axis], hi[axis] = mid - half, mid + half
-    t = rec.get("tilt")
+    t = rec.get("tilt") or rec.get("part_tilt")
     if t and (t[0] or t[1]):
         lo, hi = _props.turned_box(_props.tilt_godot(t[0], t[1]), lo, hi)
     return lo, hi
 
 
-def placement(rec, dims_tbl, bounds_tol=BOUNDS_TOL, lift_tol=LIFT_TOL):
+def part_of(rec, parts):
+    """The model's rows of model_parts.tsv when `rec` is one block of a combined model (standins._part_record), else None."""
+    if not (rec.get("shape") and str(rec.get("stand_in", "")).startswith("lib/own_box_")):
+        return None
+    return parts.get(rec.get("model", "")) or None
+
+
+def is_part(box, rows, scale=1.0, tilt=None, tol=BOUNDS_TOL):
+    """True when `box` is the size of one of the model's blocks, as the record writes it (centimetres, 2 cm at least)."""
+    for _centre, dims in rows:
+        want = [v * scale for v in dims]
+        if tilt:   # the placement's pitch and roll turn the block's box, as _part_record did
+            lo, hi = _props.turned_box(_props.tilt_godot(*tilt), [-v / 2.0 for v in want], [v / 2.0 for v in want])
+            want = [h - l for l, h in zip(lo, hi)]
+        want = [max(v, 0.02) for v in want]
+        if all(abs(g - w) <= max(tol * w, 0.0051) for g, w in zip(box, want)):
+            return True
+    return False
+
+
+def placement(rec, dims_tbl, bounds_tol=BOUNDS_TOL, lift_tol=LIFT_TOL, parts=None):
     """(flags, drawn bottom, source bottom) of how a stand-in record sits against the original placement (see the module
     docstring); the bottoms are world heights, None when unknown."""
     flags = []
@@ -281,7 +301,11 @@ def placement(rec, dims_tbl, bounds_tol=BOUNDS_TOL, lift_tol=LIFT_TOL):
     b = rec.get("bounds") or rec.get("collide")
     if isinstance(b, dict) and b.get("box"):
         bottom = b["at"][1] - b["box"][1] / 2.0   # GSMapPropFit puts the drawn bottom on the box's
-        if mb is not None:
+        rows = part_of(rec, parts or {})
+        if rows:   # one piece of a combined model is held to that piece's size, not to the whole model's
+            if not is_part(b["box"], rows, float(rec.get("part_scale", 1.0)), rec.get("part_tilt"), bounds_tol):
+                flags.append("bounds_off")
+        elif mb is not None:
             want = [hi - lo for lo, hi in zip(*mb)]
             if any(w >= MIN_SIDE and abs(g - w) > bounds_tol * w for g, w in zip(b["box"], want)):
                 flags.append("bounds_off")
@@ -293,7 +317,8 @@ def placement(rec, dims_tbl, bounds_tol=BOUNDS_TOL, lift_tol=LIFT_TOL):
 
 
 def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, distort=DISTORT, bounds_tol=BOUNDS_TOL,
-              lift_tol=LIFT_TOL, support=None):
+              lift_tol=LIFT_TOL, support=None, parts=None):
+    parts = modelparts.load() if parts is None else parts
     props = doc.get("props", [])
     out = {"map": name, "props": len(props), "boxes": 0, "lib": 0, "lib_unbounded": 0, "kit": 0, "kit_missing": 0, "lib_missing": 0,
            "measured": 0, "unmeasured": 0, "offscale": 0, "outliers": 0, "distorted": 0, "causes": {}, "worst": [], "unmapped_models": {},
@@ -312,7 +337,7 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
                 out["boxes"] += 1
             continue
         if not rec.get("sky3d") and rec.get("follows") is None:
-            _placed(out, rec, sid, dims_tbl, bounds_tol, lift_tol, support)
+            _placed(out, rec, sid, dims_tbl, bounds_tol, lift_tol, support, parts)
         lib = sid.startswith("lib/")
         out["lib" if lib else "kit"] += 1
         if lib and not rec.get("bounds") and not rec.get("collide"):
@@ -354,8 +379,8 @@ def audit_doc(doc, name, stand, dims_tbl, low=LOW, high=HIGH, outlier=OUTLIER, d
     return out
 
 
-def _placed(out, rec, sid, dims_tbl, bounds_tol, lift_tol, support):
-    flags, bottom, src = placement(rec, dims_tbl, bounds_tol, lift_tol)
+def _placed(out, rec, sid, dims_tbl, bounds_tol, lift_tol, support, parts=None):
+    flags, bottom, src = placement(rec, dims_tbl, bounds_tol, lift_tol, parts)
     if support is not None:
         # a lamp or sign hung from a ceiling is held from above
         if not support.holds(rec, bottom, lift_tol) and not support.mounted(rec, lift_tol):

@@ -51,7 +51,9 @@ class FitPass(unittest.TestCase):
         rec = {"stand_in": "factory/window", "model": "window1.mdl", "at": [0, 0, 0], "yaw": 0, "scale": 1.0, "size": 12.19, "solid": 6}
         out = self.fit(rec, measure(12.2, 2.4, 0.08))
         self.assertEqual(out["misfit"], "factory/window")
-        self.assertEqual(out["box"], [12.2, 2.4, 0.08])
+        self.assertNotIn("box", out)                                 # a bare box draws flat grey
+        self.assertTrue(out["stand_in"].startswith("lib/own_box_1220x240x8_"), out["stand_in"])
+        self.assertEqual(out["collide"]["box"], [12.2, 2.4, 0.08])
         self.assertEqual(out["solid"], 6)
         self.assertEqual(out["model"], "window1.mdl")
 
@@ -67,7 +69,7 @@ class FitPass(unittest.TestCase):
             self.assertLessEqual(d, s + 0.01)
         self.assertEqual(standins.FIT_STATS.get("fitted_in"), 1)
         os.environ["GS_PROP_MISFIT"] = "box"
-        self.assertIn("box", self.fit(dict(rec, size=7.7), measure(5.8, 7.7, 1.3)))
+        self.assertIn("/own_box_", self.fit(dict(rec, size=7.7), measure(5.8, 7.7, 1.3))["stand_in"])
         os.environ["GS_PROP_MISFIT"] = "bogus"
         with self.assertRaises(ValueError):
             self.fit(dict(rec, size=7.7), measure(5.8, 7.7, 1.3))
@@ -94,7 +96,7 @@ class FitPass(unittest.TestCase):
     def test_thresholds_are_configurable(self):
         os.environ["GS_PROP_FIT_HIGH"] = "20"
         rec = self.fit({"stand_in": "fence", "model": "m.mdl", "at": [0, 0, 0], "yaw": 0, "scale": 1.0}, measure(0.2, 0.069, 0.014))
-        self.assertNotIn("size", rec)   # 5x off but under the raised bound
+        self.assertEqual(rec["size"], 0.2)   # the block of the source (0.069 high, so boxed)
 
     def test_unmeasured_is_counted_not_guessed(self):
         rec = {"stand_in": "fence", "model": "stock.mdl", "at": [0, 0, 0], "yaw": 0, "scale": 1.0}
@@ -142,6 +144,19 @@ class Placement(unittest.TestCase):
         lying = {"model": "crate.mdl", "at": [0, 0, 0], "scale": 1.0, "tilt": [90.0, 0.0], "skin": 1,
                  "bounds": {"box": [1.0, 1.0, 1.0], "at": [0, 0.5, 0], "yaw": 0}}
         self.assertEqual(propaudit.placement(lying, self.DIMS)[0], ["tilted", "skinned"])
+
+    def test_a_part_block_is_held_to_its_part_not_the_whole_model(self):
+        parts = {"crate.mdl": [([0, 0, 0], [0.4, 1.0, 0.001]), ([0, 0, 0], [0.2, 0.3, 0.5])]}
+        rec = {"model": "crate.mdl", "stand_in": "lib/own_box_40x100x2_888888", "shape": True, "at": [0, 0, 0], "scale": 1.0,
+               "bounds": {"box": [0.4, 1.0, 0.02], "at": [0, 0.5, 0], "yaw": 0}}
+        flags = lambda r: propaudit.placement(r, self.DIMS, parts=parts)[0]
+        self.assertEqual(flags(rec), [])
+        for wrong in ([0.4, 1.1, 0.02], [1.0, 1.0, 1.0], [0.4, 0.3, 0.5]):   # too tall, the whole model, sides of two parts
+            self.assertEqual(flags({**rec, "bounds": {**rec["bounds"], "box": wrong}}), ["bounds_off"])
+        big = {**rec, "bounds": {**rec["bounds"], "box": [0.8, 2.0, 0.02]}}
+        self.assertEqual(flags(big), ["bounds_off"])
+        self.assertEqual(flags({**big, "part_scale": 2.0}), [])
+        self.assertEqual(flags({**rec, "part_tilt": [0.0, 90.0], "bounds": {**rec["bounds"], "box": [0.4, 0.02, 1.0]}}), [])
 
     def test_a_stand_in_on_an_origin_that_is_not_the_bottom_is_lifted(self):
         flags, bottom, src = propaudit.placement({"model": "lamp.mdl", "at": [0, 3.0, 0], "scale": 1.0}, self.DIMS)

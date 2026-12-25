@@ -601,13 +601,30 @@ def fit_prop(rec, measured, o, yaw, modelscale, scale, y0, tilt=None):
         return rec
     tmp = {}
     _collide(tmp, measured, o, yaw, modelscale, scale, y0, key="bounds", tilt=tilt)
-    box = {"box": tmp["bounds"]["box"], "at": tmp["bounds"]["at"], "yaw": tmp["bounds"]["yaw"], "scale": 1.0,
-           "model": rec.get("model"), "misfit": rec.get("stand_in")}
+    box = _own_block(tmp["bounds"], _props.norm_model(rec.get("model") or ""), measured["size"])
+    box["misfit"] = rec.get("stand_in")
+    turn = tilt or (0.0, 0.0)
+    if turn[0] or turn[1]:
+        box["part_tilt"] = list(turn)
     for key in ("solid", "collide", "follows"):
         if key in rec:
             box[key] = rec[key]
+    if "collide" in box:
+        del box["bounds"]
+    elif box.get("solid"):
+        box["collide"] = box.pop("bounds")
     _count("boxed")
     return box
+
+
+def _own_block(at_box, model, dims):
+    """A {box, at, yaw} block (at: its middle) as a generated own box record, so it is textured: gs-map draws a bare
+    `box` record flat grey."""
+    sx, sy, sz = (max(round(v * 100), 2) for v in at_box["box"])
+    box = {"box": [sx / 100, sy / 100, sz / 100], "at": at_box["at"], "yaw": at_box["yaw"]}
+    return {"stand_in": "lib/own_box_%dx%dx%d_%s" % (sx, sy, sz, part_colour(model, dims)), "model": model, "shape": True,
+            "at": [box["at"][0], round(box["at"][1] - sy / 200, 4), box["at"][2]], "yaw": box["yaw"], "scale": 1.0,
+            "size": max(box["box"]), "bounds": box}
 
 
 def _models_measure(bsp):
@@ -851,11 +868,15 @@ def _part_record(model, o, ang, k, centre, dims, scale, y0, solid=0):
     """One block of a combined model (model_parts.tsv) as a generated own box, so it is textured: gs-map draws a bare
     `box` record flat grey. One record per block keeps the openings between them."""
     b = _box_record(model, o, ang, k, {"centre": centre, "dims": dims}, scale, y0, solid)
-    sx, sy, sz = (max(round(v * 100), 2) for v in b["box"])
-    box = {"box": [sx / 100, sy / 100, sz / 100], "at": b["at"], "yaw": b["yaw"]}
-    return {"stand_in": "lib/own_box_%dx%dx%d_%s" % (sx, sy, sz, part_colour(b["model"], dims)), "model": b["model"],
-            "shape": True, "at": [b["at"][0], round(b["at"][1] - sy / 200, 4), b["at"][2]], "yaw": b["yaw"], "scale": 1.0,
-            "size": max(box["box"]), **({"solid": solid, "collide": box} if solid else {"bounds": box})}
+    turn = tilt_of(ang)
+    rec = _own_block(b, b["model"], dims)
+    if k != 1.0:
+        rec["part_scale"] = k   # these two are for propaudit
+    if turn[0] or turn[1]:
+        rec["part_tilt"] = list(turn)
+    if solid:
+        rec["solid"], rec["collide"] = solid, rec.pop("bounds")
+    return rec
 
 
 def _box_record(model, o, ang, k, s, scale, y0, solid=0):

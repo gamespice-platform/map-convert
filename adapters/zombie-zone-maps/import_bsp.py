@@ -1066,6 +1066,48 @@ class LinkSolids:
         return self.body_hit(p, q) is not None
 
 
+def teleport_links(bs, floors, y0):
+    """nav.teleports rows [pad xyz, destination xyz]: one per trigger_teleport (gsbsp.entities.teleports) whose
+    footprint overlaps a nav floor and whose destination stands on one. The pad is the middle of the overlap on the
+    floor nearest the trigger's bottom, the destination the highest floor under the target (up to 30 m below: a body lands and falls). The game
+    joins them with a one-way link (ZzNavGraph.add_teleport)."""
+    from gsbsp import entities as dents
+
+    def floor_under(x, z, y, up=0.8, down=30.0):
+        best = None
+        for f in floors:
+            if f[0] <= x <= f[2] and f[1] <= z <= f[3] and y - down <= f[4] <= y + up and (best is None or f[4] > best):
+                best = f[4]
+        return best
+
+    rows = []
+    for t in dents.teleports(bs.doc):
+        if t["mins"] is None or t["dest_origin"] is None:
+            continue
+        x0, x1, ym0, ym1 = dents.pad_rect(t)
+        gx0, gx1 = x0 * S, x1 * S
+        gz0, gz1 = -ym1 * S, -ym0 * S
+        gy0, gy1 = t["mins"][2] * S - y0, t["maxs"][2] * S - y0
+        best = None
+        for f in floors:
+            if f[2] <= gx0 or f[0] >= gx1 or f[3] <= gz0 or f[1] >= gz1 or not (gy0 - 1.0 <= f[4] <= gy1):
+                continue
+            key = abs(f[4] - gy0)
+            if best is None or key < best[0]:
+                best = (key, [(max(f[0], gx0) + min(f[2], gx1)) / 2, f[4], (max(f[1], gz0) + min(f[3], gz1)) / 2])
+        if best is None:
+            continue
+        d = t["dest_origin"]
+        dx, dy, dz = d[0] * S, d[2] * S - y0, -d[1] * S
+        fy = floor_under(dx, dz, dy)
+        if fy is None:
+            continue
+        row = [r3(v) for v in best[1]] + [r3(dx), r3(fy), r3(dz)]
+        if row not in rows:
+            rows.append(row)
+    return rows
+
+
 def link_solids(doc, extra_boxes=()):
     """The [LinkSolids] of a finished document: its boxes (and `extra_boxes`), solid props and the hulls its `world_collision` selects."""
     solids = LinkSolids()
@@ -2144,6 +2186,36 @@ def relight(argv):
     return 0
 
 
+def reteleport(argv):
+    """`--teleports-only[-check] <spec> <bsp or intermediate> <doc>`: replace only `nav.teleports` of a committed
+    document (the floors are its own plus the server's hulls/<id>.nav.json), so a map gains its trigger_teleport links
+    without a re-conversion drifting its boxes, lights and lightmap."""
+    spec = json.load(open(argv[2]))
+    bs = load_source(argv[3], False)
+    with open(argv[4]) as f:
+        doc = json.load(f)
+    floors = list(doc.get("nav", {}).get("floors", []))
+    extra = os.path.join(os.path.dirname(os.path.abspath(argv[4])), "hulls", spec["id"] + ".nav.json")
+    if os.path.isfile(extra):
+        with open(extra) as f:
+            floors += json.load(f).get("floors", [])
+    rows = teleport_links(bs, floors, float(spec.get("y0", 0.0)))
+    if rows == doc["nav"].get("teleports", []):
+        print("%s: teleports unchanged (%d)" % (spec["id"], len(rows)))
+        return 0
+    print("%s: teleports %d -> %d" % (spec["id"], len(doc["nav"].get("teleports", [])), len(rows)))
+    if argv[1].endswith("-check"):
+        return 1
+    if rows:
+        doc["nav"]["teleports"] = rows
+    else:
+        doc["nav"].pop("teleports", None)
+    with open(argv[4], "w") as f:
+        json.dump(doc, f, indent=1)
+        f.write("\n")
+    return 0
+
+
 def rewater(argv):
     """`--water-only[-check] <spec> <bsp or intermediate> <doc>`: replace only the `water` of a
     committed document, from its own boxes, floors and kill_y. The -check form writes nothing and
@@ -2200,6 +2272,8 @@ def main(argv):
         return under_feet_docs(argv)
     if len(argv) > 4 and argv[1] in ("--water-only", "--water-only-check"):
         return rewater(argv)
+    if len(argv) > 4 and argv[1] in ("--teleports-only", "--teleports-only-check"):
+        return reteleport(argv)
     if len(argv) > 4 and argv[1] in ("--lights-only", "--lights-only-check"):
         return relight(argv)
     if len(argv) > 3 and argv[1] == "--add-links":
@@ -3499,6 +3573,10 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
         print("  survivor spawns: %d facing a wall turned to open ground" % turned)
     floors = floors + extra_floors(spec)
     nav_doc = {"spacing": 1.0, "clearance": 0.35, "floors": floors, "links": build_nav.links[:600] + [list(l) for l in spec.get("extra_links", [])]}
+    tele = teleport_links(bs, floors, y0)
+    if tele:
+        nav_doc["teleports"] = tele
+        print("  nav.teleports: %d trigger_teleport link(s)" % len(tele))
     import nav_emulate
     feet = nav_emulate.under_feet_for(all_boxes, props, sizes, floors, terrain_pts=TERRAIN_PTS, solid_props=prior_solid_props(os.path.join(out_dir, spec["id"] + ".json")))
     if feet:

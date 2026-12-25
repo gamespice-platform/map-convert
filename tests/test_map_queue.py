@@ -25,13 +25,20 @@ known surf_b: 3 spawns; few 2; high 1
 class Queue(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.env = dict(os.environ, MAP_QUEUE_DIR=self.tmp.name)
+        self.root = Path(self.tmp.name, "home", "godot")
+        self.env = dict(os.environ, MAP_QUEUE_DIR=self.tmp.name, GS_GODOT_ROOT=str(self.root), MAP_ROAM_ROOTS="")
+        self.env.pop("MAP_QUEUE_GAME", None)
         rows = [{"map": "m%02d" % i, "repo": "fc-dm-maps", "score": 100 - i, "problems": []} for i in range(30)]
         systemic = [{"key": k, "maps": 9, "count": 9, "examples": ["m00"]} for k in ("a:x", "b:y")]
         Path(self.tmp.name, "queue.json").write_text(json.dumps({"at": time.time(), "maps": rows, "systemic": systemic}))
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def roam(self, mid, coverage, checkout="game-fatal-contact"):
+        d = self.root / checkout / "screenshots" / "map_roam" / mid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "report.json").write_text(json.dumps({"map": mid, "coverage_pct": coverage}))
 
     def run_tool(self, *args):
         return subprocess.run([sys.executable, "-P", str(TOOL), *args], env=self.env, capture_output=True, text=True)
@@ -65,7 +72,32 @@ class Queue(unittest.TestCase):
         got = [p.communicate()[0].split()[0] for p in procs]
         self.assertEqual(sorted(got), ["m%02d" % i for i in range(20)])
 
+    def test_low_coverage_is_not_done(self):
+        self.run_tool("claim", "m00", "a")
+        for coverage, word in ((None, "no roam report"), (32.9, "32.9%")):
+            if coverage:
+                self.roam("m00", coverage)
+            r = self.run_tool("done", "m00", "a", "--commit", "abc")
+            self.assertEqual((r.returncode, word in r.stderr), (1, True), r.stderr)
+            self.assertEqual(self.run_tool("roam-ok", "m00").returncode, 1)
+        self.roam("m00_orig", 99.0)
+        self.assertEqual(self.run_tool("done", "m00", "a", "--commit", "abc").returncode, 1)
+        self.roam("m00", mq.MIN_COVERAGE)
+        self.assertEqual(self.run_tool("roam-ok", "m00").returncode, 0)
+        self.assertEqual(self.run_tool("done", "m00", "a", "--commit", "abc").returncode, 0)
+        self.roam("m01", 12.0)
+        self.run_tool("claim", "m01", "a")
+        self.assertEqual(self.run_tool("done", "m01", "a", "--blocked", "sealed rooms").returncode, 0)
+
+    def test_low_coverage_ranks_and_shows(self):
+        rows, _ = mq.rank({"thin": "fc-dm-maps", "seen": "fc-dm-maps"}, {}, {}, {}, [], {"thin": {"flags": 0, "coverage": 32.9}, "seen": {"flags": 0, "coverage": 95.0}}, {}, 8)
+        self.assertEqual([(r["map"], r["score"]) for r in rows], [("thin", 87), ("seen", 0)])
+        done = {m: {"state": "done", "agent": "a", "at": 0} for m in ("thin", "seen")}
+        text = mq.status_text({"at": 0, "maps": rows, "systemic": []}, done, 0, 4, 5)
+        self.assertIn("roamed under 80%: thin 33%\n", text)
+
     def test_claim_lifecycle(self):
+        self.roam("m00", 95.0)
         self.assertIn("m00", self.run_tool("next", "a").stdout)
         self.assertIn("m00", self.run_tool("next", "a").stdout)
         self.assertNotEqual(self.run_tool("claim", "m00", "b").returncode, 0)

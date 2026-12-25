@@ -35,10 +35,10 @@ def roam_roots(root, extra=""):
     return list(dict.fromkeys(os.path.realpath(d) for d in dirs))
 
 
-def roam_reports(roots, checkouts="*"):
-    """{(map id, variant): {coverage, flags, frames, at}} from every checkout's screenshots/map_roam, newest wins."""
+def roam_reports(roots, checkouts="*", only="*"):
+    """{(map id, variant): {coverage, flags, frames, at}} from every checkout's screenshots/map_roam, newest wins; `only` one map id."""
     found = {}
-    paths = [p for root in roots for p in glob.glob(os.path.join(root, checkouts, "screenshots", "map_roam", "*", "report.json"))]
+    paths = [p for root in roots for p in glob.glob(os.path.join(root, checkouts, "screenshots", "map_roam", only, "report.json"))]
     for path in paths:
         name = os.path.basename(os.path.dirname(path))
         variant = "original" if name.endswith("_orig") else "converted"

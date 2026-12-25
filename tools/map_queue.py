@@ -5,6 +5,8 @@
     tools/map_queue.py claim <map> <agent>       claim one map; repeating it renews the claim (the heartbeat)
     tools/map_queue.py release <map> <agent>     give it back unfinished
     tools/map_queue.py done <map> <agent> --commit SHA [--note T] | --blocked WHY
+                                                 --commit is refused while the newest roam saw under MIN_COVERAGE % of the floor, or there is none
+    tools/map_queue.py roam-ok <map>             that check alone (exit 1 and the reason), to run before a push
     tools/map_queue.py next <agent> --systemic   the one converter-defect slot (only one holder at a time; done with `done <key> ...`)
     tools/map_queue.py status [--top N] [--post] totals, holders and the top of the queue; --post notes them on one Nightly item
     tools/map_queue.py show <map> | systemic     one map's problems | the defects shared by many maps
@@ -54,6 +56,8 @@ ROAM_ROOTS = os.environ.get("MAP_ROAM_ROOTS", "/home/christian/claude/wt:/home/c
 SKIP_CHECKS = ("check_packs",)  # needs a staged pack folder; stage_packs.sh runs it at publish time
 SYSTEMIC_SLOT = "__systemic__"
 TTL_H = 4.0
+# Percent of the walkable samples a map's newest converted roam must have seen: below it the flags and the judge speak for part of the map only.
+MIN_COVERAGE = 80.0
 GAME = REPOS = STATE = None
 
 
@@ -184,6 +188,22 @@ def roams():
     return out
 
 
+def low_coverage(coverage):
+    return coverage is not None and coverage < MIN_COVERAGE
+
+
+def roam_problem(mid):
+    """Why the newest converted roam of `mid` does not support calling the map done, or ""."""
+    row = map_progress.roam_reports(map_progress.roam_roots(ROOT, ROAM_ROOTS), GAME["checkouts"], mid).get((mid, "converted"))
+    if not row or row["coverage_pct"] is None:
+        return ("no roam report of %s is readable here: run the game's tools/map_roam.sh --maps %s and copy its report.json to the game "
+                "checkout's screenshots/map_roam/%s/" % (mid, mid, mid))
+    if low_coverage(row["coverage_pct"]):
+        return ("the newest roam of %s (in %s) saw %.1f%% of its floor, under %d%%: read `unseen` in report.json and coverage.png, fix the cause "
+                "and roam again" % (mid, row["repo"], row["coverage_pct"], MIN_COVERAGE))
+    return ""
+
+
 def rank(maps, checks, props, known, rsi, roam, wrong, systemic_min):
     """(rows, systemic) from the gathered data.
 
@@ -270,12 +290,15 @@ def rank(maps, checks, props, known, rsi, roam, wrong, systemic_min):
     for mid, note in wrong.items():
         add(mid, 900, "owner/judge marked the roam WRONG: " + note[:300])
     for mid, r in roam.items():
+        if low_coverage(r.get("coverage")):
+            add(mid, 40 + round(MIN_COVERAGE - r["coverage"]), "roam saw %.1f%% of the floor, under %d%%: it cannot be done with that" % (r["coverage"], MIN_COVERAGE))
         if r.get("ready") is False:
             add(mid, 100 + min(r.get("defects", 0), 100), "roam judge: %d defects, %s" % (r.get("defects", 0), r["verdict"]))
         elif r.get("flags"):
             add(mid, min(r["flags"], 50), "roam report: %d material flags" % r["flags"])
 
-    rows = [{"map": m, "repo": repo, "score": sum(s for s, _ in probs[m]), "problems": [t for _, t in sorted(probs[m], reverse=True)]} for m, repo in maps.items()]
+    rows = [{"map": m, "repo": repo, "score": sum(s for s, _ in probs[m]), "problems": [t for _, t in sorted(probs[m], reverse=True)],
+             "coverage": roam.get(m, {}).get("coverage")} for m, repo in maps.items()]
     rows.sort(key=lambda r: (-r["score"], r["map"]))
     systemic = [{"key": k, "maps": len(v), "count": sum(v.values()), "examples": sorted(v, key=lambda m: -v[m])[:5]} for k, v in shared.items()]
     # Failing checks first, then by reach.
@@ -407,6 +430,10 @@ def cmd_claim(args):
 
 def cmd_finish(args):
     now = time.time()
+    if args.cmd == "done" and args.commit and not args.blocked and any(r["map"] == args.map for r in queue()["maps"]):
+        why = roam_problem(args.map)
+        if why:
+            sys.exit("map_queue: not done: %s (or --blocked WHY)" % why)
     with claims() as table:
         c = table.get(args.map)
         if not c or c.get("agent") != args.agent or c["state"] != "claimed":
@@ -434,6 +461,8 @@ def status_text(q, table, now, ttl, top):
              % ((now - q["at"]) / 3600, len(ids), len(opened), len(working), len(done), len(blocked), len(q["systemic"]))]
     lines += ["claimed " + ", ".join("%s(%s)" % (k, c["agent"]) for k, c in sorted(working.items()))] if working else []
     lines += ["blocked %s: %s" % (k, mine[k]["note"]) for k in sorted(blocked)]
+    thin = ["%s %.0f%%" % (r["map"], r["coverage"]) for r in q["maps"] if r["map"] in done and low_coverage(r.get("coverage"))]
+    lines += ["done, but roamed under %d%%: %s" % (MIN_COVERAGE, ", ".join(thin))] if thin else []
     lines += ["top open:"] + ["  %4d %s" % (r["score"], r["map"]) for r in opened[:top]]
     return "\n".join(lines)
 
@@ -468,6 +497,7 @@ def main(argv=None):
     p.add_argument("--post", action="store_true")
     p.add_argument("--item", default="")
     sub.add_parser("show").add_argument("map")
+    sub.add_parser("roam-ok").add_argument("map")
     sub.add_parser("systemic").add_argument("--top", type=int, default=20)
     p = sub.add_parser("refresh")
     p.add_argument("--no-run", action="store_true")
@@ -484,6 +514,10 @@ def main(argv=None):
         cmd_finish(a)
     elif a.cmd == "status":
         cmd_status(a)
+    elif a.cmd == "roam-ok":
+        why = roam_problem(a.map)
+        if why:
+            sys.exit("map_queue: " + why)
     elif a.cmd == "show":
         row = known_key(queue(), a.map)
         print(card(row) if row else a.map)

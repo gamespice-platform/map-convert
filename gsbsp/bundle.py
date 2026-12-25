@@ -50,7 +50,7 @@ def bundle_world(folder, out, store=None):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if rel.lower().endswith(".gltf"):
             # A .gltf names its .bin and textures beside it; copy the model's folder, not the one file.
-            shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True)
+            shutil.copytree(os.path.dirname(src), os.path.dirname(dst), dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"))  # an aborted rsync's temp files
         else:
             if not made:
                 shutil.copyfile(src, dst)

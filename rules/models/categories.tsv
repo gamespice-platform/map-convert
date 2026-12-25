@@ -774,6 +774,6 @@ pillow|cushion|plush|teddy	pillow|cushion|teddy|toy	0.4	0.15	0.4	box	a07080
 ^(pg_felsen\w+)$	^ph_boulder_01$|^ph_namaqualand_boulder_0[2-5]$	2	1.5	2	box	707068
 ^(kubelwagen\w*|gmc_cckw\w*|opel(01|blitz_a)|\w*flak18\w*|ranson_flakbox|150mm(_d)?|88|222(snow)?|mortar(34|case|shell)?|helmet_german|bomb_stack_1|tarp_01|camonet)$	NONE	1	1	1	box	5a5c48
 ^(field_128|grain(cornsack\w*|_sack)|flour_sack\S*)$	NONE	1	1	1	box	b8a050
-^(smrk\d+)$	^dm_pine\w*$|^ph_pine_tree_01$|^ph_fir_tree_01$	4	8	4	box	3a5a34
+^(smrk\d+)$	^dm_pine\w*$|^sf_pine_tree_e52769$	4	8	4	box	3a5a34
 ^(citroen)$	^ph_covered_car$	1.8	1.5	4.2	box	6a6c6c
 ^(building00\d|sky_(building\w*|tower)|warehouse_structure1|horizon_facade|anzio_church_\w+|ava_church_\w+|dom_\w+|prop_kolsch_tower_01|c_destruction_part\d+|observatory(_dome)?|hotelentry|minerette|grave_angel|heinzelmaennchenbrunnen_\w+|well-1|fort_wall_short|donner_wall_160)$	NONE	1	1	1	box	8a8880

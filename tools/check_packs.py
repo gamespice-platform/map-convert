@@ -23,7 +23,9 @@ party or Valve art with no mapping, so it must never be published. The rules, al
      `bin.sha256`. A world whose bin is missing or stale fails the game's integrity check and the map draws its legacy
      meshes on the grid stand-in everywhere (fc-dm-maps main, 2026-12-14: manifests regenerated, bins never staged);
   7. a library glb that draws from a palette atlas (`Textures/colormap.png`, `variation-*.png`) keeps its UVs inside 0..1: anything outside
-     tiles the whole palette over the surface as rainbow blocks (cp-orange-x3's console, 2026-12-22).
+     tiles the whole palette over the surface as rainbow blocks (cp-orange-x3's console, 2026-12-22);
+  8. no bundled library model (its worlds/<id>/models/<source>/<asset> folder) is over 128 MB: a 950 MB scanned pine made
+     omaha-v2 a 1 GB download (2026-12-25). Pick a lighter model in rules/models/picks.tsv or the map's rules.
 
 A missing or empty PACKS_DIR is skipped with a message (exit 0): there is nothing to check until stage_packs.sh has run.
 Exit 1 with one line per offence. Standard library only.
@@ -38,6 +40,7 @@ import sys
 BANNED_EXT = {".vtf", ".vmt", ".mdl", ".vtx", ".vvd", ".bsp", ".vpk", ".wav", ".mp3", ".ogg"}
 IMAGE_EXT = (".png", ".webp", ".jpg", ".jpeg", ".tga", ".bmp", ".dds", ".exr", ".hdr")
 PALETTE = re.compile(r"Textures/(colormap|variation-)")  # other Textures/ images (retro-urban-kit) tile by design
+MODEL_LIMIT = 128 * 1000 * 1000
 OWN_PREFIX = ("fb_", "gen_")  # the free fallback tree and the generated surfaces
 REQUIRED = ("{id}.json", "{id}.bin", "provides.json", "licence.json", "worlds/{id}/{id}.json")
 
@@ -147,6 +150,20 @@ def palette_uv_offences(path, label):
     return bad
 
 
+def model_size_offences(root, pid):
+    """Rule 8: bundled model folders over MODEL_LIMIT bytes."""
+    models = os.path.join(root, "worlds", pid, "models")
+    bad = []
+    for source in sorted(os.listdir(models)) if os.path.isdir(models) else []:
+        base = os.path.join(models, source)
+        for asset in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+            path = os.path.join(base, asset)
+            size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(path) for f in fs) if os.path.isdir(path) else os.path.getsize(path)
+            if size > MODEL_LIMIT:
+                bad.append("%s: worlds/%s/models/%s/%s is %d MB (limit %d); pick a lighter model" % (pid, pid, source, asset, size // 1000000, MODEL_LIMIT // 1000000))
+    return bad
+
+
 def check_pack(root, pid):
     """Offences (list of strings) for the staged pack at root."""
     bad = []
@@ -164,6 +181,7 @@ def check_pack(root, pid):
             unmapped = unmapped_names(json.load(f))
     bad += material_offences(root, pid)
     bad += world_bin_offences(root, pid)
+    bad += model_size_offences(root, pid)
     for d, _, files in os.walk(root):
         for fn in files:
             rel = os.path.relpath(os.path.join(d, fn), root)

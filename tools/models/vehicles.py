@@ -1,7 +1,7 @@
-"""Low-poly vehicles, CC0, for `rules/models/categories.tsv`: a box truck, a flatbed truck, a box trailer, a forklift, a fuel tanker, a generator trailer, a hand truck, a panel van, an armoured carrier a wooden hand cart, four sedans and hatchbacks (one police), a minibus and a refuse truck.
+"""Low-poly vehicles, CC0, for `rules/models/categories.tsv`: a box truck, a flatbed truck, a box trailer, a forklift, a fuel tanker, a generator trailer, a hand truck, a panel van, an armoured carrier a wooden hand cart, four sedans and hatchbacks (one police), a minibus, a refuse truck and an army cargo truck.
 
 blender -b --factory-startup --python vehicles.py -- outdir
-Writes dm_boxtruck, dm_flatbedtruck, dm_boxtrailer, dm_forkliftmachine, dm_fueltanker, dm_generatortrailer, dm_handtruck, dm_panelvan, dm_armouredcarrier, dm_woodcart, dm_carsedan, dm_carsedanblack, dm_carsedanred, dm_carhatch, dm_carpolice, dm_minibus and dm_refusetruck (.glb) into outdir. Length along X, front at +X, origin on the floor, centred.
+Writes dm_boxtruck, dm_flatbedtruck, dm_boxtrailer, dm_forkliftmachine, dm_fueltanker, dm_generatortrailer, dm_handtruck, dm_panelvan, dm_armouredcarrier, dm_woodcart, dm_carsedan, dm_carsedanblack, dm_carsedanred, dm_carhatch, dm_carpolice, dm_minibus, dm_refusetruck and dm_armytruck (.glb) into outdir. Length along X, front at +X, origin on the floor, centred.
 Body paint, cargo, deck and refuse materials carry a small generated grime texture (own work, CC0) so the surfaces are not flat colour; the rest are plain colour. Under 700 triangles each, real-world scale (the picker rescales).
 """
 import math
@@ -361,3 +361,34 @@ for z in (1.6, 2.2, 2.8):
     box(p, -2.9, 1.6, -1.205, 1.205, z, z + 0.05, steel())
 axle_wheels(p, (2.6, -0.4, -2.5), 1.2, 0.5, 0.32)
 finish(p, "TruckRefuse", f"{outdir}/dm_refusetruck.glb")
+
+# WW2-style army cargo truck, 5.6 x 2.3 x 2.7 m: long bonnet, canvas tilt over the bed, spare wheel, six wheels. Own design, CC0.
+def olive(): return mat("olive", (0.30, 0.33, 0.19), 0.85, tex=True)
+def canvas(): return mat("canvas", (0.40, 0.39, 0.26), 0.95, tex=True)
+
+
+p = fresh()
+box(p, -2.8, 2.6, -0.55, 0.55, 0.55, 0.8, dark())                  # chassis
+box(p, -2.8, 0.55, -1.1, 1.1, 0.85, 1.0, olive())                  # bed floor
+for s in (-1, 1):
+    box(p, -2.8, 0.55, s * 1.09, s * 1.15, 1.0, 1.45, olive())     # side boards
+box(p, -2.8, -2.74, -1.15, 1.15, 1.0, 1.45, olive())               # tailgate
+box(p, -2.75, 0.55, -1.12, 1.12, 1.45, 2.4, canvas())              # tilt
+box(p, -2.75, 0.55, -0.85, 0.85, 2.4, 2.65, canvas())              # tilt roof
+for x in (-2.76, -1.65, -0.55, 0.5):
+    box(p, x, x + 0.05, -1.135, 1.135, 1.45, 2.42, olive())        # hoops
+box(p, -2.77, -2.74, -0.8, 0.8, 1.45, 2.3, dark())                 # open back
+box(p, 0.7, 1.65, -1.0, 1.0, 0.9, 1.55, olive())                   # cab lower
+box(p, 0.7, 1.55, -0.95, 0.95, 1.55, 2.3, olive())                 # cab upper
+box(p, 1.54, 1.57, -0.8, 0.8, 1.65, 2.12, glass())                 # windscreen
+for s in (-1, 1):
+    box(p, 0.85, 1.4, s * 0.945, s * 0.965, 1.65, 2.12, glass())
+    box(p, 1.55, 2.6, s * 0.6, s * 1.13, 1.05, 1.15, olive())      # front mudguards
+    box(p, -2.3, -0.15, s * 0.75, s * 1.15, 0.98, 1.0, olive())
+    box(p, 2.78, 2.82, s * 0.62 - 0.12, s * 0.62 + 0.12, 0.85, 1.05, mat("headlight", (0.85, 0.82, 0.65), 0.3))
+box(p, 1.65, 2.7, -0.55, 0.55, 0.8, 1.45, olive())                 # bonnet
+box(p, 2.7, 2.74, -0.45, 0.45, 0.85, 1.38, dark())                 # grille
+box(p, 2.74, 2.82, -1.15, 1.15, 0.55, 0.75, olive())               # bumper
+wheel(p, 0.45, 1.05, 0.45, 0.14)                                   # spare
+axle_wheels(p, (2.15, -0.75, -1.85), 1.15, 0.5, 0.32)
+finish(p, "TruckArmy", f"{outdir}/dm_armytruck.glb")

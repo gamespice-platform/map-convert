@@ -449,9 +449,14 @@ def underfilled(rows, cats, dims, lib, root):
 FRONT_TURNS = {"sf_red_japanese_vending_machine_a8a687": 3}
 
 
-def match(size, m):
+# Originals whose own face is their +z, not their +x: the fronted library model is brought to that side instead (the
+# CS:S office machine is wider along x than deep, and every map stands it with -z on the wall).
+ORIGINAL_FRONT_TURNS = {"models/props/cs_office/vending_machine.mdl": 1}
+
+
+def match(size, m, original=None):
     """`distance` for the library record `m`, held at its facing when it has a known front."""
-    return distance(size, m["dims"], front=FRONT_TURNS.get(m["id"]))
+    return distance(size, m["dims"], front=ORIGINAL_FRONT_TURNS.get(original, FRONT_TURNS[m["id"]]) if m["id"] in FRONT_TURNS else None)
 
 
 def pick(model, size, cat, lib):
@@ -474,7 +479,7 @@ def _pick(model, size, cat, lib, reach):
         if rank is not None and SKIP_KITS.search(name) and "kenney_" not in cat["lib"][rank].pattern:
             continue
         if rank is not None:
-            d, s, t = match(size, m)
+            d, s, t = match(size, m, model)
             if not fits(size, m["dims"], s):
                 continue
             scored.append((d + _short(size, m["dims"], t) + BIAS.get(m["source"], 0.0) + ALT_STEP * rank, s, t, m))
@@ -531,7 +536,7 @@ def refit(rows, cats, dims, lib, root):
         if m is None:
             out.append(r)
             continue
-        s, turns = (1.0, 0) if own else match(size, m)[1:]
+        s, turns = (1.0, 0) if own else match(size, m, r[0])[1:]
         new = [r[0], m["id"], "%.4f" % (s * max(m["dims"])), str(turns), "%.4f" % centre[0], "%.4f" % centre[2], "%.4f" % base] + r[7:11] + [m["file"]]
         changed += new != r[:12]
         out.append(new + r[12:])

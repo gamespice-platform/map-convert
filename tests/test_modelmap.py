@@ -60,6 +60,11 @@ class ModelMap(unittest.TestCase):
         self.assertEqual(modelmap.match((1.2, 1.9, 0.8), vend)[:2], modelmap.distance((1.2, 1.9, 0.8), vend["dims"], front=1)[:2])
         self.assertAlmostEqual(modelmap.match((1.2, 1.9, 0.8), vend)[1], 1.0, places=3)
 
+    def test_an_original_fronted_on_z_turns_the_model_to_it(self):
+        vend = rec("sf_red_japanese_vending_machine_a8a687", (0.8, 1.9, 1.2))
+        got = modelmap.match((0.914, 1.6, 0.774), vend, "models/props/cs_office/vending_machine.mdl")
+        self.assertEqual(got[2], 1)
+
     def test_distance_prefers_closer_scale(self):
         near = modelmap.distance((1, 1, 1), (1.1, 1.1, 1.1))[0]
         far = modelmap.distance((1, 1, 1), (4, 4, 4))[0]

@@ -411,7 +411,7 @@ cs_havana/concrete03b	pbr_Concrete002
 cs_havana/door03	pbr_Wood002	
 cs_havana/glassfluorescentlighton01	pbr_Metal062A	
 cs_havana/ground01dirt	pbr_gravel_floor	
-cs_havana/ground01grass	pbr_Ground047	
+cs_havana/ground01grass	pbr_Ground047	0.8,1,0.81
 cs_havana/groundd01	pbr_rocky_terrain_03	
 cs_havana/iwlle01a	pbr_wood_peeling_paint_weathered	
 cs_havana/iwllf01	pbr_preconcrete_wall_001	
@@ -804,7 +804,7 @@ de_train/train_grass_floor_01	pbr_Grass001
 de_train/train_gravel_floor_01	pbr_Ground032	
 de_train/train_largemetal_door_01	pbr_Wood080	
 de_train/train_metalceiling_01	pbr_worn_shutter	
-de_train/train_metalceiling_02	pbr_worn_shutter	
+de_train/train_metalceiling_02	pbr_Metal020	0.22,0.21,0.2
 de_train/train_metalgrate_01	pbr_worn_shutter	
 de_train/train_officetile_01	pbr_long_white_tiles	
 de_train/train_oldbrick_01	pbr_MetalWalkway014	
@@ -930,19 +930,19 @@ metal/citadel_metalwall060a	pbr_rusted_shutter
 metal/citadel_metalwall072a	pbr_Metal028	
 metal/citadel_metalwall072b	pbr_Metal028	
 metal/citadel_metalwall072b_cheap	pbr_Metal028	
-metal/citadel_metalwall072c	pbr_Metal028	
+metal/citadel_metalwall072c	pbr_gs_shard_strips	0.38,0.4,0.39
 metal/citadel_metalwall074a	pbr_worn_shutter	
 metal/citadel_metalwall076a	pbr_MetalWalkway013	
 metal/citadel_metalwall077a	pbr_Metal046B	
-metal/citadel_metalwall078a	pbr_MetalPlates001	0.23,0.3,0.33
-metal/citadel_metalwall090a	pbr_MetalWalkway011	
+metal/citadel_metalwall078a	pbr_gs_shard_plates_dark	
+metal/citadel_metalwall090a	pbr_gs_shard_strips	
 metal/citadel_metalwall091a	pbr_MetalWalkway011	
 metal/citadel_metalwall091a_cheap	pbr_MetalWalkway011	
 metal/citadel_metalwall101a	pbr_MetalPlates005	
 metal/citadel_metalwall101b	pbr_Metal033	
 metal/citadel_tilefloor016a	pbr_Tiles108	
 metal/citadel_tilefloor016a_cheap	pbr_Tiles108	
-metal/citadel_tilewall005a	pbr_MetalPlates001	
+metal/citadel_tilewall005a	pbr_gs_shard_plates_pale	
 metal/drtrimb	pbr_Metal053B	
 metal/drtrimc	pbr_DiamondPlate007C	
 metal/lighthouse_platform	pbr_MetalPlates005	
@@ -1136,6 +1136,7 @@ metal/silo_metal_02a	pbr_Metal020
 metal/stairsatpsnow	pbr_MetalPlates008	
 models/buggy/ammo_box	pbr_Metal036	
 models/chopper/blackhawk	pbr_Metal028	
+models/combine_citadel/combine_citadel001	pbr_gs_shard_strips	0.31,0.49,0.68
 models/combine_helicopter/combine_helicopter_new_bladeblur	pbr_Metal028	
 models/gibs/metalgibs/metal_gibs	pbr_SheetMetal001	
 models/props/cs_militia/roofends	pbr_RoofingTiles007	

@@ -2401,6 +2401,9 @@ gs_hazard_blue_white	gamespice	0.672	0.73	0.849
 gs_hazard_red	gamespice	0.428	0.134	0.123
 gs_hazard_red_white	gamespice	0.883	0.681	0.661
 gs_hazard_yellow	gamespice	0.479	0.385	0.156
+gs_shard_plates_dark	gamespice	0.114	0.158	0.186
+gs_shard_plates_pale	gamespice	0.507	0.524	0.571
+gs_shard_strips	gamespice	0.212	0.205	0.208
 hacked_concrete	polyhaven	0.699	0.669	0.609
 hangar_concrete_floor	polyhaven	0.202	0.188	0.176
 herringbone_brick	polyhaven	0.313	0.235	0.173

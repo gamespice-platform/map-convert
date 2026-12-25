@@ -135,10 +135,7 @@ nature/rockwall009b	aerial_ground_rock	tan rock, not white
 de_chateau/rockf_blend	Rock060	dark rock, not white
 metal/metalgrate011a	worn_shutter	dark slats, not rust blotches
 metal/metalwall030a	Metal015	dull brown-grey metal, not heavy rust
-metal/citadel_metalwall078a	MetalPlates001	dark blue seamed panels, not flat purple-grey	0.23,0.3,0.33
-de_train/train_metalceiling_02	worn_shutter	dark ribbed ceiling metal: corrugated_iron_02 drew it three times too bright, Metal028 near black
 de_train/train_metalceiling_01	worn_shutter	dark ribbed metal, not white speckles
-metal/citadel_tilewall005a	MetalPlates001	blue-grey seamed panels, not concrete
 metal/citadel_metalwall063a	Metal031	smooth grey-blue panel, not a grid
 concrete/concretefloor001a	Tiles007	small square grey tiles, not smooth plaster
 concrete/offflrasnow	snow_02	snow, not concrete
@@ -235,3 +232,10 @@ nature/rockwall021e	Rock026	rock face, tinted like the measured ones	0.35,0.33,0
 mustafar/rockwall021c	Rock026	rock face, tinted like the measured ones	0.32,0.33,0.29
 perftest/rockcliff02b	Rock026	rock face, tinted like the measured ones	0.32,0.32,0.29
 wicked_custom/facade/rock_facade_1	Rock026	rock face, tinted like the measured ones	0.27,0.27,0.23
+metal/citadel_metalwall078a	gs_shard_plates_dark	crooked dark blue plates, not a flat sheet
+metal/citadel_tilewall005a	gs_shard_plates_pale	crooked pale plates, not flat or riveted ones
+metal/citadel_metalwall090a	gs_shard_strips	uneven upright strips, not walkway plate
+metal/citadel_metalwall072c	gs_shard_strips	near black upright strips, not one flat grey	0.38,0.4,0.39
+de_train/train_metalceiling_02	Metal020	near black grimy metal: worn_shutter drew it brown, ribbed and evenly lit	0.22,0.21,0.2
+cs_havana/ground01grass	Ground047	patchy dark grass	0.8,1,0.81
+models/combine_citadel/combine_citadel001	gs_shard_strips	dark navy upright panels, not one flat grey	0.31,0.49,0.68

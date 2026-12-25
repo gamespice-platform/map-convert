@@ -1,6 +1,7 @@
-"""Add our own sets (CC0) to the PBR library: hazard stripes, and the half-timbered walls of `halftimber_textures.py`.
+"""Add our own sets (CC0) to the PBR library: hazard stripes, the half-timbered walls of `halftimber_textures.py`
+and the crooked citadel plates of `citadel_textures.py`.
 
-No CC0 library has either. Each hazard set is drawn by code here: diagonal stripes of one colour and a near black (white for the red and blue team
+No CC0 library has them. Each hazard set is drawn by code here: diagonal stripes of one colour and a near black (white for the red and blue team
 hazard signs), worn by seeded speckle, in
 `<library>/gamespice/<id>/` as albedo, flat normal and constant roughness, with one `manifest.tsv` row (source
 GameSpice). `pbrmap` never picks one by colour: a source texture gets one only through `rules/pbr/pins.tsv`.
@@ -20,12 +21,14 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 from gsbsp import pbrmap  # noqa: E402
+import citadel_textures as citadel  # noqa: E402
 import halftimber_textures as timber  # noqa: E402
 import kenney_prototypes  # noqa: E402
 
 SOURCE = "gamespice"       # the library folder; the manifest row says GameSpice
 URL = "https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py"
 TIMBER_URL = URL.replace("hazard_textures", "halftimber_textures")
+CITADEL_URL = URL.replace("hazard_textures", "citadel_textures")
 AUTHOR = "TMC (generated for gs-map-convert)"
 LICENCE = "CC0-1.0"
 PX = 512
@@ -92,6 +95,16 @@ def build(library):
         files = sorted(f for f in os.listdir(dest) if f.endswith(".png"))
         rows.append("\t".join((sid, "GameSpice", TIMBER_URL, AUTHOR, LICENCE, timber.TAGS,
                                "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(files))))
+        open(os.path.join(dest, ".done"), "w").close()
+    for sid, spec in sorted(citadel.SETS.items()):
+        dest = os.path.join(library, SOURCE, sid)
+        os.makedirs(dest, exist_ok=True)
+        maps = citadel.draw(*spec)
+        for kind, im in maps.items():
+            im.save(os.path.join(dest, "%s_%s.png" % (sid, kind)), optimize=True)
+        r, g, b = (c / 255.0 for c in ImageStat.Stat(maps["Color"].convert("RGB")).mean)
+        rows.append("\t".join((sid, "GameSpice", CITADEL_URL, AUTHOR, LICENCE, citadel.TAGS,
+                               "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(sorted("%s_%s.png" % (sid, k) for k in maps)))))
         open(os.path.join(dest, ".done"), "w").close()
     kenney_prototypes.merge_manifest(library, SOURCE, rows)
     return len(rows)

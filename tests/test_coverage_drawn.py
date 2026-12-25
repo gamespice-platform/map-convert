@@ -1,6 +1,9 @@
+import os
+import sys
 import unittest
 
-from gsbsp import coverage
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from gsbsp import coverage  # noqa: E402
 
 
 class DrawnModels(unittest.TestCase):

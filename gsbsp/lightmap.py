@@ -35,7 +35,7 @@ DIM_MEDIAN = 0.164
 # A map compiled with no light entity at all (whitehouse, cartersville-highschool, chupong-mountain) still gets a lightmap:
 # vrad's floor, 204 * 2^-11 / 255 = 0.0004, on every texel and ambient cube. Exposure cannot bring back shading that was
 # never baked, it only drew the map as one flat level, so a bake whose 99th-percentile texel is under EMPTY_PEAK is dropped
-# (and its ambient cubes with it) and the map is drawn by the runtime's own light, as a map with no lighting lump is.
+# (and its ambient cubes with it) and the map is drawn by the runtime's own light. A map with no lighting lump is another case (`fullbright`).
 # The same goes for a map whose few lamps reach a corner of it: surf_greatriver has 97.6 % of its texels at that floor and drew
 # its spawn solid black. EMPTY_FRACTION of texels under EMPTY_PEAK is no bake either (the next highest map has 53 %).
 EMPTY_PEAK, EMPTY_FRACTION = 0.002, 0.9
@@ -182,6 +182,21 @@ def has_lump(bsp):
     return bool(len(_light_lump(bsp)[0]))
 
 
+def fullbright(bsp):
+    """True when the map was never lit (no lighting lump): the engine then draws every texture at its own brightness."""
+    return not has_lump(bsp)
+
+
+def _white_atlas():
+    """An atlas of only the white patch, which is what a face with no place in it samples: every face at full light."""
+    atlas = Atlas()
+    height = 1 << (WHITE + 2 * PAD - 1).bit_length()
+    img = np.zeros((height, PAGE), dtype=np.uint32)
+    img[:WHITE + 2 * PAD, :WHITE + 2 * PAD] = rgb9e5(np.ones((WHITE + 2 * PAD, WHITE + 2 * PAD, 3)))
+    atlas.pages, atlas.heights = [img], [height]
+    return atlas
+
+
 def is_empty(peaks):
     """True when texel `peaks` (each texel's highest channel) are a bake that lit nothing, or next to nothing."""
     return not len(peaks) or float(np.percentile(peaks, 99)) < EMPTY_PEAK or float((peaks < EMPTY_PEAK).mean()) >= EMPTY_FRACTION
@@ -201,12 +216,14 @@ def _peaks(jobs):
 
 
 def has_bake(bsp):
-    """False when `pack` drops the map's lightmap, so the map is drawn by the renderer's own sun and ambient."""
+    """False when the map has no baked light of its own: a lump that lit nothing (the renderer's sun and ambient draw it) or no lump (`fullbright`)."""
     return not is_empty(_peaks(_lit(bsp, [f for f in bsp.faces if not bsp.face_material(f)[1] & reader.SKIP_MASK])))
 
 
 def pack(bsp, faces):
-    """An `Atlas` holding every lit face of `faces` (tuples of `bsp.faces`), or None if there is none."""
+    """An `Atlas` holding every lit face of `faces` (tuples of `bsp.faces`), all white for a `fullbright` map, or None if none is lit."""
+    if fullbright(bsp):
+        return _white_atlas()
     jobs = _lit(bsp, faces)
     peaks = _peaks(jobs)
     if is_empty(peaks):
@@ -285,8 +302,11 @@ def ambient(bsp, scale, y0):
     stores one cube per leaf. Empty for a v19 map, whose leaves carry their cube inline, and for a map
     compiled with no light, whose cubes are all under EMPTY_PEAK. The colours are
     `c * 2^e` with no /255: measured on three maps that lands at about a third of the lightmap's
-    level, which a sphere average should; with /255 it is 300 times too dark.
+    level, which a sphere average should; with /255 it is 300 times too dark. A `fullbright` map gets
+    one white cube, so its props and players are as bright as its walls.
     """
+    if fullbright(bsp):
+        return [(0.0, 0.0, 0.0, [(1.0, 1.0, 1.0)] * 6)]
     out = _cubes(bsp, scale, y0)
     return out if any(c > EMPTY_PEAK for x in out for rgb in x[3] for c in rgb) else []
 

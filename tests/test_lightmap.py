@@ -11,7 +11,9 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from gsbsp import lightmap
+from gsbsp import environment, lightmap, mesh, reader
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import synth  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 import check_exposure  # noqa: E402
 
@@ -129,10 +131,43 @@ class LightmapTest(unittest.TestCase):
         bsp.light = bytes((204, 204, 204, 256 - 11)) * 6    # vrad's floor with no light entity: 0.0004 everywhere
         self.assertIsNone(lightmap.pack(bsp, bsp.faces))
         bsp.leafs = [(0, 0, 0, 0, 0, 0, 10, 10, 10)]
-        bsp._lump = lambda i: bytes((1, 1, 1, 256 - 12)) * 6 if i == lightmap.LUMP_AMBIENT else b""    # 0.0002, as whitehouse
+        bsp._lump = lambda i: bytes((1, 1, 1, 256 - 12)) * 6 if i == lightmap.LUMP_AMBIENT else bsp.light if i == 8 else b""    # 0.0002, as whitehouse
         self.assertEqual(lightmap.ambient(bsp, 1.0, 0.0), [])
-        bsp._lump = lambda i: bytes((100, 100, 100, 256 - 8)) * 6 if i == lightmap.LUMP_AMBIENT else b""
+        bsp._lump = lambda i: bytes((100, 100, 100, 256 - 8)) * 6 if i == lightmap.LUMP_AMBIENT else bsp.light if i == 8 else b""
         self.assertEqual(len(lightmap.ambient(bsp, 1.0, 0.0)), 1)
+
+    def test_map_with_no_lighting_lump_is_fullbright(self):
+        bsp = reader.Bsp("t", data=synth.build(faces=True, materials=("brick/brickwall001",))).load()
+        m = mesh.build(bsp)
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        doc = mesh.write(m, os.path.join(d, "w"))
+        with gzip.open(os.path.join(d, "w.bin")) as f:
+            blob = f.read()
+        page = doc["lightmap"]["pages"][0]
+        img = np.frombuffer(blob, "<u4", page["width"] * page["height"], page["offset"]).reshape(page["height"], page["width"])
+        self.assertTrue(doc["lightmap"]["fullbright"])
+        self.assertEqual(doc["lightmap"]["scale"], 1.0)
+        for s in doc["surfaces"]:
+            self.assertEqual(s["lightmap_page"], 0)
+            uv = np.frombuffer(blob, "<f4", 2 * s["vertex_count"], s["uv2_offset"]).reshape(-1, 2)
+            for u, v in uv:
+                self.assertEqual(unpack(img[int(v * page["height"]), int(u * page["width"])]), [1.0, 1.0, 1.0])
+        self.assertEqual(doc["lightmap"]["ambient"]["count"], 1)
+        self.assertEqual(struct.unpack_from("<18f", blob, doc["lightmap"]["ambient"]["offset"] + 12), (1.0,) * 18)
+
+    def test_empty_bake_is_not_fullbright(self):
+        bsp = FakeBsp()
+        bsp.light = bytes((204, 204, 204, 256 - 11)) * 6
+        self.assertFalse(lightmap.fullbright(bsp))
+        self.assertIsNone(lightmap.pack(bsp, bsp.faces))
+
+    def test_unlit_map_keeps_no_horizontal_sun(self):
+        ents = [{"classname": "worldspawn", "skyname": "sky_day01"}, {"classname": "light_environment", "pitch": "0", "_light": "255 255 255 200"}]
+        sun = environment.environment(reader.Bsp("t", data=synth.build(entities=ents)).load())["sun"]
+        self.assertEqual((sun["pitch"], sun["pitch_src"]), (-50.0, 0.0))
+        lit = reader.Bsp("t", data=synth.build(entities=ents, extra_lumps={8: bytes(4)})).load()
+        self.assertEqual(environment.environment(lit)["sun"]["pitch"], 0.0)
 
     def styled(self, style, entities=()):
         """A face lit by style 0 (mantissa 50) and `style` (mantissa 100), exponent 0."""
@@ -192,6 +227,18 @@ class StaleExposureTest(unittest.TestCase):
     def test_dim_bake_without_its_exposure_is_stale(self):
         self.assertIn("gives 2.0", check_exposure.stale(self.write(0.08, 1.0)))
         self.assertIsNone(check_exposure.stale(self.write(0.08, 2.05)))
+
+    def test_world_of_an_unlit_map_stored_with_no_lightmap_is_stale(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        path = os.path.join(d, "w.json")
+        for sha, lumps in (("a", {}), ("b", {8: bytes(4)})):
+            os.mkdir(os.path.join(d, sha))
+            with open(os.path.join(d, sha, "source.bsp"), "wb") as f:
+                f.write(synth.build(extra_lumps=lumps))
+            with open(path, "w") as f:
+                json.dump({"bin": {"file": "w.bin"}, "source": {"sha256": sha}}, f)
+            self.assertEqual("fullbright" in (check_exposure.unlit(path, d) or ""), sha == "a")
 
     def test_ordinary_bake_is_not_stale(self):
         self.assertIsNone(check_exposure.stale(self.write(0.8, 1.0)))

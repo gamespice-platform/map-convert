@@ -7,8 +7,12 @@ a record names the original (`message`) so an adapter can map it to a free sound
 `stand_in` stays empty until it does.
 """
 
+from . import lightmap as _lightmap
 from . import reader
 from . import units as _units
+
+# The pitch of a sun the map does not state, and the one under which gs-map's `flat_shade` takes a sun for horizontal.
+SYNTH_PITCH, FLAT_PITCH = -50.0, 5.0
 
 
 def _get(e, key, default=""):
@@ -109,9 +113,13 @@ def environment(bsp, scale=_units.VISUAL, y0=0.0):
         # An outdoor map lit by its baked lightmap alone (no light_environment) would render with no sun and no ambient,
         # near black: give it a neutral daylight (the env_sun's heading when it has one), marked so a game can tell.
         heading = out.get("env_sun", {})
-        out["sun"] = {"entity": -1, "class": "synthesized", "pitch": heading.get("pitch", -50.0), "yaw": heading.get("yaw", 0.0),
+        out["sun"] = {"entity": -1, "class": "synthesized", "pitch": heading.get("pitch", SYNTH_PITCH), "yaw": heading.get("yaw", 0.0),
                       "colour": [1.0, 0.96, 0.9, 200.0], "ambient": [0.45, 0.47, 0.5, 100.0], "colour_hdr": None,
                       "ambient_hdr": None, "spread": 0.0, "synthesized": True}
+    sun = out.get("sun")
+    if sun and abs(sun["pitch"]) < FLAT_PITCH and _lightmap.fullbright(bsp):
+        # The renderer shades the walls of a map with a horizontal sun by their facing; a map that was never lit has no shading.
+        sun["pitch_src"], sun["pitch"] = sun["pitch"], SYNTH_PITCH
     if len(suns) > 1:
         out["suns"] = suns
     if cubes:

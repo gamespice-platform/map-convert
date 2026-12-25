@@ -20,7 +20,8 @@ def _build(b):
     was = os.environ.get("GS_BASEGAME")
     os.environ["GS_BASEGAME"] = os.path.join(HERE, "no-game")
     try:
-        return mesh.build(b)
+        # the Godot suites check geometry and materials; with no lighting lump the map would carry a fullbright page
+        return mesh.build(b, lighting=False)
     finally:
         if was is None:
             del os.environ["GS_BASEGAME"]

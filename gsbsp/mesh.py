@@ -406,6 +406,7 @@ class Mesh:
         self.vis = None
         self.atlas = None
         self.ambient = []
+        self.fullbright = False
 
     def triangles(self, displacements=True):
         """Every drawn triangle as three game-metre points, for a coverage test."""
@@ -656,7 +657,8 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     if lighting:
         out.ambient = _lightmap.ambient(bsp, scale, y0)
         out.atlas = _lightmap.pack(bsp, [f for f in bsp.faces if not bsp.face_material(f)[1] & reader.SKIP_MASK and id(f) not in dropped])
-        if out.atlas is None and _lightmap.has_lump(bsp):
+        out.fullbright = _lightmap.fullbright(bsp)
+        if out.atlas is None:
             out.ambient = []  # the cubes of a bake that lit next to nothing go with it
 
     surfaces = {}
@@ -1166,6 +1168,8 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
         doc["lightmap"] = {"format": "rgbe9995", "page_width": _lightmap.PAGE, "pages": pages,
                            "lit_faces": mesh.atlas.lit_faces, "texels": mesh.atlas.texels, "scale": mesh.atlas.scale,
                            "burnt_fraction": round(mesh.atlas.burnt, 4)}
+        if mesh.fullbright:
+            doc["lightmap"]["fullbright"] = True
     if mesh.ambient:
         aoff = len(blob)
         for x, y, z, cube in mesh.ambient:

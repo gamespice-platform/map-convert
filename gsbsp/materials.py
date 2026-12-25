@@ -148,8 +148,8 @@ class Resolver:
             k, data = stock.material(name) if stock else (None, None)
         if not k:
             return False
-        if _flag(k.get("$additive", "0")):
-            return True
+        if _flag(k.get("$additive", "0")) or k.get("$cloudalphatexture"):
+            return True  # the Cloud shader always blends and carries no flag saying so
         if not _flag(k.get("$translucent", "0")):
             return False
         t = self._texture(k, data)

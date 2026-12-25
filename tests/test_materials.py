@@ -199,6 +199,13 @@ class UnflaggedSheet(unittest.TestCase):
         self.assertFalse(r.sky_card("brick/wall"))
         self.assertFalse(r.sky_card("unknown/name"))
 
+    def test_a_cloud_shader_sheet_is_not_drawn_in_the_sky_room(self):
+        class Clouds:
+            def material(self, name):
+                return {"$basetexture": "nature/cloud", "$cloudalphatexture": "shadertest/cloudalpha"}, None
+
+        self.assertTrue(materials.Resolver({}, stock=Clouds()).sky_card("nature/cloud001d"))
+
 
 class StockCutOut(unittest.TestCase):
     """A stock cut-out the map only names (metal/metaltruss011a, nuke_metalgrate_01) carries no see-through flag."""

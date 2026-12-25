@@ -3395,6 +3395,7 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
     if spec.get("items_auto") and spawns:
         # Starting kit beside the first survivor spawn, for a map whose spec cannot name coordinates (tools/auto_spec.py).
         sx, sy, sz = spawns[0]["at"]
+        missed = []
         for (kind, wid), (dx, dz) in zip(kinds[:5], [(2, 2), (-2, 2), (2, -2), (-2, -2), (0, 3)]):
             p = settle_any([sx + dx, sy, sz + dz])
             if p:
@@ -3402,6 +3403,15 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
                 if wid:
                     it["id"] = wid
                 items.append(it)
+            else:
+                missed.append((kind, wid))
+        # A cramped start room has walls at those offsets: what is left goes where a survivor can already stand.
+        stands = [p for p in (settle_any(s["at"]) for s in spawns[1:]) if p]
+        for (kind, wid), p in zip(missed, stands):
+            it = {"kind": kind, "at": p}
+            if wid:
+                it["id"] = wid
+            items.append(it)
     items = items[:60]
 
     props, cache_src = [], []

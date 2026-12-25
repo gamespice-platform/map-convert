@@ -303,6 +303,33 @@ class ShapeFit(unittest.TestCase):
             with open(os.path.join(dst, "other.png")) as f:
                 self.assertEqual(f.read(), "other.png")
 
+    def test_an_unreadable_own_glb_is_written_again(self):
+        with tempfile.TemporaryDirectory() as t:
+            path = modelmap.ensure_own(t, "own_box_42x14x43_303030")
+            with open(path, "rb") as f:
+                good = f.read()
+            self.assertFalse(modelmap._stale(path, None))
+            for bad in (good.replace(b'"bufferViews"', b'"bufferViewz"'), good[:-4], b"glTF"):
+                with open(path, "wb") as f:
+                    f.write(bad)
+                self.assertTrue(modelmap._stale(path, None))
+                modelmap.ensure_own(t, "own_box_42x14x43_303030")
+                self.assertFalse(modelmap._stale(path, None))
+
+    def test_a_store_gltf_of_another_version_is_outdated(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dst = os.path.join(t, "lib", "m.gltf"), os.path.join(t, "store", "m.gltf")
+            for path, size in ((src, 8), (dst, 8)):
+                os.makedirs(os.path.dirname(path))
+                with open(path, "w") as f:
+                    f.write('{"buffers": [{"uri": "m.bin"}]}')
+                with open(os.path.join(os.path.dirname(path), "m.bin"), "wb") as f:
+                    f.write(b"0" * size)
+            self.assertFalse(modelmap._outdated(src, dst))
+            with open(os.path.join(os.path.dirname(dst), "m.bin"), "ab") as f:
+                f.write(b"0")
+            self.assertTrue(modelmap._outdated(src, dst))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import struct
 import sys
 import zlib
 
@@ -326,8 +327,10 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
     path = os.path.join(folder, ident + ".glb")
     mesh = (_set_mesh(w, h, d, ownset.load()[ident][1]) if kind == "set" else _cyl_mesh(w, h, d) if kind == "cyl"
             else _box_mesh(w, h, d))
-    with open(path, "wb") as f:
+    tmp = "%s.%d" % (path, os.getpid())
+    with open(tmp, "wb") as f:
         f.write(mesh_glb(mesh, rgb, textures, kind))
+    os.replace(tmp, path)       # another regen may be reading it
     rec = {"id": ident, "source": OWN_SOURCE, "url": OWN_URL, "author": OWN_AUTHOR, "licence": "CC0-1.0",
            "tags": "own,%s" % kind, "dims": [w, h, d], "files": ["own/%s/%s.glb" % (ident, ident)]}
     if textures:
@@ -338,12 +341,18 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
 
 
 def _stale(path, textures):
-    """True when the glb at `path` is missing, or older than OWN_GEN while a PBR store is there to texture it."""
+    """True when the glb at `path` is missing or cannot be read (cut short, or no bufferViews: a generator of
+    2026-12-14 left some), or is older than OWN_GEN while a PBR store is there to texture it."""
     if not os.path.isfile(path):
         return True
     with open(path, "rb") as f:
-        head = f.read(2048)
-    return bool(textures) and OWN_GEN.encode() not in head
+        head = f.read(20)
+        if len(head) < 20 or head[:4] != b"glTF" or struct.unpack_from("<I", head, 8)[0] != os.path.getsize(path):
+            return True
+        js = f.read(struct.unpack_from("<I", head, 12)[0])
+    if b'"bufferViews"' not in js:
+        return True
+    return bool(textures) and OWN_GEN.encode() not in js
 
 
 def set_id(model, size, colour):
@@ -866,6 +875,19 @@ def copy_beside(src, dst):
     shutil.copytree(src, dst, dirs_exist_ok=True, copy_function=copy)
 
 
+def _outdated(src, dst):
+    """True when the store lacks the glTF `src` or holds another version of it or of a buffer it names. Its `_a` copy
+    is written from the library's JSON, so beside an older .bin its indices reach past the vertices (island_tree_01)."""
+    try:
+        with open(src, encoding="utf-8") as f:
+            names = [b.get("uri", "") for b in json.load(f).get("buffers", [])]
+    except (OSError, ValueError):
+        names = []
+    here, there = os.path.dirname(src), os.path.dirname(dst)
+    pairs = [(src, dst)] + [(os.path.join(here, n), os.path.join(there, n)) for n in names if n and not n.startswith("data:")]
+    return any(not os.path.isfile(b) or os.path.isfile(a) and os.path.getsize(a) != os.path.getsize(b) for a, b in pairs)
+
+
 def ship(row, store, root=None):
     """Copies a picked library model into the shared model store, keeping its library-relative path (a pack's
     models share its texture folder), and returns the store path a map draws. A glTF goes with everything beside it."""
@@ -880,8 +902,12 @@ def ship(row, store, root=None):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if rel.endswith(".gltf"):
         warn_heavy(rel, src)
-        if not os.path.isfile(dst):
+        if _outdated(src, dst):
             copy_beside(os.path.dirname(src), os.path.dirname(dst))
+            both = os.path.splitext(dst)[0]
+            for copy in (both + "_2s.gltf", both + "_a_2s.gltf"):      # made from the replaced files
+                if os.path.isfile(copy):
+                    os.remove(copy)
         fixed = modelfix.cutout_leaves(src, store, rel)
         return _backed(os.path.join(store, fixed), store, fixed)
     if not os.path.isfile(dst) or own and os.path.getsize(dst) != os.path.getsize(src):

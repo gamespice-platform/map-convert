@@ -161,7 +161,7 @@ class Batch:
     def env(self):
         return {"GSBSP_STORE": os.path.join(self.a.mapsrc, "store"), "GS_MAP_DIR": os.path.join(self.a.root, "gs-map"),
                 "GS_MAP_CONVERT": CONVERT, "GS_PY": sys.executable + " -P", "MODEL_STORE": self.a.model_store,
-                # without the base game an original comes out untextured (ctf-bball2), and ~ is the runner's, not the sources'
+                # pin the base game to the sources' copy: ~ is the runner's, and without it an original comes out untextured
                 "GS_BASEGAME": os.environ.get("GS_BASEGAME") or os.path.join(self.a.mapsrc, "basegame")}
 
     def stage(self, mid, row, local, log):

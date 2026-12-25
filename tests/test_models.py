@@ -320,6 +320,16 @@ class Reach(unittest.TestCase):
                 if old is not None:
                     os.environ["GS_MODEL_LIBRARY"] = old
 
+    def test_a_sky_model_the_name_table_draws_takes_its_pick(self):
+        # zs_verystill's skyline trees and containers drew the name table's shapes although picks.tsv names models for them.
+        from gsbsp import standins
+        drawn, left_out = "models/props_foliage/tree_card_skybox_brightness.mdl", "models/props/hill_skybox.mdl"
+        self.assertIsNotNone(standins.models().get(drawn[len("models/"):]))
+        self.assertIsNone(standins.models().get(left_out[len("models/"):]))
+        pick = {"stand_in": "lib/pine", "size": 1.0, "turns": 0, "centre": [0.0, 0.0, 0.0], "base": 0.0, "row": None}
+        shaped = standins.shape_matches(self.bsp((drawn, left_out)), library={drawn: pick, left_out: pick})
+        self.assertEqual(shaped, {drawn: pick})
+
     def test_a_row_naming_a_library_model_without_lib(self):
         # cp-overflow-v4: six rows named library models without `lib/` and drew the name table's tree, bush and rock.
         from gsbsp import standins

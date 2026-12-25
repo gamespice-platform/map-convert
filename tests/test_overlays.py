@@ -152,6 +152,20 @@ class Build(unittest.TestCase):
         self.assertEqual(drawn((room,)), (0, 12))                                    # only walls: the sky its author wanted
         self.assertEqual(drawn((room, rock), (box[0], (512.0, 512.0, 1024.0))), (0, 24))      # open above
 
+    def test_alpha_tested_sky_card_is_a_cut_out(self):
+        # a cut-out card (a tree line) in the 3D skybox room is cut out; a plain one stays solid
+        real = mesh.skybox_of
+        mesh.skybox_of = lambda bsp: ((0.0, 0.0, 64.0), 16.0, ((-1000.0,) * 3, (1000.0,) * 3))
+        try:
+            for shader, want in (("$alphatest", {"foliage_card"}), ("$surfaceprop", {None})):
+                pak = {"materials/%s.vmt" % "concrete/concretefloor001": ('LightmappedGeneric\n{\n"%s" "1"\n}\n' % shader).encode()}
+                bsp = load(mats=("concrete/concretefloor001", MATS[1]))
+                bsp.read_pak = lambda *_a, **_k: pak
+                m = mesh.build(bsp, scale=1.0)
+                self.assertEqual({s.glass for s in m.surfaces if s.sky3d}, want)
+        finally:
+            mesh.skybox_of = real
+
     def test_sky_room_texture_repeats_less_with_distance(self):
         far = lambda d: ((-d, 32.0, 32.0), 16.0, ((-5000.0,) * 3, (5000.0,) * 3))
         bsp = load()

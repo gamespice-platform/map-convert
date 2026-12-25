@@ -81,6 +81,20 @@ class Average(unittest.TestCase):
         self.assertEqual(r.water_colour("w/bracket"), [0.07, 0.14, 0.12])
         self.assertIsNone(r.water_colour("w/none"))
 
+    def test_water_without_a_fog_colour_takes_its_painted_texture(self):
+        # surf_rebel_resistance_final3: dark teal water blocks drew near white in the default water look
+        def flat(rgb):
+            head = vtf_rgba([255] * 16)[:80]
+            return head + bytes(rgb + (128,)) * 16
+        p = pak(**{"w/%s" % n: (vmt().replace("%s", "w/" + n), None) for n in ("teal", "grey", "normal")})
+        p.update({"materials/w/teal.vtf": flat((0, 29, 32)), "materials/w/grey.vtf": flat((124, 124, 120)),
+                  "materials/w/normal.vtf": flat((128, 127, 254))})
+        r = materials.Resolver(p, stock=self.Stock())
+        for a, b in zip(r.water_colour("w/teal"), (0, 29, 32)):
+            self.assertAlmostEqual(a, b / 255, places=2)
+        self.assertIsNone(r.water_colour("w/grey"))
+        self.assertIsNone(r.water_colour("w/normal"))
+
     def test_a_multiplied_material_keeps_the_compilers_colour(self):
         dim = pak(**{"x/dim": (vmt("$color").replace("%s", "x/dim"), [255] * 16)})
         self.assertIsNone(self.average("x/dim", dim))

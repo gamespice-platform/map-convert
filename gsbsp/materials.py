@@ -14,6 +14,7 @@ import re
 
 from . import reader, vpk, vtf
 
+WATER_HUE = 0.05      # the least spread between channels for a water texture's average to be a colour, not grey
 SURF_TRANS = 0x10
 SIDE = 64           # a base texture is read at this size: enough for the share of it that is there
 OPAQUE_SHARE = 0.9  # a card at least this solid is drawn solid; its holes are not worth a pattern
@@ -200,17 +201,21 @@ class Resolver:
         return out
 
     def water_colour(self, name):
-        """A water material's own colour, sRGB 0-1: its `$fogcolor` (packed keys over the stock ones), which is what
-        the surface shows; the average of its texture is a normal map's and says nothing. None without one."""
+        """A water material's own colour, sRGB 0-1: its `$fogcolor` (packed keys over the stock ones), else the average
+        of its `$basetexture` when that has a hue (a painted water sheet; grey or a normal map says nothing). None
+        without either: the game draws its default water."""
         stock = stock_game() if self.stock is None else self.stock
         theirs = stock.material(name)[0] if stock else None
-        text = dict(theirs or {}, **(vmt_record(self.pak, name) or {})).get("$fogcolor", "").strip()
+        keys = dict(theirs or {}, **(vmt_record(self.pak, name) or {}))
+        text = keys.get("$fogcolor", "").strip()
         try:
             v = [float(x) for x in text.strip("{}[] ").split()]
         except ValueError:
-            return None
+            v = []
         if len(v) != 3:
-            return None
+            own = self.average(name) if keys.get("$basetexture") else None
+            normal = own and own[2] > 0.9 and max(abs(own[0] - 0.5), abs(own[1] - 0.5)) < 0.1
+            return own if own and not normal and max(own) - min(own) >= WATER_HUE else None
         scale = 255.0 if text.startswith("{") else 1.0
         return [round(min(max(c / scale, 0.0), 1.0), 4) for c in v]
 

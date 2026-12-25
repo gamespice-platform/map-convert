@@ -4,6 +4,7 @@ A normal conversion replaces every texture with a free one (`licence.annotate`).
 also carries the map's own textures, so the original look and its original UVs (the .bin already
 holds the source texture coordinate over the source texture size) can be seen together. Each
 surface's material is looked up first in the map's own pakfile (`.vmt` + `.vtf`), then in the
+map's loose content folders (a workshop addon's own `materials/`, `--orig-content`), then in the
 installed base games (`vpk.BaseGame`, cached by `vpk.TextureCache`). The PNGs are written to
 `<out dir>/textures/orig/` and named by `surface["orig"]`; `doc["original_textures"]` records that
 the pack is internal and lists what was found and what was not. Surfaces without a texture keep
@@ -13,7 +14,7 @@ only their free replacement, so the runtime falls back to it.
 import os
 import re
 
-from . import reader, vpk, vtf
+from . import origmodels, reader, vpk, vtf
 
 DIR = "textures/orig"
 MARK = "_orig"
@@ -32,7 +33,7 @@ def pak_material(pak, material, max_side=0):
     path = reader.clean_material(material).lower().replace("\\", "/")
     raw = pak.get("materials/%s.vmt" % path)
     if raw is None:
-        raw = next((v for k, v in pak.items() if k.startswith("materials/maps/") and k.endswith("/%s.vmt" % path)), None)
+        raw = next((v for k, v in getattr(pak, "items", dict)() if k.startswith("materials/maps/") and k.endswith("/%s.vmt" % path)), None)
     tex = None
     if raw is not None:
         base = vtf.base_texture(raw.decode("latin-1"))
@@ -47,10 +48,11 @@ def pak_material(pak, material, max_side=0):
         return None
 
 
-def ship(doc, bsp, outdir, cache=None, max_side=0):
+def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
     """Write the original textures of every surface of `doc` under `outdir`; sets `surface["orig"]`. Returns the record.
     `max_side` caps each texture's larger side (the largest mip that fits); 0 ships the full-size mip."""
     pak = bsp.read_pak([], only=(".vmt", ".vtf"))
+    loose = origmodels.Sources(pak, content) if content else None
     cache = cache if cache is not None else vpk.TextureCache(max_side=max_side)
     root = os.path.join(outdir, DIR)
     found, missing, written = {}, set(), {}
@@ -61,6 +63,8 @@ def ship(doc, bsp, outdir, cache=None, max_side=0):
             png = None
             hit = pak_material(pak, m, max_side)
             src = "pak"
+            if not hit and loose:
+                hit, src = pak_material(loose, m, max_side), "content"
             if hit:
                 png = vtf.png(*hit)
             elif cache.game:
@@ -79,6 +83,7 @@ def ship(doc, bsp, outdir, cache=None, max_side=0):
         if m in found:
             s["orig"] = found[m]
     rec = {"internal_only": True, "max_side": max_side, "textures": len(written), "from_pak": sum(1 for v in written.values() if v == "pak"),
+           "from_content": sum(1 for v in written.values() if v == "content"),
            "from_base": sum(1 for v in written.values() if v == "base"), "missing": sorted(missing),
            "note": "The map's own textures (Valve and the map author's): for the internal original pack only; never publish or commit this directory."}
     doc["original_textures"] = rec

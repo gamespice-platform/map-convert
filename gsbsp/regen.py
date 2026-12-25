@@ -123,7 +123,7 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
                      model_store=os.path.abspath(model_store or os.path.join(outdir, os.pardir, "model-library")))
     if orig_textures:
         from . import origtex
-        origtex.ship(doc, bsp, outdir, max_side=orig_max_side)
+        origtex.ship(doc, bsp, outdir, max_side=orig_max_side, content=orig_content)
     doc["props"] = props
     loose.mark(doc["props"], bsp.entities, scale, y0)
     # after the matching by position above, before the indexes below are written; an internal original keeps its own size

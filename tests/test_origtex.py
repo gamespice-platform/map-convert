@@ -45,6 +45,16 @@ class OrigTex(unittest.TestCase):
             with open(os.path.join(d, doc["surfaces"][1]["orig"]), "rb") as f:
                 self.assertEqual(f.read(), b"PNGBASE")
 
+    def test_loose_content_folder_between_pak_and_base(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as addon:
+            os.makedirs(os.path.join(addon, "Materials", "Custom"))
+            with open(os.path.join(addon, "Materials", "Custom", "Wall.vtf"), "wb") as f:
+                f.write(vtf_rgba())
+            doc = {"surfaces": [{"material": "custom/wall"}]}
+            rec = origtex.ship(doc, FakeBsp({}), d, cache=Cache(), content=(addon,))
+            self.assertEqual((rec["from_content"], rec["missing"]), (1, []))
+            self.assertTrue(os.path.isfile(os.path.join(d, doc["surfaces"][0]["orig"])))
+
     def test_full_size_unless_capped(self):
         # Two mips, smallest stored first: 4x4 then 8x8.
         head = bytearray(vtf_rgba(8, 8)[:80])

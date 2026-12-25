@@ -108,7 +108,32 @@ class T(unittest.TestCase):
         joints = [{x for x in range(64) if sum(rows[y][x] for y in range(c * 8 + 1, c * 8 + 8)) < 0.8 * sum(
             rows[y][(x + 9) % 64] for y in range(c * 8 + 1, c * 8 + 8))} for c in range(8)]
         self.assertEqual(joints, [{0, 32}, {16, 48}] * 4)
-        self.assertEqual([tf._kind(n) for n in ("fp_brick", "rw_brick", "brick", "brick2")], ["brick", "brick", "panel", "panel"])
+        self.assertEqual([tf._kind(n) for n in ("fp_brick", "rw_brick", "brick", "brick2")], ["brick", "brick", "stone", "stone"])
+
+    def test_the_grid_is_for_sheet_metal_only(self):
+        kinds = {"hvac_duct": "panel", "": "panel", "rock_a": "stone", "br_conc": "stone", "hp_rope": "cloth", "bed_sheet": "cloth",
+                 "fender_wale": "wood", "pipe": "soft", "pl_wire": "soft", "sr_board": "soft", "sheetrock": "soft", "brand_new": "soft"}
+        self.assertEqual({n: tf._kind(n) for n in kinds}, kinds)
+
+    def test_an_old_grid_takes_its_typed_colour_and_its_kinds_repeat(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.glb")
+            make_glb(p)
+            tf.texture_glb(p)
+            j, b = tf._read(p)
+            j["materials"][0].update(name="rock_a", extras={"srgb": [0.5, 0.4, 0.3]})
+            tf._write(p, j, b)
+            _, at, stride = tf._acc(j, j["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"], 2)
+            old = struct.unpack_from("<2f", b, at + 2 * stride)
+            self.assertEqual(tf.texture_glb(p), 1)
+            j, b = tf._read(p)
+            light = tf._light(tf._png(tf.SIZE, 1, "stone"))
+            got = j["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"]
+            self.assertAlmostEqual(got[0], tf._linear(0.5) / light, 5)
+            _, at, stride = tf._acc(j, j["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"], 2)
+            new = struct.unpack_from("<2f", b, at + 2 * stride)
+            self.assertAlmostEqual(new[0], old[0] * tf.TILE_M / tf.TILES["stone"], 5)
+            self.assertEqual(tf.texture_glb(p), 0)
 
     def test_a_webp_textured_material_is_left_alone(self):
         with tempfile.TemporaryDirectory() as d:

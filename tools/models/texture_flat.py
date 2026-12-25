@@ -9,52 +9,79 @@ For every material of a glb with no baseColorTexture this embeds a small tileabl
 projecting positions along the dominant normal axis at TILE_M metres per repeat. Idempotent:
 a glb whose materials are all textured is left untouched.
 
-The 25 cm seam grid suits plate and masonry, not wood or cardboard (a crate read as stone blocks): materials named for wood
-get a plank grain and soft ones (card, cloth, glass, foliage) a seamless grime, also where an earlier run left the grid.
-A brick face modelled as one box (`fp_brick`) gets running-bond courses; bricks modelled one by one (`brick`, `brick2`) do not.
+The 25 cm seam grid suits sheet metal only, so only the materials named in SHEET get it. Every other material gets a kind by name,
+also where an earlier run left the grid: a plank grain for wood, coarse mottling for rock and concrete (2 m a repeat), a
+weave for cloth and rope, else a seamless grime (paint, plastic, pipes, bars, paper). A brick face modelled as one box
+(`fp_brick`) gets running-bond courses.
 """
 import json, re, struct, sys, zlib
 from pathlib import Path
 
 TILE_M = 0.5
+TILES = {"stone": 2.0}  # metres per repeat where not TILE_M
 SIZE = 64
-WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark")
+SHEET = re.compile(r"^(hvac_(casing|duct|base)|vent_tin|stack_metal|hr_sheet|tc_(body|door|roof)|cab_(grey|dark)|tank_(shell|steel)|wt_tank"
+                   r"|heli_olive|dome_(metal|copper)|fc_steel|fe_(steel|tread)|bin_tin|cw_armour|pr_deck|mb_deck|kh_steel)$")
 BRICK = re.compile(r"_brick(work|s)?$")
-SOFT = re.compile(r"card|plaster|box_(tape|print)|cloth|fabric|canvas|rubber|leaf|leaves|foliage|plant|skin|glass|pane|glow")
+CLOTH = re.compile(r"cloth|fabric|canvas|rope|blanket|bed_sheet|jute|sack|sh_lace|sg_uni|bristle")
+WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark|_oak$|^dw_[ab]$|^bw_(old|dark)$|^ww_(dark|frame)$|dockwreck\w*_dark$|^ds_dark$"
+                  r"|^ws_dark$|^fence_rail$|^rail_bar$|barrier_log|fender_wale|^st_tie$|^fs_(pal|crate)$|^rp_crate$|^pb_head$")
+STONE = re.compile(r"rock|stone|conc|^cl_[ab]$|^cp_stain$|ballast|^rb_dust$|^brick2?$|masonry|asphalt|marble|slate")
+# painted board and paper, whatever else their names say
+PLAIN = re.compile(r"card|sheetrock|paper|^box_(tape|print)")
 
 
 def _kind(name):
     name = (name or "").lower()
-    return "wood" if WOOD.search(name) else "soft" if SOFT.search(name) else "brick" if BRICK.search(name) else "panel"
+    if not name or SHEET.search(name):  # a nameless material keeps the grime every stand-in had
+        return "panel"
+    if PLAIN.search(name):
+        return "soft"
+    for kind, rule in (("brick", BRICK), ("cloth", CLOTH), ("wood", WOOD), ("stone", STONE)):
+        if rule.search(name):
+            return kind
+    return "soft"
 
 
 def _png(size, seed, kind="panel"):
     """A grayscale image (mean ~0.75) as PNG bytes, wrapped value noise from a small lcg: "panel" grime with seams every half
-    tile, "soft" the same grime without them, "wood" grain streaks along u, "brick" 25 x 6 cm bricks in running bond, each its own shade."""
+    tile, "soft" the same grime without them, "wood" grain streaks along u, "cloth" a weave, "stone" three octaves of mottling and
+    pits at twice the size, "brick" 25 x 6 cm bricks in running bond, each its own shade."""
     s = (seed * 2654435761 + 12345) & 0xFFFFFFFF
     cx, cy = (2, 24) if kind == "wood" else (8, 8)
-    grid = []
-    for _ in range(cx * cy):
-        s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
-        grid.append((s >> 16) / 65535.0)
+    octaves = ((4, 4, 0.45), (8, 8, 0.35), (32, 32, 0.2)) if kind == "stone" else ((cx, cy, 1.0),)
+    size = size * 2 if kind == "stone" else size
+    grids = []
+    for ox, oy, _ in octaves:
+        grid = []
+        for _ in range(ox * oy):
+            s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
+            grid.append((s >> 16) / 65535.0)
+        grids.append(grid)
 
-    def g(a, b):
-        return grid[(b % cy) * cx + (a % cx)]
+    def g(a, b, k=0):
+        return grids[k][(b % octaves[k][1]) * octaves[k][0] + (a % octaves[k][0])]
     rows = []
     for y in range(size):
         row = bytearray([0])
         for x in range(size):
-            gx, gy = x * cx / size, y * cy / size
-            x0, y0 = int(gx), int(gy)
-            fx, fy = gx - x0, gy - y0
-            top = g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx
-            bot = g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx
-            n = top * (1 - fy) + bot * fy
+            n = 0.0
+            for k, (ox, oy, weight) in enumerate(octaves):
+                gx, gy = x * ox / size, y * oy / size
+                x0, y0 = int(gx), int(gy)
+                fx, fy = gx - x0, gy - y0
+                top = g(x0, y0, k) * (1 - fx) + g(x0 + 1, y0, k) * fx
+                bot = g(x0, y0 + 1, k) * (1 - fx) + g(x0 + 1, y0 + 1, k) * fx
+                n += weight * (top * (1 - fy) + bot * fy)
             s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
             grain = ((s >> 16) / 65535.0 - 0.5) * 0.12
             v = 0.55 + 0.45 * n + grain
             if kind == "panel" and (x % 32 < 2 or y % 32 < 2):  # panel seams: read as built, not as one flat colour
                 v *= 0.6
+            elif kind == "stone":
+                v = 0.74 + (n - 0.5) * 0.75 + grain * 1.5 - (0.18 if s % 29 == 0 else 0.0)
+            elif kind == "cloth":
+                v *= 1.0 if (x // 2 + y // 2) % 2 else 0.82
             elif kind == "brick":
                 course = y // 8
                 along = (x + 16 * (course % 2)) % size
@@ -70,12 +97,16 @@ def _png(size, seed, kind="panel"):
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def _linear(v):
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
 def _light(png):
     """The mean of a `_png` image in linear light: what it multiplies a colour factor by."""
     n = struct.unpack(">I", png[33:37])[0]
     raw, w = zlib.decompress(png[41:41 + n]), struct.unpack(">I", png[16:20])[0] + 1
     px = [v / 255.0 for i, v in enumerate(raw) if i % w]
-    return sum(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in px) / len(px)
+    return sum(_linear(v) for v in px) / len(px)
 
 
 def _raise(pbr, light):
@@ -165,7 +196,13 @@ def texture_glb(path, png=None):
             made[kind] = _add_texture(j, binb, image), None if png else _light(image)
         pbr = mats[i].setdefault("pbrMetallicRoughness", {})
         pbr["baseColorTexture"] = {"index": made[kind][0]}
-        if i in todo and not png:
+        if i in regrid:  # back to the colour the grime was raised from: as typed, else undone by its mean
+            c = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+            typed = mats[i].get("extras", {}).get("srgb")
+            was = _light(_png(SIZE, len(mats)))
+            pbr["baseColorFactor"] = [_linear(v) for v in typed] + [c[3]] if typed else \
+                [v * was if max(c[:3]) < 0.999 else v for v in c[:3]] + [c[3]]
+        if not png:
             _raise(pbr, made[kind][1])
     # UVs a textured primitive also reads (one Kenney glb shares them between palette and glass) must not move.
     keep = {p["attributes"].get("TEXCOORD_0") for m in j.get("meshes", []) for p in m["primitives"] if p.get("material") not in todo}
@@ -173,9 +210,14 @@ def texture_glb(path, png=None):
     for mesh in j.get("meshes", []):
         for p in mesh["primitives"]:
             at = p["attributes"]
-            if p.get("material") not in todo or "NORMAL" not in at:
+            i = p.get("material")
+            if i not in todo | regrid or "NORMAL" not in at:
                 continue
-            if "TEXCOORD_0" not in at or at["TEXCOORD_0"] in keep:  # no UVs (one texel, a flat colour again) or shared ones
+            tile = TILE_M if png else TILES.get(_kind(mats[i].get("name")), TILE_M)
+            if i in regrid:  # its UVs are the projection already
+                if tile == TILE_M:
+                    continue
+            if "TEXCOORD_0" not in at or (i in todo and at["TEXCOORD_0"] in keep):  # no UVs (one texel, a flat colour again) or shared ones
                 _add_uv(j, binb, at)
             if at["TEXCOORD_0"] in done:
                 continue
@@ -192,7 +234,7 @@ def texture_glb(path, png=None):
                     u, w = z, y
                 else:
                     u, w = x, y
-                struct.pack_into("<2f", binb, tb + v * ts, u / TILE_M, w / TILE_M)
+                struct.pack_into("<2f", binb, tb + v * ts, u / tile, w / tile)
     j["buffers"][0]["byteLength"] = len(binb)
     _write(path, j, binb)
     return len(todo | regrid)

@@ -637,6 +637,11 @@ def choose_layers(material, colour=None, textures=None, colour2=None):
         other = draw(named[::-1])
         if _off(out[0], colour) > FAR and _off(other[0], colour) < _off(out[0], colour) / 2:
             return other
+    if textures and colour and len(out) == 2 and _off(out[0], colour) > FAR:
+        # the source textures' names mislead (TF2's `nature/grass_01` is orange dirt): the material's own name wins
+        plain = choose_layers(material, colour, None, colour2)
+        if len(plain) == 2 and _off(plain[0], colour) < _off(out[0], colour) / 2:
+            return plain
     return out
 
 

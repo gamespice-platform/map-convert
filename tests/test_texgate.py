@@ -163,6 +163,13 @@ class TestBlendFirstLayer(unittest.TestCase):
         got = lambda c2: pbrmap.choose_layers("n/blendsandgrass", (0.7, 0.7, 0.6), None, c2)[1]["id"]  # noqa: E731
         self.assertEqual((got(None), got((0.5, 0.46, 0.32))), ("green", "dry"))
 
+    def test_misleading_source_texture_names_give_way_to_the_material_name(self):
+        """cp-balloon-race: TF2's `nature/grass_01` is orange dirt, so its name drew grass where the ground is."""
+        self.lib(("path", (0.45, 0.4, 0.3), "grass", "grass"), ("dirt", (0.7, 0.47, 0.27), "ground", "ground"),
+                 ("turf", (0.27, 0.36, 0.16), "grass", "grass"))
+        got = pbrmap.choose_layers("nature/blendgroundtograss002", (0.66, 0.5, 0.29), ["nature/grass_01", "nature/grass_02"])
+        self.assertEqual([e["id"] for e in got], ["dirt", "turf"])
+
     def test_a_far_category_gives_way_to_a_near_one(self):
         """rp_southside's tar roofs drew as red clay tiles: `roof` holds nothing grey."""
         self.lib(("clay_roof", (0.6, 0.35, 0.25), "roof", "clay roof"), ("Asphalt", (0.25, 0.25, 0.25), "asphalt", "asphalt"),

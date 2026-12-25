@@ -934,7 +934,7 @@ metal/citadel_metalwall072c	pbr_Metal028
 metal/citadel_metalwall074a	pbr_worn_shutter	
 metal/citadel_metalwall076a	pbr_MetalWalkway013	
 metal/citadel_metalwall077a	pbr_Metal046B	
-metal/citadel_metalwall078a	pbr_Metal027	
+metal/citadel_metalwall078a	pbr_MetalPlates001	0.23,0.3,0.33
 metal/citadel_metalwall090a	pbr_MetalWalkway011	
 metal/citadel_metalwall091a	pbr_MetalWalkway011	
 metal/citadel_metalwall091a_cheap	pbr_MetalWalkway011	
@@ -942,7 +942,7 @@ metal/citadel_metalwall101a	pbr_MetalPlates005
 metal/citadel_metalwall101b	pbr_Metal033	
 metal/citadel_tilefloor016a	pbr_Tiles108	
 metal/citadel_tilefloor016a_cheap	pbr_Tiles108	
-metal/citadel_tilewall005a	pbr_MetalPlates014	
+metal/citadel_tilewall005a	pbr_MetalPlates001	
 metal/drtrimb	pbr_Metal053B	
 metal/drtrimc	pbr_DiamondPlate007C	
 metal/lighthouse_platform	pbr_MetalPlates005	

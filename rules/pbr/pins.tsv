@@ -135,10 +135,10 @@ nature/rockwall009b	aerial_ground_rock	tan rock, not white
 de_chateau/rockf_blend	Rock060	dark rock, not white
 metal/metalgrate011a	worn_shutter	dark slats, not rust blotches
 metal/metalwall030a	Metal015	dull brown-grey metal, not heavy rust
-metal/citadel_metalwall078a	Metal027	dark blue metal, not white speckles
+metal/citadel_metalwall078a	MetalPlates001	dark blue seamed panels, not flat purple-grey	0.23,0.3,0.33
 de_train/train_metalceiling_02	worn_shutter	dark ribbed ceiling metal: corrugated_iron_02 drew it three times too bright, Metal028 near black
 de_train/train_metalceiling_01	worn_shutter	dark ribbed metal, not white speckles
-metal/citadel_tilewall005a	MetalPlates014	blue-grey metal, not terrazzo
+metal/citadel_tilewall005a	MetalPlates001	blue-grey seamed panels, not concrete
 metal/citadel_metalwall063a	Metal031	smooth grey-blue panel, not a grid
 concrete/concretefloor001a	Tiles007	small square grey tiles, not smooth plaster
 concrete/offflrasnow	snow_02	snow, not concrete

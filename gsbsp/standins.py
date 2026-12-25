@@ -621,9 +621,10 @@ def _own_block(at_box, model, dims):
     """A {box, at, yaw} block (at: its middle) as a generated own box record, so it is textured: gs-map draws a bare
     `box` record flat grey."""
     sx, sy, sz = (max(round(v * 100), 2) for v in at_box["box"])
-    box = {"box": [sx / 100, sy / 100, sz / 100], "at": at_box["at"], "yaw": at_box["yaw"]}
+    # the id is in whole centimetres; the box keeps the measured size (a thin side rounded is off by several percent)
+    box = {"box": [round(max(v, 0.02), 4) for v in at_box["box"]], "at": at_box["at"], "yaw": at_box["yaw"]}
     return {"stand_in": "lib/own_box_%dx%dx%d_%s" % (sx, sy, sz, part_colour(model, dims)), "model": model, "shape": True,
-            "at": [box["at"][0], round(box["at"][1] - sy / 200, 4), box["at"][2]], "yaw": box["yaw"], "scale": 1.0,
+            "at": [box["at"][0], round(box["at"][1] - box["box"][1] / 2, 4), box["at"][2]], "yaw": box["yaw"], "scale": 1.0,
             "size": max(box["box"]), "bounds": box}
 
 

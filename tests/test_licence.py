@@ -168,8 +168,10 @@ class Defects(unittest.TestCase):
                  ("models/x/bottle.mdl", [0.1 * k, 0.3 * k, 0.7 * k], [0, 0, 0], None, 0)]
         got = standins._support_boxes(spots, packed, None, 0.01905, 0.0)
         self.assertEqual(len(got), 1)
-        self.assertEqual(got[0]["box"], [1.8, 0.7, 0.6])
-        self.assertAlmostEqual(got[0]["at"][1], 0.35, places=3)
+        self.assertTrue(got[0]["stand_in"].startswith("lib/own_box_180x70x60_"), got[0])   # textured, not a bare grey box
+        self.assertNotIn("box", got[0])
+        self.assertEqual(got[0]["bounds"]["box"], [1.8, 0.7, 0.6])
+        self.assertAlmostEqual(got[0]["bounds"]["at"][1], 0.35, places=3)
         floor = spots[:1] + [("models/x/bottle.mdl", [0.1 * k, 0.3 * k, 0.0], [0, 0, 0], None, 0)]
         self.assertEqual(standins._support_boxes(floor, packed, None, 0.01905, 0.0), [])
         far = spots[:1] + [("models/x/bottle.mdl", [3.0 * k, 0.3 * k, 0.7 * k], [0, 0, 0], None, 0)]

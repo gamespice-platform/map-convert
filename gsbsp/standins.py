@@ -652,7 +652,7 @@ BOX_TOP = 0.12           # how far from the top a thing's origin may be and stil
 
 
 def _support_boxes(spots, packed, game_table, scale, y0, skip=frozenset()):
-    """[{box, model, at, yaw, scale, origin, src}]: a size-correct neutral block for each placed packed model that
+    """[own box record + origin, src]: a size-correct textured block for each placed packed model that
     something else rests on or inside (its origin lies over the model's footprint, at the model's top) and the shape table could not stand in for with the right size. Without it a stand-in table or shelf
     is smaller than the real one and the bottles on it hang in the air. The model itself is never copied."""
     out = []
@@ -685,11 +685,11 @@ def _support_boxes(spots, packed, game_table, scale, y0, skip=frozenset()):
                 held = True
                 break
         if held:
-            out.append({"box": [round(sx, 3), round(sy, 3), round(sz, 3)], "model": name,
-                        "at": [round(mx, 4), round(base - y0 + sy / 2, 4), round(mz, 4)],
-                        "yaw": round(ang[1], 2), "scale": 1.0,
-                        **({"solid": sol} if sol else {}),
-                        "origin": [round(o[0] * scale, 4), round(o[2] * scale - y0, 4), round(-o[1] * scale, 4)],
+            block = _own_block({"box": [sx, sy, sz], "at": [round(mx, 4), round(base - y0 + sy / 2, 4), round(mz, 4)],
+                                "yaw": round(ang[1], 2)}, name, (sx, sy, sz))
+            if sol:
+                block["solid"], block["collide"] = sol, block.pop("bounds")
+            out.append({**block, "origin": [round(o[0] * scale, 4), round(o[2] * scale - y0, 4), round(-o[1] * scale, 4)],
                         "src": tuple(round(v, 3) for v in o)})
     return out
 
@@ -761,7 +761,7 @@ def _shaped_placements(spots, shaped, scale, y0, boxed=frozenset(), packed=None,
         k = _props._num(sc, 1.0)
         a = math.radians(ang[1])
         if s.get("box"):
-            out.append({**_box_record(model, o, ang, k, s, scale, y0, sol), **tag})
+            out.append({**_part_record(model, o, ang, k, s["centre"], s["dims"], scale, y0, sol), **tag})
             continue
         if s.get("parts"):
             out += [{**_part_record(model, o, ang, k, c, d, scale, y0, sol), **tag} for c, d in s["parts"]]
@@ -865,8 +865,8 @@ def part_colour(model, dims, _cache=[]):
 
 
 def _part_record(model, o, ang, k, centre, dims, scale, y0, solid=0):
-    """One block of a combined model (model_parts.tsv) as a generated own box, so it is textured: gs-map draws a bare
-    `box` record flat grey. One record per block keeps the openings between them."""
+    """One block of a packed model (the whole of it, or a row of model_parts.tsv) as a generated own box, so it is
+    textured: gs-map draws a bare `box` record flat grey. One record per block keeps the openings between them."""
     b = _box_record(model, o, ang, k, {"centre": centre, "dims": dims}, scale, y0, solid)
     turn = tilt_of(ang)
     rec = _own_block(b, b["model"], dims)

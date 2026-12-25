@@ -253,8 +253,8 @@ concrete/concretefloor033k	pbr_Concrete030
 concrete/concretefloor033o	pbr_Concrete030	
 concrete/concretefloor036a	pbr_Concrete022	
 concrete/concretefloor037a	pbr_concrete_layers	
-concrete/concretefloor037b	pbr_Concrete044D	
-concrete/concretefloor037c	pbr_Concrete044D	
+concrete/concretefloor037b	pbr_Asphalt020L	
+concrete/concretefloor037c	pbr_Asphalt020L	
 concrete/concretefloor038a	pbr_Concrete028	
 concrete/concretefloor038b	pbr_Concrete044C	
 concrete/concretefloor038c	pbr_Concrete044C	
@@ -1189,6 +1189,8 @@ nature/blenddirtgrass008b	pbr_ScatteredLeaves005
 nature/blendgrassgrass001a	pbr_Grass001	
 nature/blendgrassgravel001a	pbr_Grass001	
 nature/blendgrassgravel001b	pbr_jolcham_oak_bark_01	
+nature/blendgrassdirt01	pbr_Grass003	
+nature/blendgrassgravel01	pbr_Grass003	
 nature/blendgrassgravel003a	pbr_Grass003	
 nature/blendmilground004_2	pbr_Gravel031	
 nature/blendmilground008_2	pbr_Ground023	

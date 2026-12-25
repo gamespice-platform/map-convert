@@ -65,6 +65,19 @@ class Slice(unittest.TestCase):
         with open(os.path.join(dest, "credits.json")) as f:
             self.assertEqual(len(json.load(f)["works"]), 3)
 
+    def test_a_marker_the_engine_filled_in_is_kept_until_the_settings_change(self):
+        with tempfile.TemporaryDirectory() as d:
+            tex = os.path.join(d, "albedo.webp")
+            storepack.write_import(tex)
+            with open(tex + ".import", "a") as f:
+                f.write('dest_files=["res://.godot/imported/a.ctex"]\n')
+            storepack.write_import(tex)
+            with open(tex + ".import") as f:
+                self.assertIn("dest_files", f.read())
+            storepack.write_import(tex, vram=False)
+            with open(tex + ".import") as f:
+                self.assertNotIn("dest_files", f.read())
+
     def test_version_ignores_import_markers_and_follows_content(self):
         a, b = os.path.join(self.t, "a"), os.path.join(self.t, "b")
         fa = storepack.slice_for([DOC], self.pbr, self.mod, a)

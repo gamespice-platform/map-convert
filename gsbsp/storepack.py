@@ -96,10 +96,22 @@ def needs(doc):
     return pbr, models
 
 
+def _write_marker(path, text):
+    """Writes `path`.import, unless the engine has already filled in one with the same settings: a rewritten marker makes it
+    import the file again, so a second run in the same project took as long as the first."""
+    marker = path + ".import"
+    if os.path.isfile(marker):
+        with open(marker, encoding="utf-8") as f:
+            have = set(f.read().splitlines())
+        if any(line.startswith("dest_files=") for line in have) and have.issuperset(text.splitlines()):
+            return
+    with open(marker, "w") as f:
+        f.write(text)
+
+
 def write_import(path, vram=True, normal=False):
     """The `.import` marker for a texture, so the engine's import makes it VRAM-compressed (or lossless when asked)."""
-    with open(path + ".import", "w") as f:
-        f.write(IMPORT_TEXTURE % {"mode": 2 if vram else 0, "normal": 1 if normal else 0})
+    _write_marker(path, IMPORT_TEXTURE % {"mode": 2 if vram else 0, "normal": 1 if normal else 0})
 
 
 def _model_files(store, rel):
@@ -157,8 +169,7 @@ def slice_for(docs, pbr_store, model_store, dest, vram=True, only=None, credits=
             write_import(out, vram, normal)
         elif rel.lower().endswith((".glb", ".gltf")):
             # Embedded: the default extracts images next to the scene, _prune then deletes them and the model fails to load.
-            with open(out + ".import", "w") as f:
-                f.write(IMPORT_MODEL)
+            _write_marker(out, IMPORT_MODEL)
 
     for sid, tier in sorted(pbr):
         for name in MAPS:

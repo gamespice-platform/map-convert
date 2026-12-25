@@ -35,13 +35,26 @@ class Queue(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def roam(self, mid, coverage, checkout="game-fatal-contact"):
+    def roam(self, mid, coverage, checkout="game-fatal-contact", **more):
         d = self.root / checkout / "screenshots" / "map_roam" / mid
         d.mkdir(parents=True, exist_ok=True)
-        (d / "report.json").write_text(json.dumps({"map": mid, "coverage_pct": coverage}))
+        (d / "report.json").write_text(json.dumps({"map": mid, "coverage_pct": coverage, **more}))
 
     def run_tool(self, *args):
         return subprocess.run([sys.executable, "-P", str(TOOL), *args], env=self.env, capture_output=True, text=True)
+
+    def test_hollow_roam_is_not_done(self):
+        far = {"walkable_samples": 45, "cut_off": [{"samples": 2032, "at": [0, 0, 0]}]}
+        self.roam("m01", 100.0, reached_pct=mq.MIN_REACHED - 1, **far)
+        r = self.run_tool("roam-ok", "m01")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("cut_off", r.stdout + r.stderr)
+        self.roam("m01", 100.0, reached_pct=mq.MIN_REACHED, **far)
+        self.assertEqual(self.run_tool("roam-ok", "m01").returncode, 0)
+        # Roofs and hill tops: many small islands, none as big as the streets.
+        self.roam("m01", 97.0, reached_pct=mq.MIN_REACHED - 1, walkable_samples=1443, cut_off=[{"samples": 1002, "at": [0, 0, 0]}])
+        self.assertEqual(self.run_tool("roam-ok", "m01").returncode, 0)
+        self.assertFalse(mq.hollow("surf_a", {"reached_pct": 8.0, "walkable": 167, "cut_off": 571}))
 
     def test_parse(self):
         self.assertEqual(mq.parse_check(SPAWNS), {"surf_a": {"untagged": (1, False)}, "surf_b": {"few": (2, True), "high": (1, True)}})

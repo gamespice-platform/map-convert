@@ -44,7 +44,8 @@ def roam_reports(roots, checkouts="*", only="*"):
         variant = "original" if name.endswith("_orig") else "converted"
         mid = name[:-5] if variant == "original" else name
         rep = load(path) or {}
-        row = {"coverage_pct": rep.get("coverage_pct"), "flags": sum((rep.get("flag_counts") or {}).values()),
+        row = {"coverage_pct": rep.get("coverage_pct"), "reached_pct": rep.get("reached_pct"), "walkable": rep.get("walkable_samples"),
+               "cut_off": max((c["samples"] for c in rep.get("cut_off") or []), default=0), "flags": sum((rep.get("flag_counts") or {}).values()),
                "frames": rep.get("frames"), "mtime": os.path.getmtime(path), "repo": path.split(os.sep)[-5]}
         if (mid, variant) not in found or found[(mid, variant)]["mtime"] < row["mtime"]:
             found[(mid, variant)] = row

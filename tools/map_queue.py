@@ -58,6 +58,9 @@ SYSTEMIC_SLOT = "__systemic__"
 TTL_H = 4.0
 # Percent of the walkable samples a map's newest converted roam must have seen: below it the flags and the judge speak for part of the map only.
 MIN_COVERAGE = 80.0
+# Coverage is a share of the floor a spawn leads to. Under this % of all floor, with an island left out that is bigger than what was reached, the roam saw a
+# corner of the map (gs-game docs/map-roam.md, Hollow roam). Roofs and hill tops alone never make one, and surf islands are joined by ramps nobody walks.
+MIN_REACHED = 25.0
 GAME = REPOS = STATE = None
 
 
@@ -188,6 +191,11 @@ def roams():
     return out
 
 
+def hollow(mid, row):
+    return (not mid.startswith("surf_") and row["reached_pct"] is not None and row["reached_pct"] < MIN_REACHED
+            and row["cut_off"] > (row["walkable"] or 0))
+
+
 def low_coverage(coverage):
     return coverage is not None and coverage < MIN_COVERAGE
 
@@ -201,6 +209,10 @@ def roam_problem(mid):
     if low_coverage(row["coverage_pct"]):
         return ("the newest roam of %s (in %s) saw %.1f%% of its floor, under %d%%: read `unseen` in report.json and coverage.png, fix the cause "
                 "and roam again" % (mid, row["repo"], row["coverage_pct"], MIN_COVERAGE))
+    if hollow(mid, row):
+        return ("the newest roam of %s (in %s) got to %.1f%% of its floor from the spawns, under %d%%, so its coverage is of a corner of the map: read "
+                "`cut_off` in report.json, open what cuts it (a door baked shut, a missing ladder or teleport) and roam again"
+                % (mid, row["repo"], row["reached_pct"], MIN_REACHED))
     return ""
 
 

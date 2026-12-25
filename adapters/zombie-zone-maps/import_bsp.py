@@ -1037,10 +1037,10 @@ class LinkSolids:
                         return True
         return False
 
-    def body_blocked(self, p, q):
-        """Whether the game's prune cuts the edge p-q: its bare capsule hits a solid at a sample between the ends. A level change over BODY_CLIMB is left to the rays."""
+    def body_hit(self, p, q):
+        """The (lo, hi) corners of the solid the game's prune body hits on the edge p-q (its bare capsule at a sample between the ends), or None. A level change over BODY_CLIMB is left to the rays."""
         if abs(p[1] - q[1]) > self.BODY_CLIMB:
-            return False
+            return None
         r = self.BODY_RADIUS
         steps = int(math.ceil(math.dist(p, q) / self.BODY_STEP))
         for i in range(1, steps):
@@ -1058,8 +1058,12 @@ class LinkSolids:
                         if lo[1] - r > b[1] or hi[1] + r < a[1] or lo[0] - r > c[0] or hi[0] + r < c[0] or lo[2] - r > c[2] or hi[2] + r < c[2]:
                             continue
                         if self._crosses(self._grown(planes), a, b):
-                            return True
-        return False
+                            return (lo, hi)
+        return None
+
+    def body_blocked(self, p, q):
+        """Whether the game's prune cuts the edge p-q: see [method body_hit]."""
+        return self.body_hit(p, q) is not None
 
 
 def link_solids(doc, extra_boxes=()):
@@ -1521,9 +1525,12 @@ def cut_blocked(doc, extra, fixed):
             cut[n] += 1
             strips += 1
             continue
+        hit = solids.body_hit(l[:3], l[3:])
+        pieces = collections.Counter(G.find(k) for k in range(len(G.pts)))
+        what = "" if hit is None else " by a solid %s..%s" % ([round(v, 2) for v in hit[0]], [round(v, 2) for v in hit[1]])
+        print("  body-sealed join %s (pieces of %d and %d points%s): the game's prune body does not fit along it, no line it fits is near and no row of"
+              " floor squares joins it: %s" % ([round(v, 2) for v in l], pieces[G.find(i)], pieces[G.find(j)], what, STRIP_WHY[0]))
         G.union(i, j)
-        print("  body-sealed join %s: the game's prune body does not fit along it, no line it fits is near and no row of"
-              " floor squares joins it: %s" % ([round(v, 2) for v in l], STRIP_WHY[0]))
     if strips:
         print("  body strips: %d body-sealed join(s) given a row of nav floor squares down the line the game's prune body fits along" % strips)
     doc["nav"]["links"] = out[0]

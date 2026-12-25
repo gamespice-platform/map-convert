@@ -1,10 +1,10 @@
-# source texture name<TAB>library set id<TAB>why: pbrmap takes these before name words and colour. Prototype and block-out textures get the Kenney Prototype Textures (CC0, tools/kenney_prototypes.py), never a photo.
+# source texture name<TAB>library set id<TAB>why[<TAB>r,g,b tint when the set is right but too bright]: pbrmap takes these before name words and colour. Prototype and block-out textures get the Kenney Prototype Textures (CC0, tools/kenney_prototypes.py), never a photo.
 tfcustoms/color_grey	Concrete025	flat grey block-out: light concrete, not a grid
 tfcustoms/color_orange	brick_wall_02	flat orange block-out: running-bond red brick, not a grid
 ground/blendsnow_asphault	Snow007C	snow-blended road: snow, not the gravel its colour picked
 ground/blendsnow_tracks_wvt_patch	Snow007C	snow with tyre tracks: snow, not gravel
 concrete/computerwall003d	concrete_wall_008	cp-orange-x3 walls: plain cast concrete, not grass paving on a wall
-concrete/computerwall003	brushed_concrete	cp-orange-x3 floor: plain brushed concrete, not the brown pebble-embedded slab
+concrete/computerwall003	Clay001	the original is flat rust orange, not grey concrete (cp-orange-x3 has its own devgrid row)	1,0.7,0.44
 concrete/computerwall005d	concrete_wall_004	cp-orange-x3 walls: even grey concrete, not the stained Concrete036
 concrete/computerwall006	Concrete009	cp-orange-x3: smooth concrete, not the coarse pebble Concrete011
 models/props_2fort/building_farm01_wall	weathered_planks	2fort farm wall is weathered timber, not blotchy blue-tan paint
@@ -136,7 +136,7 @@ de_chateau/rockf_blend	Rock060	dark rock, not white
 metal/metalgrate011a	worn_shutter	dark slats, not rust blotches
 metal/metalwall030a	Metal015	dull brown-grey metal, not heavy rust
 metal/citadel_metalwall078a	Metal027	dark blue metal, not white speckles
-de_train/train_metalceiling_02	corrugated_iron_02	grey ribbed ceiling metal: the near-black Metal028 drew dim rooms as a hole (surf_meister spawn)
+de_train/train_metalceiling_02	worn_shutter	dark ribbed ceiling metal: corrugated_iron_02 drew it three times too bright, Metal028 near black
 de_train/train_metalceiling_01	worn_shutter	dark ribbed metal, not white speckles
 metal/citadel_tilewall005a	MetalPlates014	blue-grey metal, not terrazzo
 metal/citadel_metalwall063a	Metal031	smooth grey-blue panel, not a grid
@@ -186,7 +186,7 @@ de_cbble/cobbleroad01	cobblestone_floor_08	cobbles, not a checker
 stone/stonewall014a	stone_wall_04	brown stacked stone, not paving
 stone/stonewall006a	stone_wall_04	dressed grey blocks, not pebbles
 stone/stonewall024a	stone_tile_wall	light grey blocks, not white rock
-stone/stonefloor006a	cobblestone_floor_08	stone floor, not loose rocks
+stone/stonefloor006a	cobblestone_floor_08	stone floor, not loose rocks; tinted to the dark original	0.68,0.66,0.7
 wood/woodfloor005a	brown_planks_03	straight planks, not herringbone
 wood/woodfloor007a	weathered_planks	straight planks, not basket parquet
 concrete/concretefloor008a	Concrete044D	plain concrete, no rebar rust
@@ -204,13 +204,34 @@ de_chateau/brcka	red_bricks_04	red brick, not black speckled paint
 composite/buildingset047a	Facade006	grey concrete office front with window rows, not bare plaster
 cs_italy/cobble03	brick_pavement_02	red-brown paving brick, not green crazy paving
 cs_italy/cobble04	cobblestone_pavement	laid cobbles, not granite
-tile/tilewall009b	long_white_tiles	small white wall tiles, not a checker
+tile/tilewall009b	long_white_tiles	small white wall tiles, not a checker; tinted to the grimy original	0.81,0.81,0.79
 models/props_debris/tilewall009b	long_white_tiles	small white wall tiles, not a checker
 wood/woodwall045c	distressed_painted_planks	painted barn planks, not wood chips
-wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing
+wood/milroof005	clay_roof_tiles_03	brown shingles, not near-black roofing; tinted, the set alone is bright orange	0.47,0.54,0.6
 concrete/concreteceiling004a	Concrete043A	dark cast concrete, not block wall
 metal/metalwall003a	corrugated_iron	stock corrugated sheet wall: ribbed light iron, not the rust-blotched Metal056B its colour picked (seen on oxe-battleground)
 plaster/plasterwall034a_c17	Plaster005	pale even plaster: Plaster007's mossy patches repeat as columns up a room wall (seen on daybreak)
 stone/stonewall010	rough_block_wall	grey-tan stone block wall, not the brown floor slabs of stone_pavers
 stone/stonewall015	broken_wall	coursed grey-tan stone wall, not plaster with a few stones in it
 plaster/plasterwall034a	Plaster005	pale even plaster, as plasterwall034a_c17
+concrete/computerwall003b	Clay001	the original is flat rust orange	0.98,0.7,0.48
+concrete/concretewall006	Plaster003	pale yellow plaster wall	1,0.93,0.53
+brick/brickwall004a	Bricks001	dull red brick; red_bricks_04 is orange, Bricks073C grey	1,0.89,0.87
+tile/tile_ceiling_001a	OfficeCeiling001	ceiling tile grid, tinted down from near white	0.81,0.82,0.81
+rubble/ava_edge1	old_planks_02	broken timber edge
+rubble/ava_edge3	weathered_planks	broken plank edge, not a road
+rubble/ava_edge4	weathered_planks	broken plank edge, not a road
+rubble/debrisedge001	concrete_debris	debris edge, not corrugated steel
+rubble/k_rubble1	Rocks008	loose stone rubble
+rubble/donner_rubble1	rocks_ground_01	stone rubble, tinted to the mossy original	0.89,0.94,0.9
+rubble/blend_donner_rubble1_dirtfloor013a	rocks_ground_01	stone rubble, tinted to the mossy original	0.89,0.94,0.9
+rubble/blend_donner_rubble1_rubble001	rocks_ground_01	stone rubble, tinted to the mossy original	0.89,0.94,0.9
+wood/wall001	Wallpaper001A	pale wall covering, not dark planks
+test/color_blue	Plaster003	flat pure test colour	0,0,1
+test/color_red	Plaster003	flat pure test colour	1,0,0
+test/color_green	Plaster003	flat pure test colour	0,1,0
+nature/rockwall007	Rock026	rock face, tinted like the measured ones	0.99,0.75,0.55
+nature/rockwall021e	Rock026	rock face, tinted like the measured ones	0.35,0.33,0.26
+mustafar/rockwall021c	Rock026	rock face, tinted like the measured ones	0.32,0.33,0.29
+perftest/rockcliff02b	Rock026	rock face, tinted like the measured ones	0.32,0.32,0.29
+wicked_custom/facade/rock_facade_1	Rock026	rock face, tinted like the measured ones	0.27,0.27,0.23

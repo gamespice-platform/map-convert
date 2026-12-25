@@ -58,7 +58,7 @@ boharox/lego/thatwayshiny2	pbr_Concrete011
 brick/brickfloor001a	pbr_Bricks030	
 brick/brickwall001a	pbr_pavement_06	
 brick/brickwall003a	pbr_Bricks082B	
-brick/brickwall004a	pbr_Bricks073C	
+brick/brickwall004a	pbr_Bricks001	1,0.89,0.87
 brick/brickwall009a	pbr_Bricks001	
 brick/brickwall014a	pbr_Bricks073C	
 brick/brickwall014l	pbr_Bricks108B	
@@ -202,7 +202,7 @@ composite/buildingset038a	pbr_PaintedPlaster015
 composite/buildingset044a	pbr_PaintedPlaster012	
 composite/buildingset047a	pbr_Facade006	
 composite/buildingset050a	pbr_worn_plaster_wall	
-concrete/computerwall003	pbr_brushed_concrete	
+concrete/computerwall003	pbr_Clay001	1,0.7,0.44
 concrete/computerwall003d	pbr_concrete_wall_008	
 concrete/computerwall005d	pbr_concrete_wall_004	
 concrete/computerwall006	pbr_Concrete009	
@@ -804,7 +804,7 @@ de_train/train_grass_floor_01	pbr_Grass001
 de_train/train_gravel_floor_01	pbr_Ground032	
 de_train/train_largemetal_door_01	pbr_Wood080	
 de_train/train_metalceiling_01	pbr_worn_shutter	
-de_train/train_metalceiling_02	pbr_corrugated_iron_02	
+de_train/train_metalceiling_02	pbr_worn_shutter	
 de_train/train_metalgrate_01	pbr_worn_shutter	
 de_train/train_officetile_01	pbr_long_white_tiles	
 de_train/train_oldbrick_01	pbr_MetalWalkway014	
@@ -1519,7 +1519,7 @@ stone/infflrd	pbr_Rocks003
 stone/infwllftop	pbr_Rock021	
 stone/infwllg	pbr_stone_tile_wall	
 stone/marblefloor001b	pbr_PavingStones087	
-stone/stonefloor006a	pbr_cobblestone_floor_08	
+stone/stonefloor006a	pbr_cobblestone_floor_08	0.68,0.66,0.7
 stone/stonefloor006c	pbr_Rock060	
 stone/stonefloor006d	pbr_Rocks008	
 stone/stonefloor006d_c17	pbr_Rocks008	
@@ -1593,7 +1593,7 @@ tile/tileroof003b	pbr_rock_tile_floor_02
 tile/tileroof004a	pbr_clay_roof_tiles_03	
 tile/tileroof004b	pbr_granite_tile_02	
 tile/tilewall006a	pbr_Tiles136B	
-tile/tilewall009b	pbr_long_white_tiles	
+tile/tilewall009b	pbr_long_white_tiles	0.81,0.81,0.79
 tile/tilewall009d	pbr_Tiles136C	
 vegas/pa-pacman_bottom	pbr_PaintedPlaster004	
 vegas/pa-pacman_feild	pbr_PavingStones004	
@@ -1620,7 +1620,7 @@ wood/milflr002lit	pbr_Planks023A
 wood/milflr003	pbr_dark_planks	
 wood/milroof001	pbr_ThatchedRoof002A	
 wood/milroof002	pbr_RoofingTiles004	
-wood/milroof005	pbr_clay_roof_tiles_03	
+wood/milroof005	pbr_clay_roof_tiles_03	0.47,0.54,0.6
 wood/milwall010	pbr_aerial_wood_snips	
 wood/milwall016	pbr_Wood045	
 wood/milwall017	pbr_wood_inlaid_stone_wall	
@@ -3910,3 +3910,23 @@ zyper/ice_stone	pbr_Snow006
 zyper/new_mapby	pbr_Metal025	
 zyper/ryan_dev/dark_orange2	pbr_Wood069	
 building_template/courtyard_template005c	pbr_rough_plaster_brick_02	
+concrete/computerwall003b	pbr_Clay001	0.98,0.7,0.48
+concrete/concretewall006	pbr_Plaster003	1,0.93,0.53
+tile/tile_ceiling_001a	pbr_OfficeCeiling001	0.81,0.82,0.81
+rubble/ava_edge1	pbr_old_planks_02	
+rubble/ava_edge3	pbr_weathered_planks	
+rubble/ava_edge4	pbr_weathered_planks	
+rubble/debrisedge001	pbr_concrete_debris	
+rubble/k_rubble1	pbr_Rocks008	
+rubble/donner_rubble1	pbr_rocks_ground_01	0.89,0.94,0.9
+rubble/blend_donner_rubble1_dirtfloor013a	pbr_rocks_ground_01	0.89,0.94,0.9
+rubble/blend_donner_rubble1_rubble001	pbr_rocks_ground_01	0.89,0.94,0.9
+wood/wall001	pbr_Wallpaper001A	
+test/color_blue	pbr_Plaster003	0,0,1
+test/color_red	pbr_Plaster003	1,0,0
+test/color_green	pbr_Plaster003	0,1,0
+nature/rockwall007	pbr_Rock026	0.99,0.75,0.55
+nature/rockwall021e	pbr_Rock026	0.35,0.33,0.26
+mustafar/rockwall021c	pbr_Rock026	0.32,0.33,0.29
+perftest/rockcliff02b	pbr_Rock026	0.32,0.32,0.29
+wicked_custom/facade/rock_facade_1	pbr_Rock026	0.27,0.27,0.23

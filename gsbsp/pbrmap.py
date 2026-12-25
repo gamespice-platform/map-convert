@@ -334,12 +334,24 @@ def load_pins(path=PINS):
     return out
 
 
+def load_pin_tints(path=PINS):
+    """{source texture name: "r,g,b"} for the `pins.tsv` rows with a fourth column: the set is right but too bright."""
+    out = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            for row in csv.reader(f, delimiter="\t"):
+                if len(row) >= 4 and row[3] and not row[0].startswith("#"):
+                    out[row[0].lower()] = row[3]
+    return out
+
+
 def build(roots, library=None, out=OUT_DIR, pins=None):
     """Write the addon tier at `out`; returns (names mapped, distinct sets used). A pinned name takes
     its pinned set (ValueError when the library lacks it)."""
     from . import licence    # licence imports this module
     lib = load_library(library)
     pins = load_pins(os.path.join(out, "pins.tsv")) if pins is None else pins
+    pin_tints = load_pin_tints(os.path.join(out, "pins.tsv"))
     picks, tints, flat, grid, sand = {}, {}, [], [], []
     for name, (colour, kind) in sorted(seen(roots).items()):
         sid = pins.get(name.lower())
@@ -359,6 +371,8 @@ def build(roots, library=None, out=OUT_DIR, pins=None):
         if sid is None and rock_face(name) and ROCK_SET in lib:
             picks[name], tints[name] = lib[ROCK_SET], tint_of(colour, lib[ROCK_SET]["colour"])
             continue
+        if sid is not None and name.lower() in pin_tints:
+            tints[name] = pin_tints[name.lower()]
         picks[name] = lib[sid] if sid is not None else pick(lib, category(name, kind), colour, name=name)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "textures.tsv"), "w", encoding="utf-8") as f:

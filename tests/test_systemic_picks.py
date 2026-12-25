@@ -116,13 +116,25 @@ class Systemic(unittest.TestCase):
             self.skipTest("no PBR library")
         sets = texgate.load_sets(lib)
         with open(os.path.join(ROOT, "rules", "pbr", "textures.tsv")) as fh:
-            rows = dict(line.split("\t")[:2] for line in fh if "\t" in line and not line.startswith("#"))
+            cells = [line.rstrip("\n").split("\t") for line in fh if "\t" in line and not line.startswith("#")]
+        rows = {c[0]: c[1] for c in cells}
+        tints = {c[0]: [float(v) for v in c[2].split(",")] for c in cells if len(c) > 2 and c[2]}
         for name, colour in (("concrete/floor_carpet001", (0.21, 0.21, 0.22)), ("concrete/floor_carpet002", (0.45, 0.2, 0.18)),
                              ("concrete/concretefloor002b", (0.73, 0.65, 0.57)), ("concrete/concretewall002b", (0.69, 0.7, 0.69)),
                              ("concrete/concretewall008b", (0.79, 0.78, 0.76)), ("concrete/concretewall013a", (0.55, 0.55, 0.55)),
                              ("metal/citadel_tilefloor016a", (0.12, 0.11, 0.08)), ("metal/ibeam001", (0.4, 0.37, 0.37)),
-                             ("metal/ibeam002", (0.39, 0.36, 0.36))):
-            self.assertLessEqual(texgate.distance(colour, sets[rows[name][len("pbr_"):]][0]), texgate.WRONG, name)
+                             ("metal/ibeam002", (0.39, 0.36, 0.36)), ("de_train/train_metalceiling_02", (0.14, 0.13, 0.12)),
+                             ("concrete/computerwall003", (0.59, 0.24, 0.1)), ("concrete/computerwall003b", (0.57, 0.24, 0.11)),
+                             ("concrete/concretewall006", (0.94, 0.77, 0.43)), ("brick/brickwall004a", (0.48, 0.34, 0.31)),
+                             ("stone/stonefloor006a", (0.39, 0.36, 0.35)), ("tile/tilewall009b", (0.65, 0.63, 0.56)),
+                             ("wood/milroof005", (0.26, 0.18, 0.13)), ("tile/tile_ceiling_001a", (0.78, 0.79, 0.78)),
+                             ("wood/wall001", (0.91, 0.9, 0.83)), ("rubble/ava_edge1", (0.41, 0.39, 0.32)),
+                             ("rubble/ava_edge3", (0.31, 0.27, 0.23)), ("rubble/ava_edge4", (0.29, 0.25, 0.21)),
+                             ("rubble/debrisedge001", (0.51, 0.51, 0.48)), ("rubble/k_rubble1", (0.36, 0.34, 0.31)),
+                             ("rubble/donner_rubble1", (0.47, 0.46, 0.39)), ("nature/rockwall007", (0.62, 0.47, 0.34)),
+                             ("nature/rockwall021e", (0.22, 0.21, 0.16)), ("test/color_blue", (0, 0, 1))):
+            drawn = [a * t for a, t in zip(sets[rows[name][len("pbr_"):]][0], tints.get(name, (1, 1, 1)))]
+            self.assertLessEqual(texgate.distance(colour, drawn), texgate.WRONG, name)
 
 
 if __name__ == "__main__":

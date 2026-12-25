@@ -202,6 +202,10 @@ class Pins(unittest.TestCase):
         for name, sid in pins.items():
             self.assertEqual(rows.get(name), pbrmap.GENERIC + sid, name)
             self.assertIn(pbrmap.GENERIC + sid, free)
+        with open(os.path.join(here, "textures.tsv"), encoding="utf-8") as f:
+            tints = {l.split("\t")[0].lower(): l.rstrip("\n").split("\t")[2] for l in f if not l.startswith("#") and l.count("\t") > 1}
+        for name, tint in pbrmap.load_pin_tints(os.path.join(here, "pins.tsv")).items():
+            self.assertEqual(tints.get(name), tint, name)
 
     def test_owner_footage_picks_stay_fixed(self):
         # Seen in play (modern-shootout): red brick as black noise, an office front as night-lit glass,

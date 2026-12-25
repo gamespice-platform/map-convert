@@ -837,7 +837,8 @@ def _surface_props(s, res, name, flags):
             if faithful and props.get("colour"):
                 # the glow look adds half its tint: twice the texture's own colour keeps a dark sheet dark
                 s.tint = [round(min(2 * v, 1.0), 3) for v in props["colour"][:3]]
-        if why == "solid":    # flagged see-through, but its alpha is opaque: a wall like any other
+        # flagged see-through, but its alpha is opaque, or a materials.tsv `opaque` row says so: a wall like any other
+        if why == "solid" or (why == "row" and not kind):
             props = dict(props, translucent=False, alpha_test=False)
         s.props = dict(props, why=why)
     s.two_sided = props["two_sided"] and not s.glass

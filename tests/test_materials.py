@@ -242,5 +242,28 @@ class DefaultRows(unittest.TestCase):
             self.assertEqual((rs.material(name, "") or {}).get("kind"), kind, name)
 
 
+class OpaqueRow(unittest.TestCase):
+    """A materials.tsv `opaque` row is a decision: the surface loses its see-through flags, so coverage and the gate do not list it."""
+
+    def props(self, kind):
+        from types import SimpleNamespace as NS
+        from gsbsp import mesh
+        flags = {"translucent": True, "alpha_test": False, "additive": False, "two_sided": False}
+        res = NS(properties=lambda n, f: dict(flags), kind=lambda n, g, p: kind)
+        s = NS(glass=None, generic="pbr_x", tint=None, props=None, two_sided=False)
+        mesh._surface_props(s, res, "signs/hazard_yellow001_decal", 0)
+        return s
+
+    def test_an_opaque_row_clears_the_flags(self):
+        self.assertFalse(self.props((None, "row")).props["translucent"])
+
+    def test_no_row_keeps_them(self):
+        self.assertTrue(self.props((None, "opaque")).props["translucent"])
+
+    def test_a_see_through_row_keeps_them(self):
+        s = self.props(("glass", "row"))
+        self.assertEqual((s.glass, s.props["translucent"]), ("glass", True))
+
+
 if __name__ == "__main__":
     unittest.main()

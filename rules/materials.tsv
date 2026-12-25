@@ -12,3 +12,5 @@ EFFECTS/EXIT*	glow
 *VOL_LIGHT*	glow
 *ASSAULT_DOOR_DECAL01*	glass_frosted
 *STRIPE_BLUE*	glass_frosted
+# painted hazard stripes flagged translucent for their worn edge: our stripe set is solid paint
+SIGNS/HAZARD_*_DECAL	opaque

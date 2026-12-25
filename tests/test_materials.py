@@ -2,6 +2,7 @@
 import os
 import struct
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -80,6 +81,17 @@ class Average(unittest.TestCase):
         self.assertEqual(r.water_colour("w/canal"), [0.2, 0.4, 0.0])
         self.assertEqual(r.water_colour("w/bracket"), [0.07, 0.14, 0.12])
         self.assertIsNone(r.water_colour("w/none"))
+
+    def test_a_rule_row_names_the_colour_of_a_water_the_map_ships_loose(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "materials.tsv"), "w") as f:
+                f.write("X/WATER*\t\t#363430\nX/GLASS*\tglass\n")
+            rs = rules.RuleSet([rules.load_tier("game", d)])
+        r = materials.Resolver({}, rs.materials_view(), stock=self.Stock())
+        self.assertEqual(r.water_colour("x/water_fog"), [0.212, 0.204, 0.188])
+        self.assertIsNone(r.water_colour("x/glass01"))
+        self.assertIsNone(r.water_colour("y/water"))
+        self.assertEqual(r.kind("x/glass01", None, {})[0], "glass")
 
     def test_water_without_a_fog_colour_takes_its_painted_texture(self):
         # surf_rebel_resistance_final3: dark teal water blocks drew near white in the default water look

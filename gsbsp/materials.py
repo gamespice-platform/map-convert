@@ -203,7 +203,11 @@ class Resolver:
     def water_colour(self, name):
         """A water material's own colour, sRGB 0-1: its `$fogcolor` (packed keys over the stock ones), else the average
         of its `$basetexture` when that has a hue (a painted water sheet; grey or a normal map says nothing). None
-        without either: the game draws its default water."""
+        without either: the game draws its default water. A `materials.tsv` row's `water` wins: some maps ship their
+        materials loose beside the map, where neither archive has them."""
+        row = self.row(name, "water")
+        if row and row.get("water"):
+            return [round(c, 4) for c in row["water"][:3]]
         stock = stock_game() if self.stock is None else self.stock
         theirs = stock.material(name)[0] if stock else None
         keys = dict(theirs or {}, **(vmt_record(self.pak, name) or {}))

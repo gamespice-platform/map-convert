@@ -9,7 +9,7 @@ Each tier is a directory of tables, a JSON file with the same tables, or both:
 | `models` | `models.tsv` | regex on the model path | stand-in id and its credit (`standins` format); `lib/<id>+2` adds two quarter turns to the fitted facing |
 | `sounds` | `sounds.tsv` | regex on the sound name | stand-in id (empty = silent on purpose) |
 | `classes` | `classes.tsv` | class name, or `prefix*` | treatment, meaning, component |
-| `materials` | `materials.tsv` | texture name glob or generic id | `kind`: a see-through look (`materials.KINDS`) or `opaque`, overriding what the material's own record implies |
+| `materials` | `materials.tsv` | texture name glob or generic id | `kind`: a see-through look (`materials.KINDS`) or `opaque`, overriding what the material's own record implies; then `water`: the `#rrggbb` a water surface is drawn in |
 | `roles` | `roles.tsv` | `class` or `class[key=regex]` (class may end in `*`) | `role`: what the game calls the entity; `regen` writes the matches to the manifest's `roles` |
 
 The highest tier with any matching row answers, and inside a tier the most specific row; so a map's
@@ -343,7 +343,7 @@ class RuleSet:
         return _TexView(self)
 
     def material(self, name, generic):
-        """The highest tier's `materials.tsv` row for the texture (a glob on its name, else its generic id) as {kind}, or None."""
+        """The highest tier's `materials.tsv` row for the texture (a glob on its name, else its generic id) as {kind, water}, or None."""
         n = str(name or "").upper()
         for t in self._high_first():
             best = None
@@ -354,11 +354,12 @@ class RuleSet:
                     best = (len(key), cells)
             if best is not None:
                 self.used["materials"][name] = t.name
-                cells = best[1] if isinstance(best[1], (list, tuple)) else [best[1].get("kind", "")] if isinstance(best[1], dict) else []
+                cells = best[1] if isinstance(best[1], (list, tuple)) else [best[1].get("kind", ""), best[1].get("water", "")] if isinstance(best[1], dict) else []
                 kind = cells[0] if cells else ""
                 if kind and kind not in _materials.KINDS:
                     raise ValueError("materials row %s: kind %r is not one of %s" % (name, kind, ", ".join(_materials.KINDS)))
-                return {"kind": kind}
+                water = cells[1].strip() if len(cells) > 1 else ""
+                return {"kind": kind, "water": texturemap.parse_tint(water, "materials row %s" % name) if water else None}
         return None
 
     def materials_view(self):

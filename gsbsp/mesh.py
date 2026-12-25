@@ -30,7 +30,7 @@ keeps its exact plane normal; `rendermode 10`, an alpha render mode at `renderam
 `func_brush` that starts disabled are not drawn. The 3D skybox
 (`skybox_of`, `sky_scale`) is Airdrift's too: its room's faces are moved out and scaled up around the
 world origin as the engine draws them, flagged `sky3d`, and never collide. Its see-through cards (translucent or
-additive) are not drawn: the sky shows instead. Left in Airdrift for now:
+additive) are not drawn: the sky shows instead; an alpha-tested one (a tree line) is a cut-out as anywhere. Left in Airdrift for now:
 packed textures (never shipped) and coplanar brush merging. The map's own baked light
 (`lightmap.py`) is imported: a second UV set per vertex into RGB9E5 atlas pages.
 
@@ -980,7 +980,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         s.water_colour = res.water_colour(name) if s.water and res is not None else None
         s.decal = None if s.water else decal_kind(s.generic)
         s.glass = None if s.water or s.decal else glass_kind(s.generic, cls)
-        if res is not None and not s.water and not s.decal and not sky3d and _reads_properties(hit, res, name, flags):
+        if res is not None and not s.water and not s.decal and (not sky3d or res.properties(name).get("alpha_test")) and _reads_properties(hit, res, name, flags):
             _surface_props(s, res, name, flags)
         s.displacement = disp
         s.collide = disp and not sky3d

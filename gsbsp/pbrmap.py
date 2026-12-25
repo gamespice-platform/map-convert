@@ -64,8 +64,8 @@ MADE = {"pavement": ("pav", "cobble"), "pavingstones": ("pav", "cobble"), "tile"
 
 # A source rock or cliff face takes solid natural rock only: by the word `rock` and nearest colour alone it took a tiled
 # rock floor, a pebble bed or a dry-stone wall (de_dust/rockwall01 drew as slate floor tiles on banocanyon, 2026-12-22).
-_ROCK_FACE = re.compile(r"rock(?!et)|cliff")
-_ROCK_LAID = re.compile(r"brick|tile|floor|path|cobble|pav|road|gravel|ground|pebble")
+_ROCK_FACE = re.compile(r"rock(?!et)|cliff|cave_?wall")
+_ROCK_LAID = re.compile(r"brick|tile|floor|(?<!cliff_)path|cobble|pav|road|gravel|ground|pebble")
 SOLID_ROCK = ("Rock022", "Rock026", "Rock038", "Rock049", "Rock050", "Rock060", "cliff_side", "rock_face",
               "rock_face_03", "rock_face_04", "rock_boulder_dry", "marble_rock_02")
 # The set a measured rock face is written with, tinted to the original's colour: bright, with the most relief.

@@ -128,7 +128,7 @@ props/hazardstrip001a	gs_hazard_yellow	diagonal hazard stripes, our own drawn se
 nature/rocks_red_grass	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)
 nature/rocks_red_grass_wvt_patch	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)
 stone/stonefloor011a	cobblestone_pavement	small dark cobbles, not climbing-wall holds
-concrete/concretefloor016a	concrete_pavement_02	square concrete slabs, not a climbing wall
+concrete/concretefloor016a	concrete_tiles_02	square concrete slabs, not a climbing wall
 de_aztec/stonework05	stone_wall	irregular pale stone blocks, not a mosaic
 de_dust/rockwall01	aerial_ground_rock	brown rock, not white
 nature/rockwall009b	aerial_ground_rock	tan rock, not white
@@ -146,7 +146,7 @@ nature/blendproddirtgrass	grass_path_3	light tan dirt and grass, not a plaster w
 nature/blendcliffgrass001a	Rock038	grey cliff rock, not a plaster wall
 metal/metalfloor003a	Metal038	plain grey plate, not chequer
 nature/blendgrassgravel001a	Grass001	grass, not tree bark
-nature/blendgrassgravel003a	Grass001	grass, not tree bark
+nature/blendgrassgravel003a	Grass003	olive grass, not tree bark
 de_tides/tides_grass_a	Grass001	grass, not tree bark
 nature/grassfloor003a	grass_path_3	dry grass ground, not tree bark
 nature/blenddirtgrass001b	Ground045	dark dirt, not orange leaf stripes
@@ -239,3 +239,37 @@ metal/citadel_metalwall072c	gs_shard_strips	near black upright strips, not one f
 de_train/train_metalceiling_02	Metal020	near black grimy metal: worn_shutter drew it brown, ribbed and evenly lit	0.22,0.21,0.2
 cs_havana/ground01grass	Ground047	patchy dark grass	0.8,1,0.81
 models/combine_citadel/combine_citadel001	gs_shard_strips	dark navy upright panels, not one flat grey	0.31,0.49,0.68
+concrete/concretefloor037b	Concrete044D	worn poured slab, not stacked layers
+concrete/concretefloor037c	Concrete044D	worn poured slab, not stacked layers
+concrete/concretefloor006a	Concrete044D	worn poured slab, not stacked layers
+stone/stonewall040f	worn_mossy_plasterwall	weathered render, not masonry	0.8,0.82,0.89
+props/tarpaperroof002a	Concrete044D	flat tar paper, not roof tiles	0.75,0.75,0.74
+props/rubberroof002a	Concrete044D	flat rubber sheet, not roof tiles	0.66,0.62,0.56
+concrete/concretewall001c	plastered_wall	pale smooth wall
+concrete/concretewall064a	dirty_concrete	stained concrete
+concrete/concretewall064b	dirty_concrete	stained concrete
+concrete/concretewall002a	concrete_layers_02	board-marked concrete	0.74,0.75,0.69
+concrete/concretewall059e	concrete_wall_004	stained panelled concrete	0.71,0.72,0.7
+concrete/concretewall051a	Concrete012	brown stained concrete	0.72,0.69,0.61
+brick/brickwall031b	Bricks003	grey-brown old brick
+brick/brickwall048a	Bricks011	brown brick	0.76,0.64,0.51
+brick/brickwall048i	Bricks011	brown brick	0.71,0.59,0.47
+building_template/building_template003b	white_stucco_02	plain stucco	0.78,0.76,0.73
+building_template/building_template021a	Concrete044D	plain dark concrete	0.77,0.78,0.77
+stone/stonefloor_inn01	cobblestone_floor_07	laid cobbles	0.89,0.93,1
+tile/tileroof003a	clay_roof_tiles_03	dull red roof tiles	0.66,0.83,1
+metal/forest_metal_04c	corrugated_iron_02	corrugated sheet
+plaster/weathered_plaster01a	white_stucco_02	plain stucco
+nature/cliff_path01a	Rock026	cliff face	0.44,0.42,0.37
+nature/cliff04a	Rock026	cliff face	0.44,0.42,0.37
+fork/cliff04c	Rock026	cliff face, the grey-brown of the original	0.44,0.42,0.37
+fork/cliff04c_skybox	Rock026	cliff face, the grey-brown of the original	0.44,0.42,0.37
+island/cave_cavewallgrass	Rock026	cave rock	0.66,0.7,0.68
+island/cave_cavewallsand	Rock026	cave rock	0.66,0.7,0.68
+island/islandcavewall	Rock026	cave rock	0.66,0.7,0.68
+card/skybox_ground_001_to_002	Grass003	forest seen from above, not mud	0.78,0.77,1
+card/skybox_ground_002_to_003	grass_path_3	fields seen from above, not mud	0.75,0.84,0.94
+forest/blend_cliff_grass	grass_path_3	dry grass over cliff: the base texture is forest/grass01
+forest/blend_cliff_grass_nodet	grass_path_3	dry grass over cliff: the base texture is forest/grass01
+forest/blend_cliff_grass_short_wvt_patch	grass_path_3	dry grass over cliff: the base texture is forest/grass01
+forest/blend_grass_002_mud_001	Grass003	olive grass, not tree bark

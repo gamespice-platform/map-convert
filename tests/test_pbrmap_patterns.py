@@ -58,7 +58,7 @@ class Patterns(unittest.TestCase):
             self.assertNotEqual(pbrmap.pick(self.lib, "stone", (0.45, 0.47, 0.44), name=name)["id"], "Rock062")
 
     def test_a_rock_face_takes_solid_rock_never_a_laid_floor(self):
-        for name in ("de_dust/rockwall01", "nature/cliffface001a"):
+        for name in ("de_dust/rockwall01", "nature/cliffface001a", "nature/cliff_path01a"):
             self.assertTrue(pbrmap.rock_face(name))
             self.assertEqual(pbrmap.pick(self.lib, "stone", (0.3, 0.27, 0.23), "rock", name)["id"], "Rock026")
         for name in ("cncr04s/rock/stonebricks1", "rock/rock_tile_floor", "props/rocket"):

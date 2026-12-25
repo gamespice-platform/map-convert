@@ -3,6 +3,9 @@
 # Wrong kind (2026-12-21, converter props): a word inside a longer name chose the kind (s-tree-tsign was a tree, weapon-stripper a rifle, hedge-hog a bush, wall_console a vending machine, stone_window a boulder). These rows name the thing itself; NONE draws an own block of the measured size, which reads better than the wrong object
 # Winter trees: HL2's poplar and oak are leafless; a name-matched tree was a leafy pine or oak (cs_chupong_mountain)
 ^tree_poplar_01$	^fxbaretreetall$	5.84	21.34	5.33	cyl	463c32
+# A wall cupboard or a terracotta pot drew a flat untextured toy-kit cabinet (zs_lens roam 2026-12-25, 17 flat-colour flags)
+^(furniturecupboard\d+\w?|cupboard\d)$	^ph_painted_wooden_cabinet$	0.67	0.58	0.34	box	6a5030
+^terracotta\d+$	^ph_planter_pot_clay$	0.33	0.3	0.33	cyl	a0603c
 # Purpose-built or same-kind models for what shape matching alone got wrong (a wall as cliff rock, a flue as a wrench).
 ^doorway16_stone$	^fxwaystone$	1.35	2.13	0.42	box	8a8880
 ^(doorway16_stone_arched|entarch1)$	^fxwayarched$	1.34	2.15	0.38	box	8a8880

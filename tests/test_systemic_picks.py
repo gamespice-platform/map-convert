@@ -52,6 +52,11 @@ class Systemic(unittest.TestCase):
         for name in ("wndb", "wndb_interior", "wndc", "wndc_interior", "wndc2", "wndc2_interior"):
             self.assertIn(rows["models/props_windows/%s.mdl" % name][1], sets, name)
 
+    def test_cupboards_and_clay_pots_are_no_flat_toy_cabinet(self):
+        # the furniture kit has no textures at all: zs_lens drew a pot and a cupboard as flat-colour cabinets
+        self.assert_picked({"furniturecupboard001a": "ph_painted_wooden_cabinet", "cupboard1": "ph_painted_wooden_cabinet",
+                            "terracotta01": "ph_planter_pot_clay"})
+
     def assert_picked(self, want):
         rows = {}
         for m, r in picks().items():

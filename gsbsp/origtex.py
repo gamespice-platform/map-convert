@@ -28,8 +28,10 @@ def safe(material):
     return re.sub(r"[^a-z0-9_.-]+", "_", reader.clean_material(material).lower())[:80] or "unnamed"
 
 
-def pak_material(pak, material, max_side=0):
-    """PNG-ready (w, h, px) of a material the map's own pakfile packs, or None. `pak` is {lowercase name: bytes}."""
+def pak_material(pak, material, max_side=0, also=()):
+    """PNG-ready (w, h, px) of a material the map's own pakfile packs, or None. `pak` is {lowercase name: bytes}.
+    A vmt may draw a vtf the map does not carry (a custom material or a `_wvt_patch` over stock textures):
+    `also` (content folders, base game) is where that vtf is looked up."""
     path = reader.clean_material(material).lower().replace("\\", "/")
     raw = pak.get("materials/%s.vmt" % path)
     if raw is None:
@@ -38,6 +40,10 @@ def pak_material(pak, material, max_side=0):
     if raw is not None:
         base = vtf.base_texture(raw.decode("latin-1"))
         tex = pak.get("materials/%s.vtf" % base) if base else None
+        for other in also if base and tex is None else ():
+            tex = other.get("materials/%s.vtf" % base)
+            if tex is not None:
+                break
     else:
         tex = pak.get("materials/%s.vtf" % path)
     if tex is None:
@@ -54,6 +60,8 @@ def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
     pak = bsp.read_pak([], only=(".vmt", ".vtf"))
     loose = origmodels.Sources(pak, content) if content else None
     cache = cache if cache is not None else vpk.TextureCache(max_side=max_side)
+    game = [cache.game] if hasattr(cache.game, "get") else []
+    also = ([loose] if loose else []) + game
     root = os.path.join(outdir, DIR)
     found, missing, written = {}, set(), {}
     for s in doc["surfaces"]:
@@ -61,10 +69,10 @@ def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
         if m not in found and m not in missing:
             name = safe(m)
             png = None
-            hit = pak_material(pak, m, max_side)
+            hit = pak_material(pak, m, max_side, also)
             src = "pak"
             if not hit and loose:
-                hit, src = pak_material(loose, m, max_side), "content"
+                hit, src = pak_material(loose, m, max_side, game), "content"
             if hit:
                 png = vtf.png(*hit)
             elif cache.game:

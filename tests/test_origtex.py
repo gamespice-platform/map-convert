@@ -45,6 +45,15 @@ class OrigTex(unittest.TestCase):
             with open(os.path.join(d, doc["surfaces"][1]["orig"]), "rb") as f:
                 self.assertEqual(f.read(), b"PNGBASE")
 
+    def test_pak_vmt_drawing_a_base_game_vtf(self):
+        pak = {"materials/custom/blend_wvt_patch.vmt": b'"LightmappedGeneric"\n{\n"$basetexture" "Stock/Grass"\n}\n'}
+        cache = Cache()
+        cache.game = {"materials/stock/grass.vtf": vtf_rgba()}
+        doc = {"surfaces": [{"material": "custom/blend_wvt_patch"}]}
+        with tempfile.TemporaryDirectory() as d:
+            rec = origtex.ship(doc, FakeBsp(pak), d, cache=cache)
+            self.assertEqual((rec["textures"], rec["missing"]), (1, []))
+
     def test_loose_content_folder_between_pak_and_base(self):
         with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as addon:
             os.makedirs(os.path.join(addon, "Materials", "Custom"))

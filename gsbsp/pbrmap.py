@@ -51,7 +51,8 @@ PATTERNED = {"terrazzo": "terrazzo", "hexagon": "hex", "hexagonal": "hex", "mosa
 # Sets whose photo reads as something else at map scale, never picked by colour (a pin still takes them): Rock062's bright
 # veins read as water caustics on harrington's and map D's hills (owner footage 2026-12-05). PaintedBricks005 is black
 # paint worn to white flecks: as "brick" it drew modern-shootout's brown building as black noise (footage 2026-12-22).
-MISREAD = frozenset(("Rock062", "PaintedBricks005"))
+MISREAD = frozenset(("Rock062", "PaintedBricks005",
+                     "climbing_wall", "climbing_wall_02", "climbing_wall_base"))    # bouldering walls, holds and all
 
 # Laid or built surfaces, and flowers: a blend displacement is open ground or a cliff, so it takes a set whose id holds one of
 # these words only for a name that holds one of its stems. By colour alone 20,000 m2 of dry grass drew as a paved grid

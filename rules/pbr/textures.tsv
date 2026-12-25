@@ -116,7 +116,7 @@ building_template/building_template007n	pbr_PaintedPlaster006
 building_template/building_template008a	pbr_PaintedPlaster006	
 building_template/building_template008a_extramossy	pbr_exterior_wall_cladding_03	
 building_template/building_template008a_mossy	pbr_PaintedPlaster006	
-building_template/building_template008b	pbr_climbing_wall_02	
+building_template/building_template008b	pbr_PaintedPlaster008	
 building_template/building_template008d	pbr_white_stucco_02	
 building_template/building_template008e	pbr_PaintedPlaster015	
 building_template/building_template010a	pbr_PaintedPlaster006	
@@ -139,7 +139,7 @@ building_template/building_template017n	pbr_decrepit_wallpaper
 building_template/building_template019a	pbr_rough_block_wall	
 building_template/building_template019f	pbr_worn_plaster_wall	
 building_template/building_template021a	pbr_wood_peeling_paint_weathered	
-building_template/building_template021b	pbr_climbing_wall_02	
+building_template/building_template021b	pbr_PaintedPlaster008	
 building_template/building_template021c	pbr_wood_peeling_paint_weathered	
 building_template/building_template021j	pbr_wood_peeling_paint_weathered	
 building_template/building_template022b	pbr_plastered_wall_02	
@@ -230,7 +230,7 @@ concrete/concretefloor014a	pbr_hangar_concrete_floor
 concrete/concretefloor015a	pbr_concrete_layers_02	
 concrete/concretefloor015a_c17	pbr_concrete_layers_02	
 concrete/concretefloor016a	pbr_concrete_pavement_02	
-concrete/concretefloor016a_shinyish	pbr_climbing_wall_base	
+concrete/concretefloor016a_shinyish	pbr_concrete_layers_02	
 concrete/concretefloor019a	pbr_concrete_wall_004	
 concrete/concretefloor019a_c17	pbr_concrete_wall_004	
 concrete/concretefloor020a	pbr_Concrete029	
@@ -258,8 +258,8 @@ concrete/concretefloor037c	pbr_concrete_layers
 concrete/concretefloor038a	pbr_Concrete028	
 concrete/concretefloor038b	pbr_Concrete044C	
 concrete/concretefloor038c	pbr_Concrete044C	
-concrete/concretefloor039a	pbr_climbing_wall_02	
-concrete/concretefloor039a_fix	pbr_climbing_wall_02	
+concrete/concretefloor039a	pbr_Concrete022	
+concrete/concretefloor039a_fix	pbr_Concrete022	
 concrete/concretefloor039b	pbr_concrete_wall_004	
 concrete/concretefloor039b_fix	pbr_concrete_wall_004	
 concrete/concretestair001a	pbr_concrete_wall_004	
@@ -274,7 +274,7 @@ concrete/concretewall002b	pbr_Concrete034
 concrete/concretewall002c	pbr_concrete_layers_02	
 concrete/concretewall003a	pbr_concrete_debris	
 concrete/concretewall004a	pbr_Concrete036	
-concrete/concretewall004b	pbr_climbing_wall_02	
+concrete/concretewall004b	pbr_concrete_slab_wall_02	
 concrete/concretewall004c	pbr_Concrete012	
 concrete/concretewall006a	pbr_plastered_wall	
 concrete/concretewall007a	pbr_concrete_wall_009	
@@ -294,7 +294,7 @@ concrete/concretewall015a	pbr_Concrete034
 concrete/concretewall015b	pbr_Concrete034	
 concrete/concretewall016c	pbr_concrete_wall_009	
 concrete/concretewall018a	pbr_concrete_wall_004	
-concrete/concretewall019a	pbr_climbing_wall_base	
+concrete/concretewall019a	pbr_concrete_layers_02	
 concrete/concretewall020a	pbr_Concrete036	
 concrete/concretewall021c	pbr_Concrete008	
 concrete/concretewall022a	pbr_Concrete002	
@@ -341,14 +341,14 @@ concrete/concretewall059f	pbr_Concrete043B
 concrete/concretewall060c	pbr_plastered_wall_04	
 concrete/concretewall060f	pbr_Concrete036	
 concrete/concretewall061b	pbr_concrete_layers	
-concrete/concretewall062a	pbr_climbing_wall_base	
+concrete/concretewall062a	pbr_Concrete007	
 concrete/concretewall063a	pbr_concrete_debris	
 concrete/concretewall064a	pbr_concrete_slab_wall	
 concrete/concretewall064b	pbr_concrete_wall_001	
 concrete/concretewall064c	pbr_plastered_wall_04	
 concrete/concretewall064d	pbr_Concrete036	
 concrete/concretewall065a	pbr_concrete_wall_004	
-concrete/concretewall065c	pbr_climbing_wall_base	
+concrete/concretewall065c	pbr_concrete_layers_02	
 concrete/concretewall066a	pbr_wood_textured_concrete	
 concrete/concretewall071a	pbr_Concrete030	
 concrete/concretewall071c	pbr_Concrete044C	
@@ -367,7 +367,7 @@ concrete/metalwall001b_cheap	pbr_Metal020
 concrete/milflr001	pbr_Concrete022	
 concrete/milgrate001	pbr_Concrete023	
 concrete/milwall002	pbr_Concrete002	
-concrete/milwall007	pbr_climbing_wall_02	
+concrete/milwall007	pbr_concrete_slab_wall_02	
 concrete/offflrasnow	pbr_snow_02	
 concrete/offflrb	pbr_Concrete017	
 concrete/offtrima	pbr_Concrete019	
@@ -465,7 +465,7 @@ cs_italy/framed05sn	pbr_square_tiles_02
 cs_italy/ironmetal01	pbr_Metal028	
 cs_italy/marketwall01a	pbr_weathered_peeling_timber	
 cs_italy/marketwall01c	pbr_Gravel013	
-cs_italy/marketwall01d	pbr_climbing_wall_02	
+cs_italy/marketwall01d	pbr_stone_tiles_02	
 cs_italy/marketwall02	pbr_medieval_wall_01	
 cs_italy/marketwall06	pbr_preconcrete_wall_001	
 cs_italy/marketwall06b	pbr_grey_plaster_03	
@@ -604,7 +604,7 @@ de_aztec/stonework05	pbr_stone_wall
 de_aztec/stonework05a	pbr_gray_rocks	
 de_aztec/wood_plank_7	pbr_plank_flooring	
 de_cbble/cobbleroad01	pbr_cobblestone_floor_08	
-de_cbble/concrete01	pbr_climbing_wall_base	
+de_cbble/concrete01	pbr_concrete_layers_02	
 de_cbble/cratebig01	pbr_embedded_plank_flooring	
 de_cbble/cratebig01b	pbr_old_planks_02	
 de_cbble/cratebig01c	pbr_Wood016	
@@ -620,7 +620,7 @@ de_cbble/outwall04b	pbr_stone_wall
 de_cbble/pi_wood3	pbr_WoodSiding003	
 de_cbble/telepole01	pbr_Planks023B	
 de_cbble/trim01	pbr_plastered_wall_04	
-de_cbble/trim04	pbr_climbing_wall_02	
+de_cbble/trim04	pbr_PaintedPlaster008	
 de_cbble/trim05	pbr_wood_peeling_paint_weathered	
 de_cbble/trimwall01	pbr_PaintedPlaster014	
 de_cbble/woodbeam01	pbr_dark_wooden_planks	
@@ -1251,7 +1251,7 @@ plaster/infwlla	pbr_PaintedPlaster014
 plaster/infwllg	pbr_exterior_wall_cladding_03	
 plaster/infwlli	pbr_PaintedPlaster015	
 plaster/infwllm	pbr_white_rough_plaster	
-plaster/milwall002	pbr_climbing_wall_02	
+plaster/milwall002	pbr_PaintedPlaster008	
 plaster/milwall004	pbr_Plaster005	
 plaster/offwllb	pbr_white_stucco_02	
 plaster/offwllc	pbr_exterior_wall_cladding_03	
@@ -2538,7 +2538,7 @@ de_nuke/nukcemwalla	pbr_Bricks019
 de_nuke/nukconcretewalla	pbr_Concrete034	
 de_nuke/nukconcretewallc	pbr_Rock026	
 de_nuke/nuke_ceiling_02	OfficeCeiling001	
-de_nuke/nukfloora	pbr_climbing_wall_base	
+de_nuke/nukfloora	pbr_Concrete022	
 de_nuke/nukfloorb	pbr_Tiles135D	
 de_nuke/nukibeamb	pbr_rusty_metal	
 de_nuke/nukmetwallab	pbr_white_stucco_02	

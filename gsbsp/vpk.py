@@ -116,7 +116,7 @@ class BaseGame:
     """All installed archives as one file system; the first archive holding a path wins."""
 
     def __init__(self, root=None):
-        self.root = root or DEFAULT_ROOT
+        self.root = root or os.environ.get("GS_BASEGAME") or DEFAULT_ROOT
         self.sets = [Vpk(p) for p in find_dirs(self.root)]
 
     def __bool__(self):

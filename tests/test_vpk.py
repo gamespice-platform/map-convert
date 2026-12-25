@@ -84,6 +84,15 @@ class VpkTest(unittest.TestCase):
         with self.assertRaises(vpk.VpkError):
             vpk.Vpk(p)
 
+    def test_default_root_follows_env(self):
+        old = os.environ.get("GS_BASEGAME")
+        os.environ["GS_BASEGAME"] = self.tmp.name
+        try:
+            self.assertEqual(vpk.BaseGame().root, self.tmp.name)
+            self.assertEqual(vpk.BaseGame("/x").root, "/x")
+        finally:
+            os.environ.pop("GS_BASEGAME") if old is None else os.environ.update(GS_BASEGAME=old)
+
     def test_cache_png_and_repo_refusal(self):
         self.write(True)
         g = vpk.BaseGame(self.root)

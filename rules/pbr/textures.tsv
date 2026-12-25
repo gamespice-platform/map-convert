@@ -921,6 +921,7 @@ hostel/metal/01	pbr_MetalWalkway005
 island/cave_cavewallgrass	pbr_Rock026	0.66,0.7,0.68
 island/cave_cavewallsand	pbr_Rock026	0.66,0.7,0.68
 island/islandcavewall	pbr_Rock026	0.66,0.7,0.68
+island/water/caustics	pbr_sand_01	0.42,1,0.94
 komaokc/metal2	pbr_MetalPlates015A	
 lights/fluorescentcool003a	pbr_PaintedPlaster017	
 lights/fluorescentwhite001a	pbr_snow_02	

@@ -269,6 +269,7 @@ fork/cliff04c_skybox	Rock026	cliff face, the grey-brown of the original	0.44,0.4
 island/cave_cavewallgrass	Rock026	cave rock	0.66,0.7,0.68
 island/cave_cavewallsand	Rock026	cave rock	0.66,0.7,0.68
 island/islandcavewall	Rock026	cave rock	0.66,0.7,0.68
+island/water/caustics	sand_01	lagoon floor: sand seen through cyan water, not dry sand	0.42,1,0.94
 card/skybox_ground_001_to_002	Grass003	forest seen from above, not mud	0.78,0.77,1
 card/skybox_ground_002_to_003	grass_path_3	fields seen from above, not mud	0.75,0.84,0.94
 forest/blend_cliff_grass	grass_path_3	dry grass over cliff: the base texture is forest/grass01

@@ -1,5 +1,6 @@
 """Hand-modelled stand-ins for fixtures no free library carries (water cooler, towel rack, shower tray, poster board,
-address sign, tiered fountain, plush doll, light fittings, hedges, cattails, leafless winter trees). Blender, headless:
+address sign, tiered fountain, plush doll, light fittings, hedges, cattails, leafless winter trees, long grass, board fences,
+concrete drains, forest edges). Blender, headless:
 
     blender -b --factory-startup --python tools/models/fixtures.py -- <library models dir> [id ...]
 
@@ -652,6 +653,129 @@ def build_bare_tree_wide():
     return bare_tree(9, (24.645, 22.798, 22.043), 0.95, 0.32, 13, 0.52, 0.45)
 
 
+def board_fence(length):
+    """A trail fence: weathered upright boards of uneven height on two rails, posts behind."""
+    rnd = random.Random(int(length * 100))
+    h, d = 1.23, 0.25
+    woods = [mat("fence_wood%d" % k, c, 0.95) for k, c in enumerate(((112, 100, 84), (97, 86, 72), (126, 114, 98)))]
+    for z in (0.32, 0.88):
+        box("rail", (length, 0.05, 0.10), (0, 0.0, z), woods[1])
+    posts = max(int(round(length / 2.44)), 1)
+    for i in range(posts + 1):
+        box("post", (0.11, 0.11, 1.16), (-length / 2 + 0.055 + i * (length - 0.11) / posts, d / 2 - 0.055, 0.58), woods[1])
+    count = int(round(length / 0.19))
+    step = length / count
+    for i in range(count):
+        top = h if i == 0 else rnd.uniform(1.09, h)
+        box("board", (step * rnd.uniform(0.80, 0.93), 0.028, top), (-length / 2 + step * (i + 0.5), -d / 2 + 0.05, top / 2),
+            woods[rnd.randrange(3)])
+    bpy.data.objects["board"].location.y = -d / 2 + 0.014
+    return (length, h, d)
+
+
+def concrete_pipe(length, across, wall=0.1):
+    """An open length of concrete drain lying along X."""
+    m = mat("pipe_concrete", (146, 142, 132), 0.95)
+    dark = mat("pipe_inside", (96, 93, 86), 0.95)
+    r, sides = across / 2, 28
+    q = r * (1.0 - 2 * wall)
+    ring = [(math.cos(i * math.tau / sides), math.sin(i * math.tau / sides)) for i in range(sides)]
+    verts = [(x, c * k, r + s * k) for x, k in ((-length / 2, r), (length / 2, r), (length / 2, q), (-length / 2, q)) for c, s in ring]
+    skin, bore = [], []
+    for band in range(4):
+        for i in range(sides):
+            j, a, b = (i + 1) % sides, band * sides, (band + 1) % 4 * sides
+            (bore if band == 2 else skin).append([a + i, b + i, b + j, a + j])
+    for name, faces, material in (("pipe", skin, m), ("bore", bore, dark)):
+        _quads(name, verts, faces, material)
+    return (length, across, across)
+
+
+def build_grass_tuft():
+    """A wide patch of long grass, 104 triangles: maps place thousands."""
+    rnd = random.Random(5)
+    w, h, d = 3.66, 1.03, 3.34
+    sets = [([], [], mat("grass_blade%d" % k, c, 0.95)) for k, c in enumerate(((94, 106, 52), (116, 124, 66)))]
+    for i in range(52):
+        a, r = i * math.tau * 0.382, math.sqrt((i + 0.5) / 52)
+        x, y = math.cos(a) * r * (w / 2 - 0.25), math.sin(a) * r * (d / 2 - 0.25)
+        way, lean, top, half = rnd.uniform(0, math.tau), rnd.uniform(0.05, 0.25), rnd.uniform(0.55, 1.0) * h, rnd.uniform(0.05, 0.09)
+        turn = rnd.uniform(0, math.pi)
+        sx, sy = math.cos(turn) * half, math.sin(turn) * half
+        tx, ty = x + math.cos(way) * lean, y + math.sin(way) * lean
+        verts, faces, _m = sets[i % 2]
+        base = len(verts)
+        verts += [(x - sx, y - sy, 0.0), (x + sx, y + sy, 0.0), (tx + sx * 0.15, ty + sy * 0.15, top), (tx - sx * 0.15, ty - sy * 0.15, top)]
+        faces.append([base, base + 1, base + 2, base + 3])
+    for verts, faces, m in sets:
+        _quads("blades", verts, faces, m)
+    return (w, h, d)
+
+
+def forest_wall(length, depth, height, bend):
+    """A strip of dense forest edge, trees in three rows rising to the back, along X. `bend` is how far its ends curve back
+    (toward +Y). A dark core closes the gaps so no sky shows through below the crowns."""
+    rnd = random.Random(int(length * 10 + bend * 100))
+    half, thick = length / 2, max(depth - bend, 0.6)
+    core = mat("forest_core", (34, 44, 24), 0.98)
+    greens = [mat("forest_leaf%d" % k, c, 0.95) for k, c in enumerate(((58, 78, 36), (76, 98, 45), (97, 117, 58)))]
+    trunk = mat("forest_trunk", (70, 60, 47), 0.95)
+    leaf = [([], []) for _g in greens]
+    bark = ([], [])
+    low, high = (-half, -depth / 2, 0.0), (half, depth / 2, height)
+
+    def put(p):
+        return tuple(min(max(p[k], low[k]), high[k]) for k in range(3))
+
+    def curve(x):
+        return -depth / 2 + bend * (x / half) ** 2
+
+    for row, share in enumerate((0.48, 0.80, 1.0)):
+        back = thick * (0.15 + 0.35 * row)
+        tall = height * share
+        cuts = 12
+        verts, faces = [], []
+        for i in range(cuts + 1):
+            x = -half + length * i / cuts
+            y = curve(x) + back + thick * 0.12
+            verts += [put((x, y, 0.0)), put((x, y, tall * rnd.uniform(0.70, 0.84)))]
+            if i:
+                faces.append([2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 1])
+        _quads("core%d" % row, verts, faces, core)
+        trees = max(int(round(length / (3.2 + 0.5 * row))), 2)
+        for t in range(trees):
+            cx = -half + length * (t + 0.5 + rnd.uniform(-0.2, 0.2)) / trees
+            top = tall if t == trees // 2 else tall * rnd.uniform(0.84, 1.0)
+            wide = length / trees * 0.72
+            foot = curve(cx) + back
+            base = len(bark[0])
+            bark[0].extend(put(p) for p in ((cx - 0.13, foot - 0.1, 0), (cx + 0.13, foot - 0.1, 0), (cx + 0.09, foot - 0.1, top * 0.6),
+                                            (cx - 0.09, foot - 0.1, top * 0.6)))
+            bark[1].append([base, base + 1, base + 2, base + 3])
+            start = 0.12 * tall if row == 0 else height * (0.48, 0.80)[row - 1] * 0.55
+            for i in range(int(44 * (top - start) / 6.0) + 12):
+                # Crown: full through the middle, narrowing to the top; lighter leaves high and to the front.
+                v = rnd.random()
+                z = start + (top - start) * v
+                reach = wide * math.sqrt(max(1.0 - v ** 2.4, 0.03))
+                x = cx + rnd.uniform(-1, 1) * reach
+                side = -1 if rnd.random() < 0.6 else 1
+                y = curve(min(max(x, -half), half)) + back + side * rnd.uniform(0.05, 0.3) * thick
+                size, turn = rnd.uniform(0.35, 0.75), rnd.uniform(0, math.tau)
+                g = min(max(int(v * 2.2 + rnd.uniform(-0.6, 0.9)), 0), 2)
+                verts, faces = leaf[g]
+                base = len(verts)
+                for c in range(5):
+                    a = turn + c * math.tau / 5
+                    k = size * rnd.uniform(0.6, 1.15)
+                    verts.append(put((x + math.cos(a) * k, y + rnd.uniform(-0.25, 0.25), z + math.sin(a) * k * 0.8)))
+                faces.append([base, base + 1, base + 2, base + 3, base + 4])
+    for (verts, faces), m in zip(leaf, greens):
+        _quads("crowns", verts, faces, m)
+    _quads("trunks", bark[0], bark[1], trunk)
+    return (length, height, depth)
+
+
 BUILDERS = {
     "fxsignarrowl": build_sign_arrow_left, "fxsignarrowr": build_sign_arrow_right,
     "fxsignarrowlsm": build_sign_arrow_left_small, "fxsignarrowrsm": build_sign_arrow_right_small,
@@ -670,6 +794,19 @@ BUILDERS = {
 
 
 BUILDERS.update({"fxsandbag%s" % k: (lambda v=v: sandbags(*v[:3], **v[3])) for k, v in SANDBAGS.items()})
+
+BUILDERS.update({
+    "fxgrasstuft": build_grass_tuft,
+    "fxboardfence": lambda: board_fence(2.58), "fxboardfencemid": lambda: board_fence(4.88),
+    "fxboardfencelong": lambda: board_fence(9.85),
+    "fxconcretepipe": lambda: concrete_pipe(2.14, 1.65), "fxconcretepipethin": lambda: concrete_pipe(2.56, 1.30),
+    "fxconcretepipewide": lambda: concrete_pipe(2.56, 2.50),
+    "fxforestwallflat": lambda: forest_wall(19.51, 0.9, 15.85, 0.0),
+    "fxforestwalllong": lambda: forest_wall(19.51, 3.33, 15.85, 2.43),
+    "fxforestwallshort": lambda: forest_wall(9.75, 3.33, 15.85, 2.43),
+    "fxforestwallbend": lambda: forest_wall(19.51, 10.65, 15.85, 9.76),
+    "fxforestwallbendshort": lambda: forest_wall(9.75, 10.8, 17.3, 9.76),
+})
 
 
 def main():

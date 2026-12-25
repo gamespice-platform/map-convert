@@ -3,6 +3,44 @@
 # Wrong kind (2026-12-21, converter props): a word inside a longer name chose the kind (s-tree-tsign was a tree, weapon-stripper a rifle, hedge-hog a bush, wall_console a vending machine, stone_window a boulder). These rows name the thing itself; NONE draws an own block of the measured size, which reads better than the wrong object
 # Winter trees: HL2's poplar and oak are leafless; a name-matched tree was a leafy pine or oak (cs_chupong_mountain)
 ^tree_poplar_01$	^fxbaretreetall$	5.84	21.34	5.33	cyl	463c32
+# Forest maps (gm_fork, gm_bigisland, zs_verystill 2026-12-25): a dead tree drew a leafy pine, a full spruce a thin sapling, a board fence and a drain pipe nothing or an air duct, a hedge a flower pot, and the far tree line flat blocks
+^tree_dead01$	^fxbaretreetall$	6.5	13.5	6.1	cyl	463c32
+^tree_dead02$	^fxbaretreetall$	5.3	10.5	5.0	cyl	463c32
+^tree_dead0[34]\w*$	^fxbaretreewide$	5.8	7.9	4.3	cyl	463c32
+^tree_pine_large$	^sf_pine_tree_ps1_low_poly_d71cee$	5.8	11.2	5.7	cyl	2a3a24
+^tree_pine04_lowdetail_cluster(_skybox)?$	^sf_pine_tree_ps1_low_poly_d71cee$	13.3	11.8	13.9	cyl	2a3a24
+^forestwall\w*$	^fxforestwall\w*$	0.9	15.85	19.5	box	3a4a2a
+^tree_generic$	^sf_oak_tree_6468dd$|^sf_leaf_tree\w+$	8	8	8	cyl	4a6a34
+^(tree_generic_big|epictree_small)$	^ph_jacaranda_tree$|^sf_leaf_tree\w+$|^sf_oak_tree_6468dd$	15	15	15	cyl	4a6a34
+^epictree(_big)?$	^sf_jungle_tree_\w+$|^ph_jacaranda_tree$	28	30	28	cyl	3a5a28
+^grass_tri$	^fxgrasstuft$	3.3	1.0	3.7	box	4a7a30
+^ferns?0\d\w*$	^ph_fern_02$	2	0.6	2	cyl	3a6a30
+^(bailey|cocos)_palm_\w+$	^sf_coconut_palm_\w+$|^sf_coconut_tree_\w+$	3.4	7.4	3.5	cyl	4a6a34
+^banana_palm$	^ph_pachira_aquatica_01$|^sf_real_bush_62618c$|^sf_stylized_bush_9d9ce7$	3.2	2.3	3.3	cyl	4a6a34
+^rocks_(xlarge|medium|small)\d+(_veg)?$	^dm_rockcluster[123]$|^ph_boulder_01$|^ph_namaqualand_boulder_0[2-5]$	3.9	2.7	7.3	box	707068
+^fence_trail_\d+$	^fxboardfence\w*$	0.25	1.23	4.88	box	6a5a48
+^concrete_pipe\d+[a-d]?$	^fxconcretepipe\w*$	2.14	1.65	1.65	cyl	8a8a84
+^canal_bridge_railing01$	^dm_bridgerailing$	0.06	0.61	25.7	box	7a7870
+^canal_bars001$	^dm_irongate$|^ph_large_iron_gate$	0.24	8.55	7.33	box	4a4844
+^(log|fallentree_dry01)$	^ph_dead_tree_trunk$|^ph_dead_tree_trunk_02$	3.3	0.43	0.43	cyl	5a4a3a
+^sawmill_logs$	^fxlogpile$|^dm_fencelogstack$	3.5	1.15	1.5	box	5a4a3a
+^generator_static01a$	^ph_portable_generator$|^dm_generatortrailer$	2.4	1.5	1.2	box	7a8078
+^(powerbox|signalbox_01)$	^ph_utility_box_0[12]$|^ph_power_box_01$	0.2	1.28	0.45	box	6a6c6a
+^acunit0[12]$	^ph_exterior_aircon_unit$|^sf_industrial_air_conditioner_\w+$	1.2	2.4	2.6	box	8a8c88
+^forklift_body$	^sf_forklift_ts_\w+$|^dm_forkliftmachine$	1.6	3.2	2.9	box	c08020
+^gaspump001a$	^sf_gas_pump_\w+$	0.8	1.2	0.85	box	8a3028
+^(gate_door03|silo_door01_static)$	^ph_rollershutter_door$	0.12	2.45	2.46	box	5a5e60
+^shelves$	^dm_woodshelves$	1.57	1.07	0.31	box	6a5a48
+^(hedgerow0\d\w*|bush_wide_0\d|busch0\d)$	^fxhedge\w*$	2	1.2	0.6	box	4a6a34
+^(ah_ash_tree\w*|baum01)$	^sf_leaf_tree\w+$|^sf_oak_tree_6468dd$	10	14	10	cyl	4a6a34
+^(powerplanttank|oiltank01)$	NONE	2	1.5	2	cyl	6a6c6a
+^(substation_circuitbreaker03\w*|flatcar|interior_fence00(3f|4c)|exterior_fence_notbarbed002[ab]|forklift_fork)$	NONE	2	1.5	2	box	6a6c6a
+^canal_bridge0(1|3c|4)$	NONE	17.6	3.9	11	box	5a4a3e
+^(ladderwood|table_shed|desk_console2)$	NONE	0.9	0.7	1.8	box	6a5a48
+^(handrail0[12]_\w+|railing_(large|small)|bridge_railing)$	^dm_handrail$|^dm_handraillong$|^dm_handrailrise$	0.1	0.8	2.5	box	5a5e60
+^card(0|1b|4)$	NONE	1	0.5	1	box	7a7468
+^(litter\d+_f\d+|debris_00\d_brightness)$	^dm_litterflat$	1	0.05	1	box	7a7468
+^snack_machine2$	^sf_japan_vending_machine\w+$	0.8	1.8	0.8	box	5a5e60
 # A wall cupboard or a terracotta pot drew a flat untextured toy-kit cabinet (zs_lens roam 2026-12-25, 17 flat-colour flags)
 ^(furniturecupboard\d+\w?|cupboard\d)$	^ph_painted_wooden_cabinet$	0.67	0.58	0.34	box	6a5030
 ^terracotta\d+$	^ph_planter_pot_clay$	0.33	0.3	0.33	cyl	a0603c

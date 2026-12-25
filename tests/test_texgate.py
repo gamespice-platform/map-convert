@@ -102,6 +102,19 @@ class TestOwnDrawnSets(unittest.TestCase):
         self.assertEqual(texgate.classify(doc, {}, sets)["devgrid"], {})
 
 
+class TestWorlds(unittest.TestCase):
+    def test_both_repository_layouts(self):
+        """Zombie Zone packs each world on its own; the gate read none of its 44."""
+        with tempfile.TemporaryDirectory() as root:
+            for rel in ("worlds/dm_a/dm_a.json", "world/zz_world_zm_b/zm_b.json", "world/zz_world_zm_b/zm_b.coverage.json", "world/zz_world_zm_b/x.json"):
+                path = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("{}")
+            got = texgate.worlds(root)
+            self.assertEqual([(m, bool(c)) for m, _p, c in got], [("zm_b", True), ("dm_a", False)])
+
+
 class TestBlendFirstLayer(unittest.TestCase):
     def test_colour_picks_first_layer_only(self):
         lib = {
@@ -119,6 +132,52 @@ class TestBlendFirstLayer(unittest.TestCase):
             self.assertEqual(pbrmap.choose_layers("nature/blendsandgrass008a")[0]["id"], "sand_wet")
         finally:
             pbrmap.library = old
+
+    def lib(self, *rows):
+        lib = {i: {"id": i, "colour": c, "cats": {cat}, "idcats": {cat}, "toks": set(toks.split())} for i, c, cat, toks in rows}
+        old = pbrmap.library
+        pbrmap.library = lambda: lib
+        self.addCleanup(setattr, pbrmap, "library", old)
+
+    def test_the_textures_say_which_layer_is_the_base(self):
+        """sunken_resort, gm_balkans, gm_bigisland: the name's order drew sand as cliff and rock as grass."""
+        sand, cliff = "nature/sandfloor009a", "nature/cliffface002a"
+        self.assertEqual([c for c, _w in pbrmap.layers("nature/blendrocksand008d", [sand, cliff])], ["ground", "stone"])
+        self.assertEqual([c for c, _w in pbrmap.layers("nature/blendrocksand008d", [cliff, sand])], ["stone", "ground"])
+        self.assertEqual([c for c, _w in pbrmap.layers("nature/blendrocksand008d")], ["stone", "ground"])
+        self.assertEqual([c for c, _w in pbrmap.layers("lg/blend_terre04_4_roche02", ["lg/roche/roche02", "lg/terre/terre04_4"])],
+                         ["stone", "ground"])
+        # a layer the name leaves out comes from its texture
+        self.assertEqual([c for c, _w in pbrmap.layers("x/blend_grass", ["x/dirt01", "x/grass01"])], ["ground", "grass"])
+
+    def test_colour_tells_rock_from_snow(self):
+        """gm_boreas drew 75 km2 of dark rock as snow; its pak has no VMT to read the textures from."""
+        self.lib(("Snow", (0.9, 0.9, 0.95), "snow", "snow"), ("Rocky", (0.3, 0.3, 0.3), "stone", "stone"))
+        ids = lambda c: [e["id"] for e in pbrmap.choose_layers("nature/blendsnowcave02", c)]  # noqa: E731
+        self.assertEqual(ids((0.29, 0.27, 0.26)), ["Rocky", "Snow"])
+        self.assertEqual(ids((0.8, 0.8, 0.85)), ["Snow", "Rocky"])
+
+    def test_second_layer_takes_its_own_colour(self):
+        self.lib(("sand", (0.7, 0.7, 0.6), "ground", "sand"), ("green", (0.25, 0.33, 0.15), "grass", "grass"),
+                 ("dry", (0.5, 0.45, 0.3), "grass", "grass"))
+        got = lambda c2: pbrmap.choose_layers("n/blendsandgrass", (0.7, 0.7, 0.6), None, c2)[1]["id"]  # noqa: E731
+        self.assertEqual((got(None), got((0.5, 0.46, 0.32))), ("green", "dry"))
+
+    def test_a_far_category_gives_way_to_a_near_one(self):
+        """rp_southside's tar roofs drew as red clay tiles: `roof` holds nothing grey."""
+        self.lib(("clay_roof", (0.6, 0.35, 0.25), "roof", "clay roof"), ("Asphalt", (0.25, 0.25, 0.25), "asphalt", "asphalt"),
+                 ("Grate002", (0.2, 0.2, 0.2), "metal", "grate"), ("Sheet", (0.8, 0.8, 0.8), "metal", "metal"))
+        self.assertEqual(pbrmap.choose("city/roof02", (0.24, 0.24, 0.23))["id"], "Asphalt")
+        self.assertEqual(pbrmap.choose("city/roof02", (0.58, 0.36, 0.27))["id"], "clay_roof")
+        self.assertEqual(pbrmap.choose("city/grate01", (0.8, 0.8, 0.8))["id"], "Grate002")
+
+    def test_sets_that_read_as_one_thing_need_its_name(self):
+        for i, name, ok in (("ThatchedRoof002A", "props/roof_concrete", False), ("ThatchedRoof002A", "x/thatch01", True),
+                            ("Grate001", "lg/conteneur_gris1", False), ("Grate001", "metal/metalgrate013a", True)):
+            self.assertEqual(pbrmap.pickable({"id": i, "toks": set()}, name), ok, (i, name))
+        wall = {"id": "concrete_wall_004", "toks": {"concrete", "wall"}}
+        self.assertFalse(pbrmap.pickable(wall, "concrete/concretefloor031a"))
+        self.assertTrue(pbrmap.pickable(wall, "concrete/concretewall031a"))
 
     def test_open_ground_never_takes_a_laid_floor(self):
         def e(i, colour, cat, *toks):

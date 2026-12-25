@@ -182,6 +182,23 @@ class Resolver:
         self.average(name)
         return self._cache.get(("uniform", name), False)
 
+    def layers(self, name):
+        """What a blend material mixes: `{"names": [base texture, second texture], "colour2": the second's average}`,
+        each only when known; {} for a material without a `$basetexture2`. The base is the one at vertex alpha 0."""
+        stock = stock_game() if self.stock is None else self.stock
+        keys = dict((stock.material(name)[0] if stock else None) or {}, **(vmt_record(self.pak, name) or {}))
+        second = keys.get("$basetexture2")
+        if not second:
+            return {}
+        out = {"names": [vtf.base_texture('"$basetexture" "%s"' % t) or "" for t in (keys.get("$basetexture", ""), second)]}
+        data = self.pak.get("materials/%s.vtf" % out["names"][1])
+        if data is None and stock:
+            data = stock.get("materials/%s.vtf" % out["names"][1])
+        t = self._texture({}, data, solid=True) if data is not None else None
+        if t and t.get("colour"):
+            out["colour2"] = [round(c, 4) for c in t["colour"][:3]]
+        return out
+
     def water_colour(self, name):
         """A water material's own colour, sRGB 0-1: its `$fogcolor` (packed keys over the stock ones), which is what
         the surface shows; the average of its texture is a normal map's and says nothing. None without one."""

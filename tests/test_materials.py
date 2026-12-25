@@ -53,6 +53,16 @@ class Average(unittest.TestCase):
         self.assertEqual(self.average("x/patch", over), red)
         self.assertIsNone(self.average("x/unknown"))
 
+    def test_a_blend_names_both_its_textures(self):
+        """The base is what alpha 0 shows, whatever order the material's name has."""
+        text = '"WorldVertexTransition"\n{\n"$basetexture" "x/sand"\n"$basetexture2" "x/cliff"\n}\n'
+        packed = pak(**{"x/blendcliffsand": (text, None), "x/cliff": (vmt().replace("%s", "x/cliff"), [255] * 16)})
+        got = materials.Resolver(packed, stock=self.Stock()).layers("x/blendcliffsand")
+        self.assertEqual(got["names"], ["x/sand", "x/cliff"])
+        for a, b in zip(got["colour2"], (200, 40, 40)):
+            self.assertAlmostEqual(a, b / 255, places=2)
+        self.assertEqual(materials.Resolver(packed, stock=self.Stock()).layers("x/cliff"), {})
+
     def test_alpha_is_coverage_only_on_a_see_through_material(self):
         half = [255] * 8 + [0] * 8
         masked = pak(**{"x/shine": (vmt().replace("%s", "x/shine"), half)})

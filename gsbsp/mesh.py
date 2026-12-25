@@ -43,7 +43,8 @@ The binary (`gs-bsp-mesh`, version 1; version 2 when the map carries lighting), 
   the atlas page `lightmap_page`, and the manifest's `lightmap` record (pages of RGB9E5
   texels, `page_width` wide, stored in the same blob). A v1 reader ignores both;
 - a displacement of a `blend` material adds `alpha_offset`: `vertex_count` float32, the vertex's blend
-  between the material's two layers (the surface's `free` at 0, `free2` at 1);
+  between the material's two layers (the surface's `free` at 0, `free2` at 1). Its `layers` are the names of the base
+  and second source texture and `colour2` the second's average, where a record gives them;
 - then `index_count` uint32 triangle indices into that surface's vertices;
 - a hull is `point_count` float32 triples and `plane_count` float32 quads (nx, ny, nz, d with
   n.p <= d inside), in metres and Godot axes.
@@ -328,13 +329,14 @@ def _sky_face(bsp, f, off, sky):
 class Surface:
     __slots__ = ("model", "entity", "classname", "targetname", "material", "generic", "tint",
                  "colour", "uniform", "texels", "water", "water_colour", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
-                 "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden")
+                 "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden", "layers", "colour2")
 
     def __init__(self, model, entity, classname, targetname, material):
         self.model, self.entity, self.classname, self.targetname = model, entity, classname, targetname
         self.material = material
         self.generic, self.tint, self.colour, self.texels = None, None, None, None
         self.uniform = False
+        self.layers = self.colour2 = None
         self.water_colour = None
         self.water = self.displacement = self.collide = self.sky3d = False
         self.glass = self.decal = None
@@ -1001,6 +1003,9 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
             s.colour = (res.average(name) if res is not None else None) or srgb(bsp.texdata[td][0:3])
             s.uniform = res is not None and res.uniform(name)
             s.texels = [tw, th]
+            if disp and res is not None and "blend" in name.lower():
+                mixed = res.layers(name)
+                s.layers, s.colour2 = mixed.get("names"), mixed.get("colour2")
         tw, th = tw / uv_scale, th / uv_scale
         # A cutout kind (bars, grate, fence) is generated as a square tile whatever the source texture's
         # shape (512x128 metalrail), so both axes divide by the geometric mean or the bars stretch.
@@ -1132,7 +1137,7 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
             rec["lightmap_page"] = s.page
         if s.emissive:
             rec["emissive"] = True
-        for k in ("targetname", "tint", "colour", "water_colour", "texels", "chunk"):
+        for k in ("targetname", "tint", "colour", "water_colour", "texels", "chunk", "layers", "colour2"):
             v = getattr(s, k)
             if v:
                 rec[k] = v
@@ -1221,6 +1226,7 @@ def read(prefix):
         s.water_colour = rec.get("water_colour")
         s.texels, s.chunk = rec.get("texels"), rec.get("chunk")
         s.hidden, s.uniform = rec.get("hidden", False), rec.get("uniform", False)
+        s.layers, s.colour2 = rec.get("layers"), rec.get("colour2")
         n = rec["vertex_count"]
         pos = struct.unpack_from("<%df" % (3 * n), blob, rec["position_offset"])
         nor = struct.unpack_from("<%df" % (3 * n), blob, rec["normal_offset"])

@@ -148,10 +148,13 @@ def classify(doc, coverage=None, sets=None, wrong=WRONG, min_area=MIN_AREA):
 
 
 def worlds(repo, ids=()):
-    """[(id, manifest path, coverage path or None)] of a map repository's worlds."""
+    """[(id, manifest path, coverage path or None)] of a map repository's worlds: `worlds/<id>/<id>.json`, or
+    `world/<game>_world_<id>/<id>.json` where each world is a pack of its own (Zombie Zone)."""
     out = []
-    for path in sorted(glob.glob(os.path.join(repo, "worlds", "*", "*.json"))):
+    for path in sorted(glob.glob(os.path.join(repo, "worlds", "*", "*.json")) + glob.glob(os.path.join(repo, "world", "*_world_*", "*.json"))):
         mid = os.path.basename(os.path.dirname(path))
+        if os.path.basename(os.path.dirname(os.path.dirname(path))) == "world":
+            mid = mid.split("_world_", 1)[1]
         if os.path.basename(path) != mid + ".json" or (ids and mid not in ids):
             continue
         cov = path[:-len(".json")] + ".coverage.json"

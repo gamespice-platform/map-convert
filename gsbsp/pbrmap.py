@@ -102,9 +102,9 @@ NAMES = [
     ("tile", r"tile|tiles|tilefloor|checker|bathroom|kitchen"),
     ("woodfloor", r"parquet|woodfloor|wood_floor|hardwood"),
     ("wood", r"wood|plank|planks|door|crate|barrel|log|bark|timber|board|cabinet|desk|shelf|furniture"),
-    ("grass", r"grass|lawn|moss|leaf|leaves|foliage|ivy|hedge|bush|plant"),
-    ("ground", r"dirt|sand|mud|gravel|soil|path|terrain|ground|beach|swamp"),
-    ("stone", r"rock|cliff|stone|cave|granite|marble|cobble|slate|paving|courtyard"),
+    ("grass", r"grass|lawn|moss|leaf|leaves|foliage|ivy|hedge|bush|plant|herbe"),
+    ("ground", r"dirt|sand|mud|gravel|soil|path|terrain|ground|beach|swamp|terre(?!s)|grnd"),
+    ("stone", r"rock|roche(?!s?ter)|cliff|stone|cave|granite|marble|cobble|slate|paving|courtyard"),
     # `[a-z]*roof`: the word rule needs a word start and a roof is `tarpaperroof002a`, `rubberroof002a`
     ("roof", r"[a-z]*roof|shingle|thatch"),
     ("concrete", r"concrete|cement|conc|cinder|pavement|sidewalk|curb|bunker|cmu"),
@@ -221,13 +221,9 @@ def _keyword(material, cat):
     return None
 
 
-def layers(material):
-    """The two library categories (with their name word) a `blend` terrain texture mixes, in name order
-    (`blendcliffgrass001a` -> stone from `cliff`, then grass), or [] for a name that is not a blend."""
-    name = str(material or "").lower().replace("\\", "/").rsplit("/", 1)[-1]
-    if "blend" not in name:
-        return []
-    text = name.replace("blend", "", 1)
+def _terrain(text):
+    """The library categories a terrain texture's own name holds, each with its word, in name order. Words count
+    anywhere in the name (`islandgravel`), as terrain names run together."""
     hits = []
     for c, p in NAMES:
         if c in ("wood", "plaster", "metal", "fabric", "tile"):
@@ -240,7 +236,29 @@ def layers(material):
         if c not in seen_c:
             seen_c.add(c)
             out.append((c, w))
-    return out[:2]
+    return out
+
+
+def layers(material, textures=None):
+    """The two library categories (with their name word) a `blend` terrain texture mixes, base layer first, or [] for a
+    name that is not a blend. Name order (`blendcliffgrass001a`: stone from `cliff`, then grass) is only a guess:
+    `textures`, the names of the material's base and second texture, say which is which (the base of
+    `blendrocksand008d` is `sandfloor009a`) and name a layer the material's own name leaves out."""
+    name = str(material or "").lower().replace("\\", "/").rsplit("/", 1)[-1]
+    if "blend" not in name:
+        return []
+    out = _terrain(name.replace("blend", "", 1))[:2]
+    if not textures or len(textures) < 2:
+        return out
+    base, second = (_terrain(str(t or "").lower().rsplit("/", 1)[-1])[:1] for t in textures[:2])
+    if len(out) == 2:
+        a, b = out[0][0], out[1][0]
+        first, last = base[0][0] if base else None, second[0][0] if second else None
+        if first == b or first != a and last == a:
+            out.reverse()
+    elif out and base and second:
+        out = base + second
+    return out
 
 
 def rock_face(material):
@@ -255,19 +273,44 @@ def tint_of(colour, average):
     return ",".join("%g" % round(min(1.0, c / max(a, 0.001)), 2) for c, a in zip(colour[:3], average[:3]))
 
 
+# Sets that read as one particular thing (id start -> what the source name must hold): by colour alone a grey concrete roof
+# drew as thatch, a dark plaster wall as peeling planks and a shipping container as a drain grate.
+ONLY_FOR = {"ThatchedRoof": r"thatch|straw|hay", "wood_peeling_paint": r"wood|plank|board", "patterned_clay": r"clay|adobe",
+            "Grate": r"grat|grid|grill|vent|drain|mesh|walk"}
+_FLAT = re.compile(r"pavement|floor|road|roof|ground|sidewalk")     # what lies flat is no masonry wall
+
+
 def pickable(e, name=None):
-    """Whether colour may pick the set `e` for the source `name`: never a MISREAD set, and a PATTERNED one
-    only for a name that holds its pattern's word."""
+    """Whether colour may pick the set `e` for the source `name`: never a MISREAD set, a PATTERNED one only for a
+    name that holds its pattern's word, an ONLY_FOR one for its words, a wall for nothing that lies flat."""
     if e["id"] in MISREAD:
         return False
     low = str(name or "").lower()
+    if any(e["id"].startswith(k) and not re.search(rx, low) for k, rx in ONLY_FOR.items()):
+        return False
+    if "wall" in e["toks"] and "wall" not in low and _FLAT.search(low.rsplit("/", 1)[-1]):
+        return False
     return all(w in low for w in e.get("pattern", ()))
 
 
-def pick(lib, cat, colour, word=None, name=None):
+SAME_WORD = {"herbe": "grass", "roche": "rock"}     # a source word -> the word the library's ids use
+STRICT_WORDS = frozenset(("grate", "pipe", "sand"))      # what these name shows in the shape, not the colour: never widened
+FAR = 0.2           # sRGB distance at which a set reads as another material (texgate.WRONG)
+# Where a measured colour may look when every set of its category is FAR from it: a tar roof is no clay tile,
+# a black-painted wall no white plaster.
+ALIKE = {"roof": ("asphalt", "concrete"), "plaster": ("concrete",), "asphalt": ("concrete",), "concrete": ("asphalt",)}
+
+
+def _off(e, colour):
+    return sum((a - b) ** 2 for a, b in zip(colour, e["colour"])) ** 0.5
+
+
+def pick(lib, cat, colour, word=None, name=None, measured=False):
     """The set of category `cat` nearest `colour` (sRGB, Euclidean); any category when `cat` has none.
     A set the library's id puts in `cat` beats one only a tag does (a tree bark is tagged grass), and one whose id holds `word` beats the rest.
-    Sets `pickable` refuses for the source `name` are left out."""
+    Sets `pickable` refuses for the source `name` are left out. For a `measured` colour the word, then the category, gives
+    way (`ALIKE`) when all it holds is FAR from the colour and the wider pool has a set at most half as far
+    (a STRICT_WORDS word never does)."""
     lib = {k: e for k, e in lib.items() if pickable(e, name)}
     if cat == "stone" and rock_face(name):
         solid = [lib[k] for k in SOLID_ROCK if k in lib]
@@ -276,8 +319,15 @@ def pick(lib, cat, colour, word=None, name=None):
             return min(solid, key=lambda e: (sum((a - b) ** 2 for a, b in zip(colour, e["colour"])), e["id"]))
     pool = [e for e in lib.values() if cat in e["cats"]]
     pool = [e for e in pool if cat in e["idcats"]] or pool
+    whole = pool
+    word = SAME_WORD.get(word, word)
     if word:
         pool = [e for e in pool if word in e["toks"]] or pool
+    if measured and pool and word not in STRICT_WORDS:
+        for wider in (whole, whole + [e for c in ALIKE.get(cat, ()) for e in lib.values() if c in e["idcats"]]):
+            near = min(_off(e, colour) for e in pool)
+            if near > FAR and min(_off(e, colour) for e in wider) <= near / 2:
+                pool = wider
     while not pool and cat in WIDEN:
         cat = WIDEN[cat]
         pool = [e for e in lib.values() if cat in e["cats"]]
@@ -553,23 +603,34 @@ def choose(material, colour, kind_hint=None):
     # A flat black dev tile has no material to find: the nearest dark set is a speckled photo.
     if cat is None and colour and max(colour) <= FLAT_BLACK:
         return None
-    return pick(lib, cat, colour, _keyword(material, cat), material)
+    return pick(lib, cat, colour, _keyword(material, cat), material, bool(colour))
 
 
-def choose_layers(material, colour=None):
+TYPICAL = {"grass": (0.25, 0.33, 0.15), "snow": (0.85, 0.87, 0.9)}    # a layer's colour when nothing measured it
+TYPICAL_GROUND = (0.45, 0.42, 0.36)
+
+
+def choose_layers(material, colour=None, textures=None, colour2=None):
     """The two library entries a blend texture mixes (first at vertex alpha 0), or []. The first layer is
-    the set nearest `colour`, the surface's reflectivity, which comes from the base texture alone (bright
-    desert sand took a dark wet beach set when every layer used the typical colour); the second layer,
-    which no colour describes, is its category's typical set."""
+    the set nearest `colour`, which comes from the base texture alone (bright desert sand took a dark wet beach set
+    when every layer used the typical colour), the second the one nearest `colour2`, its category's typical
+    colour when it was not measured. `textures` is the material's base and second texture (`layers`)."""
     lib = library()
     if lib is None:
         return []
-    low = str(material or "").lower()
+    low = " ".join([str(material or "").lower()] + [str(t or "").lower() for t in textures or ()])
     lib = {k: e for k, e in lib.items() if all(any(w in low for w in MADE[t]) for t in e["toks"] if t in MADE)} or lib
-    out = []
-    for i, (c, w) in enumerate(layers(material)):
-        typical = (0.45, 0.42, 0.36) if c != "grass" else (0.25, 0.33, 0.15)
-        out.append(pick(lib, c, (colour if i == 0 and colour else typical), w, material))
+    named = layers(material, textures)
+
+    def draw(pair):
+        return [pick(lib, c, measured or TYPICAL.get(c, TYPICAL_GROUND), w, material, bool(measured))
+                for (c, w), measured in zip(pair, (colour, colour2))]
+    out = draw(named)
+    if len(named) == 2 and colour and not (textures and any(_terrain(str(t).lower().rsplit("/", 1)[-1]) for t in textures)):
+        # nothing names the base texture: its colour still tells rock from snow
+        other = draw(named[::-1])
+        if _off(out[0], colour) > FAR and _off(other[0], colour) < _off(out[0], colour) / 2:
+            return other
     return out
 
 

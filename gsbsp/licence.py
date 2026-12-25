@@ -183,7 +183,7 @@ def _blend_records(s, table=None, pin=None):
     `pin` is a map's, game's or pins.tsv row for the texture: `a+b` names both layers, a lone `a` the first
     (the base texture the surface's colour describes) and the second stays the one the name implies."""
     out = []
-    for e in pbrmap.choose_layers(s.get("material"), s.get("colour")) if pbrmap.ENABLED else []:
+    for e in pbrmap.choose_layers(s.get("material"), s.get("colour"), s.get("layers"), s.get("colour2")) if pbrmap.ENABLED else []:
         r = {"generic": pbrmap.GENERIC + e["id"], "colour": _snap(s.get("colour") or [0.5, 0.5, 0.5]), "how": "blend", "kind": "pbr",
              "source": e["source"], "url": e["url"], "author": e["author"], "licence": e["licence"], "file": "pbr/" + e["id"],
              "metres": pbrmap.set_metres(e["id"])}

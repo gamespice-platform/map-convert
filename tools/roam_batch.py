@@ -41,6 +41,7 @@ SHEET = "roam_fp_sheet.png"
 KEEP = (SHEET, "roam.mp4", "coverage.png", "report.json")
 NO_GPU = 76
 SHOT_MAX = 3500  # gs_game_visual_qa.sh stops one shot on the box after this
+MIN_TIMEOUT = 6000  # one capture's limit covers the GPU queue and the file copy; at 885 s all of them were killed before rendering (2026-12-25)
 INFRA_LIMIT = 6  # captures in a row that did not come back before the run stops (about half an hour with INFRA_WAIT)
 INFRA_WAIT = 330  # gpu.sh refuses a box at once for 300 s after two missed answers (GPU_DOWN_S), so an earlier retry is refused too
 
@@ -159,7 +160,9 @@ class Batch:
 
     def env(self):
         return {"GSBSP_STORE": os.path.join(self.a.mapsrc, "store"), "GS_MAP_DIR": os.path.join(self.a.root, "gs-map"),
-                "GS_MAP_CONVERT": CONVERT, "GS_PY": sys.executable + " -P", "MODEL_STORE": self.a.model_store}
+                "GS_MAP_CONVERT": CONVERT, "GS_PY": sys.executable + " -P", "MODEL_STORE": self.a.model_store,
+                # without the base game an original comes out untextured (ctf-bball2), and ~ is the runner's, not the sources'
+                "GS_BASEGAME": os.environ.get("GS_BASEGAME") or os.path.join(self.a.mapsrc, "basegame")}
 
     def stage(self, mid, row, local, log):
         """Reason the converted pack could not be staged, or ""."""
@@ -191,7 +194,7 @@ class Batch:
         # The upload counts against the shot wait (23 min against the default 25 on 2026-12-21), so the wait is the batch's own limit.
         rc = self.sh(["env", "-C", game, "timeout", str(self.a.timeout), "bash", "tools/map_roam.sh", "--maps", ",".join(ids), "--map-count", str(len(ids)),
                       "--local-packs", os.path.join(stage, "local"), "--orig-packs", os.path.join(stage, "orig"), "--no-judge", "--require-gpu"],
-                     log, {"GPU_SHOT_WAIT": str(max(60, self.a.timeout - SHOT_MAX))}, self.a.timeout + 600)
+                     log, shot_env(self.a.timeout), self.a.timeout + 600)
         try:
             # the next capture deletes it, and it is the only record of why this one ended
             kept = shutil.copyfile(os.path.join(shots, "capture.log"), log[:-4] + ".capture.log")
@@ -341,6 +344,12 @@ class Batch:
         return 1 if any(self.state[m]["state"] != "current" for m in rows if (not only or m in only) and self.a.pack in ("", rows[m]["pack"])) else 0
 
 
+def shot_env(timeout):
+    """gpu.sh's waits, both under the batch's own limit: a full queue ends as a clean refusal (75), not a kill."""
+    wait = str(max(60, timeout - SHOT_MAX))
+    return {"GPU_SHOT_WAIT": wait, "GPU_SHOT_QUEUE_S": wait}
+
+
 def link(src, dst, **_kw):
     try:
         os.link(src, dst)
@@ -408,6 +417,9 @@ def main():
     a.out = a.out or os.path.join(a.mapsrc, "roam")
     if a.status:
         return show(a)
+    if a.timeout < MIN_TIMEOUT:
+        print("roam_batch: --timeout %d is too short to queue, copy and render; using %d" % (a.timeout, MIN_TIMEOUT), file=sys.stderr)
+        a.timeout = MIN_TIMEOUT
     a.game_dir = [os.path.abspath(os.path.expanduser(d)) for d in a.game_dir]
     if not a.dry_run and not 1 <= len(set(a.game_dir)) == len(a.game_dir) <= 2:
         ap.error("give one or two different --game-dir worktrees")

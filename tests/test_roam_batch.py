@@ -64,6 +64,8 @@ class Fake:
 
 def main():
     roam_batch.INFRA_WAIT = 0
+    env = roam_batch.shot_env(roam_batch.MIN_TIMEOUT)
+    assert 0 < int(env["GPU_SHOT_QUEUE_S"]) < roam_batch.MIN_TIMEOUT and env["GPU_SHOT_WAIT"] == env["GPU_SHOT_QUEUE_S"], env
     with tempfile.TemporaryDirectory() as d:
         root, src = os.path.join(d, "godot"), os.path.join(d, "mapsrc")
         for repo, ids in (("fc-dm-maps", ["a-b", "c"]), ("fc-surf-dm-maps", ["surf_x", "surf_y"])):

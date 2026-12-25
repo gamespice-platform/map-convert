@@ -9,7 +9,7 @@ import collections
 import json
 import os
 
-from . import classes as _classes, defs, fidelity, inputs as _inputs, movers
+from . import classes as _classes, defs, fidelity, inputs as _inputs, movers, props as _props
 
 FORMAT = "gs-bsp-coverage"
 VERSION = 1
@@ -71,9 +71,16 @@ def _tiers(used):
     return dict(sorted(out.items()))
 
 
+def drawn_models(used, records):
+    """`used` with "picked" for a model no name table maps but a placed record draws (picks.tsv, an own box or block
+    set, the origmodels): it is not a gap, and listing it as one buried the few models that are really absent."""
+    drawn = {_props.norm_model(r["model"]) for r in records if r.get("model") and r.get("stand_in")}
+    return {n: t or ("picked" if _props.norm_model(n) in drawn else None) for n, t in used.items()}
+
+
 def build(rs, bsp, doc, links, name, sha256, cat=None):
     """The coverage report of one regenerated map. `rs` carries what every lookup answered."""
-    used = rs.used
+    used = dict(rs.used, models=drawn_models(rs.used["models"], doc.get("props") or []))
     lic = (doc.get("licence") or {}).get("textures", [])
     flat = sorted({s for t in lic if t.get("how") == "flat" for s in t.get("sources", [])})
     real = collections.Counter()

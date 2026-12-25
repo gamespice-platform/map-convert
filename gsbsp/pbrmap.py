@@ -566,6 +566,7 @@ _PLAIN = re.compile(r"(?:(?:fg|dev|flat|plain|pure|solid|sky_fake)_)*(?:tools)?(
 PLAIN_BLACK, PLAIN_WHITE = (0.0, 0.0, 0.0), (0.9, 0.9, 0.9)
 PLAIN_WHITE_MIN = 0.85
 SOLID_MIN, SOLID_SATURATION = 0.75, 0.8     # how bright and how saturated a solid colour is
+_CARTOON = re.compile(r"(?:^|/)(?:simpsons|spongebob)/")    # custom texture sets painted as flat cartoon art
 
 
 def plain(material, colour=None):
@@ -584,11 +585,15 @@ def plain(material, colour=None):
 def solid_colour(material, colour, generic=None):
     """The measured colour of a texture that is one bright solid colour (neon, a colour swatch), else None. A shared
     set draws one colour of its own for all of them (white, cyan and blue neon all drew one blue), so these keep
-    their own. By name (`neon`, not a neon sign) or a `flat` generic, and by colour: saturated, or a white neon."""
+    their own. By name (`neon`, not a neon sign) or a `flat` generic, and by colour: saturated, or a white neon.
+    Art in a cartoon set's folder that only reads as `flat` (its signs and posters, no material in the name) draws
+    its own colour too: the nearest photo to a painted shop sign is brick, soil or cloth."""
     low = str(material or "").lower().replace("\\", "/")
     neon = "neon" in low and "sign" not in low
     if not colour or not (neon or generic == "flat"):
         return None
+    if generic == "flat" and _CARTOON.search(low):
+        return tuple(colour[:3])
     hi, lo = max(colour[:3]), min(colour[:3])
     if hi >= SOLID_MIN and (hi - lo) / hi >= SOLID_SATURATION or neon and lo >= PLAIN_WHITE_MIN:
         return tuple(colour[:3])

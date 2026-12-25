@@ -99,5 +99,15 @@ class SolidAlpha(unittest.TestCase):
         self.assertEqual(s.glass, "glass")
 
 
+class CartoonArt(unittest.TestCase):
+    def test_a_cartoon_sign_draws_its_own_colour_not_a_photo(self):
+        c = [0.62, 0.47, 0.35]
+        for n in ("simpsons/{99store", "simpsons/moesign", "spongebob/krusty_krab/sign"):
+            r = licence.replacement("flat", c, licence.load(), n)
+            self.assertEqual((r["kind"], r["generic"]), ("generated", "flat"), n)
+        self.assertIsNone(pbrmap.solid_colour("cs_x/moesign", c, "flat"))
+        self.assertIsNone(pbrmap.solid_colour("simpsons/street", c, "concrete"))
+
+
 if __name__ == "__main__":
     unittest.main()

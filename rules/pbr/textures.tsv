@@ -269,7 +269,7 @@ concrete/concretestair005a	pbr_Concrete041B
 concrete/concretestair006a	pbr_hangar_concrete_floor	
 concrete/concretestair007a	pbr_beige_wall_001	
 concrete/concretewall001a	pbr_exterior_wall_cladding_03	
-concrete/concretewall001c	pbr_plastered_wall	
+concrete/concretewall001c	pbr_plastered_wall	0.65,0.69,0.7
 concrete/concretewall002a	pbr_concrete_layers_02	0.74,0.75,0.69
 concrete/concretewall002b	pbr_Concrete034	
 concrete/concretewall002c	pbr_concrete_layers_02	
@@ -344,7 +344,7 @@ concrete/concretewall060f	pbr_Concrete036
 concrete/concretewall061b	pbr_concrete_layers	
 concrete/concretewall062a	pbr_Concrete007	
 concrete/concretewall063a	pbr_concrete_debris	
-concrete/concretewall064a	pbr_dirty_concrete	
+concrete/concretewall064a	pbr_concrete_wall_009	
 concrete/concretewall064b	pbr_dirty_concrete	
 concrete/concretewall064c	pbr_plastered_wall_04	
 concrete/concretewall064d	pbr_Concrete036	
@@ -881,7 +881,7 @@ forest/blend_cliff_grass_nodet	pbr_grass_path_3
 forest/blend_cliff_grass_short_wvt_patch	pbr_grass_path_3	
 forest/blend_dirt_grass_short	pbr_Ground020	
 forest/blend_dirt_grass_short_nodet	pbr_Ground020	
-forest/blend_grass_002_mud_001	pbr_Grass003	
+forest/blend_grass_002_mud_001	pbr_rocks_ground_01	
 forest/blend_gravel02_cliff	pbr_Ground020	
 forest/blendconc_grass_01	pbr_large_square_pattern_01	
 forest/concrete02	pbr_Concrete023	
@@ -1356,7 +1356,7 @@ plaster/wallpaper002b	pbr_white_plaster_02
 plaster/wallpaper003a	pbr_grey_plaster_02	
 plaster/wallpaper003b	pbr_plaster_brick_pattern	
 plaster/wallpaper006	pbr_PaintedPlaster006	
-plaster/weathered_plaster01a	pbr_white_stucco_02	
+plaster/weathered_plaster01a	pbr_white_stucco	
 prawn_wood_textures/prawn_wood_02	pbr_plank_flooring	
 prawn_wood_textures/prawn_wood_05	pbr_teak_veneer	
 prawn_wood_textures/prawn_wood_07	pbr_walnut_veneer	

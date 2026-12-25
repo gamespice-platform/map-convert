@@ -247,8 +247,8 @@ concrete/concretefloor006a	Concrete044D	worn poured slab, not stacked layers
 stone/stonewall040f	worn_mossy_plasterwall	weathered render, not masonry	0.8,0.82,0.89
 props/tarpaperroof002a	Concrete044D	flat tar paper, not roof tiles	0.75,0.75,0.74
 props/rubberroof002a	Concrete044D	flat rubber sheet, not roof tiles	0.66,0.62,0.56
-concrete/concretewall001c	plastered_wall	pale smooth wall
-concrete/concretewall064a	dirty_concrete	stained concrete
+concrete/concretewall001c	plastered_wall	pale smooth wall, tinted to the grey original	0.65,0.69,0.7
+concrete/concretewall064a	concrete_wall_009	plain panelled concrete in the original's colour
 concrete/concretewall064b	dirty_concrete	stained concrete
 concrete/concretewall002a	concrete_layers_02	board-marked concrete	0.74,0.75,0.69
 concrete/concretewall059e	concrete_wall_004	stained panelled concrete	0.71,0.72,0.7
@@ -261,7 +261,7 @@ building_template/building_template021a	Concrete044D	plain dark concrete	0.77,0.
 stone/stonefloor_inn01	cobblestone_floor_07	laid cobbles	0.89,0.93,1
 tile/tileroof003a	clay_roof_tiles_03	dull red roof tiles	0.66,0.83,1
 metal/forest_metal_04c	corrugated_iron_02	corrugated sheet
-plaster/weathered_plaster01a	white_stucco_02	plain stucco
+plaster/weathered_plaster01a	white_stucco	plain white stucco
 nature/cliff_path01a	Rock026	cliff face	0.44,0.42,0.37
 nature/cliff04a	Rock026	cliff face	0.44,0.42,0.37
 fork/cliff04c	Rock026	cliff face, the grey-brown of the original	0.44,0.42,0.37
@@ -275,4 +275,4 @@ card/skybox_ground_002_to_003	grass_path_3	fields seen from above, not mud	0.75,
 forest/blend_cliff_grass	grass_path_3	dry grass over cliff: the base texture is forest/grass01
 forest/blend_cliff_grass_nodet	grass_path_3	dry grass over cliff: the base texture is forest/grass01
 forest/blend_cliff_grass_short_wvt_patch	grass_path_3	dry grass over cliff: the base texture is forest/grass01
-forest/blend_grass_002_mud_001	Grass003	olive grass, not tree bark
+forest/blend_grass_002_mud_001	rocks_ground_01	the first layer is the mud, not the grass

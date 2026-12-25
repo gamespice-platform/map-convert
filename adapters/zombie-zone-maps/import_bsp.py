@@ -2026,6 +2026,42 @@ def water_volumes(bs, y0, floors, spec, boxes=(), kill_y=-1e9):
     return out
 
 
+# A survivor whose feet are more than this under a water surface starts with the waist in it: swimming.
+DEEP_WATER = 0.9
+
+
+def under_water(p, water):
+    """Whether a start at p (feet, game metres) is waist deep or deeper in one of the `water` volumes."""
+    for w in water:
+        (x, y, z), (sx, sy, sz) = w["at"], w["size"]
+        if abs(p[0] - x) <= sx / 2 and abs(p[2] - z) <= sz / 2 and y - sy / 2 - 0.5 <= p[1] < y + sy / 2 - DEEP_WATER:
+            return True
+    return False
+
+
+def dry_spawns(spawns, water, need, points):
+    """No survivor starts deep under water (gm_valley's source has starts 8 m down).
+
+    A wet start is dropped while `need` dry ones remain; otherwise it moves to the nearest of
+    `points` (ground the horde walks) that is dry and 1.4 m clear of the others. With no such
+    point it stays, and check_maps reports it.
+    """
+    out = [s for s in spawns if not under_water(s["at"], water)]
+    for s in spawns:
+        if len(out) >= need:
+            break
+        if s in out:
+            continue
+        at = s["at"]
+        for q in sorted(points, key=lambda q: sum((q[i] - at[i]) ** 2 for i in range(3))):
+            p = [r3(q[0]), r3(q[1] + 0.1), r3(q[2])]
+            if not under_water(p, water) and all((p[0] - o["at"][0]) ** 2 + (p[2] - o["at"][2]) ** 2 >= 1.96 for o in out):
+                s = dict(s, at=p)
+                break
+        out.append(s)
+    return out
+
+
 # --- the document ---------------------------------------------------------------------------
 
 def widen_doorways(boxes, width, min_gap=0.5, min_h=1.5):
@@ -3632,6 +3668,16 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
     if water:
         doc["water"] = water
         print("  water: %d volume(s)" % len(water))
+        dry = dry_spawns(spawns, water, max(4, spec.get("survivors", 4)),
+                         [q for i, q in enumerate(G.pts) if G.find(i) == main] if G.pts else [])
+        if dry != spawns:
+            print("  survivor spawns: %d under water dropped or moved" % sum(1 for s in spawns if under_water(s["at"], water)))
+            doc["spawns"]["survivors"] = spawns = dry
+            sp = [s["at"] for s in spawns]
+            doc["areas"]["start"] = [{"min": [r3(min(p[0] for p in sp) - 2), r3(min(p[1] for p in sp) - 0.5), r3(min(p[2] for p in sp) - 2)],
+                                      "max": [r3(max(p[0] for p in sp) + 2), r3(max(p[1] for p in sp) + 3), r3(max(p[2] for p in sp) + 2)]}]
+            if not route:
+                doc["route"] = [sp[0]]
     # Toys: loose gs-props, from the spec's hints ([toy, anchor, dx, dz]); build_maps settles each
     # onto clear floor, the same way the hand-built maps' are.
     prior_solid = prior_solid_props(os.path.join(out_dir, spec["id"] + ".json"))

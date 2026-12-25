@@ -41,6 +41,10 @@ def check_doc(doc, ids):
     fail["spawns_stacked"] = sum(1 for i, a in enumerate(spawns) if any(sum((x - y) ** 2 for x, y in zip(a, b)) < 0.25 for b in spawns[:i]))
     boxes = doc.get("boxes", [])
     fail["spawns_in_solid"] = sum(1 for p in spawns if any(inside(p, b) for b in boxes))
+    # Waist deep or deeper (import_bsp.DEEP_WATER): the survivor starts the round swimming.
+    fail["spawns_in_water"] = sum(1 for p in spawns for w in doc.get("water", [])
+                                  if abs(p[0] - w["at"][0]) <= w["size"][0] / 2 and abs(p[2] - w["at"][2]) <= w["size"][2] / 2
+                                  and w["at"][1] - w["size"][1] / 2 - 0.5 <= p[1] < w["at"][1] + w["size"][1] / 2 - 0.9)
     fail["mode_bad"] = int(doc.get("mode") not in MODES)
     fail["next_missing"] = int(bool(doc.get("next")) and doc["next"] not in ids)
     fail["no_end_area"] = int(doc.get("mode") == "exodus" and not doc.get("areas", {}).get("end"))

@@ -130,8 +130,12 @@ class Models(unittest.TestCase):
         rules = os.path.join(os.path.dirname(HERE), "rules", "models")
         table = ownset.load(os.path.join(rules, ownset.TABLE))
         with open(os.path.join(rules, modelmap.PICKS), encoding="utf-8") as f:
-            named = {c[1]: c[0] for c in (line.split("\t") for line in f) if len(c) > 1 and c[1].startswith("own_set_")}
-        self.assertEqual({i: table[i][0] if i in table else None for i in named}, named)
+            rows = [c for c in (line.split("\t") for line in f) if len(c) > 1 and c[1].startswith("own_set_")]
+        named = {}
+        for c in rows:
+            named.setdefault(c[1], set()).add(c[0])
+        # an _interior twin may share its exterior's set: the set's model must be one of the models picking it
+        self.assertEqual({i: models for i, models in named.items() if i not in table or table[i][0] not in models}, {})
 
 
 if __name__ == "__main__":

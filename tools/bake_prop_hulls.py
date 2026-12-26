@@ -32,6 +32,7 @@ DOORS = ("func_door", "func_door_rotating", "func_movelinear")
 DOOR_GROW = 0.2              # how far past the shut panel its dressing reaches
 OWN_SHARE = 0.5              # of a prop's extent, on each axis, its own model's hulls must span to stand for it
 BODY_RADIUS, BODY_HEIGHT = 0.3, 1.6
+FEET_FREE = 0.1              # a prop no higher than this under a spawn is floor, not an obstacle
 
 
 def corners(box):
@@ -59,8 +60,11 @@ def spawn_points(manifest):
 
 
 def blocks(box, feet):
-    """Whether a player standing at `feet` would be inside the box."""
-    return inside(box, (feet[0], feet[1] + BODY_HEIGHT / 2.0, feet[2]), (BODY_RADIUS, BODY_HEIGHT / 2.0 - 0.1, BODY_RADIUS))
+    """Whether a player standing at `feet` would be inside the box. The body is an upright box, so how far it reaches
+    along each side of the prop depends on how the prop is turned and tilted."""
+    body = (BODY_RADIUS, (BODY_HEIGHT - FEET_FREE) / 2.0, BODY_RADIUS)
+    grow = [sum(abs(axis[i]) * body[i] for i in range(3)) for axis in box[2:5]]
+    return inside(box, (feet[0], feet[1] + FEET_FREE + body[1], feet[2]), grow)
 
 
 def clear_ffa(manifest, boxes):

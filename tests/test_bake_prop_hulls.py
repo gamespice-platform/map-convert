@@ -85,6 +85,16 @@ class BakePropHulls(unittest.TestCase):
         self.assertEqual(B.clear_ffa(m, {0: [box((0, 0.5, 0))]}), 1)
         self.assertEqual(m["ffa_spawns"], [{"origin": [1000, 0, 0]}])
 
+    def test_a_tilted_prop_and_one_at_head_height_block_a_spawn(self):
+        feet = (0.0, 0.0, 0.0)
+        # Lying on its side: its own y axis is the world's x, so the body reaches 0.3 m along it and 0.75 m along its x.
+        lying = [[1.0, 1.0, 1.0], [0.7, 0.85, 0.0], [0, 1, 0], [-1, 0, 0], [0, 0, 1]]
+        self.assertTrue(B.blocks(lying, feet))
+        self.assertFalse(B.blocks([lying[0], [0.9, 0.85, 0.0]] + lying[2:], feet))
+        self.assertTrue(B.blocks(box((0, 1.8, 0), (1.0, 0.5, 1.0)), feet))
+        self.assertFalse(B.blocks(box((0, 1.9, 0), (1.0, 0.5, 1.0)), feet))
+        self.assertFalse(B.blocks(box((0, 0.04, 0), (1.0, 0.1, 1.0)), feet))
+
     def test_a_solid_prop_the_log_lacks_is_an_error(self):
         with self.assertRaises(ValueError):
             B.prop_hulls({"props": [prop((0, 0, 0))]}, manifest(), {})

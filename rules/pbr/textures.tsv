@@ -2364,7 +2364,7 @@ cs_havana/dirtfloor006a	pbr_Ground001
 cs_havana/dirtfloor009c	pbr_Gravel029	
 cs_havana/floor04	pbr_marble_01	
 cs_havana/flrc01	pbr_Fabric001	
-cs_havana/iceilb01	pbr_Snow012	
+cs_havana/iceilb01	pbr_PaintedPlaster011	
 cs_havana/iflrb	pbr_Fabric001	
 cs_havana/iflrd	pbr_Tiles136C	
 cs_havana/iflrf	pbr_Bricks011	
@@ -3154,6 +3154,11 @@ models/props_foliage/oak_tree01	pbr_Grass003
 models/props_lab/warp_sheet	pbr_SheetMetal001	
 models/props_rooftop/rooftopcluster01a	pbr_RoofingTiles003	
 models/weapons/v_grenade/blackseal	pbr_Ground014	
+models/props/de_port/diesel	pbr_PaintedMetal014	
+models/props/de_train/de_train_ibeams_01	pbr_Metal038	
+models/props_docks/dock01a	pbr_Planks023A	
+models/props_wasteland/powertower01	pbr_Metal038	
+models/static_afghan/prop_panj_stairs	pbr_clay_plaster	
 mrcow/mr_cow_stone_pattern2	pbr_rock_tile_floor_02	
 mrcow/mr_cow_stone_texture	pbr_Marble013	
 mytextures/snow at koishikawa	pbr_Snow012	

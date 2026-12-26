@@ -54,6 +54,11 @@ class Sources:
         self.game = game
         self._memo = {}
 
+    def names(self):
+        """The paths of the pakfile and the loose folders (not the base games': too many to walk)."""
+        yield from self.pak
+        yield from self.loose
+
     def where(self, path):
         if path in self.pak:
             return "pak"

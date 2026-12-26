@@ -32,10 +32,13 @@ def safe(material):
 
 
 def _vmt(files, path):
-    """A material's vmt bytes in `files`, also under the `materials/maps/<map>/` name vbsp gives a patched copy."""
+    """A material's vmt bytes in `files`, also under `materials/maps/<folder>/`: vbsp's patched copies, and an
+    author's own folder there, which `reader.clean_material` strips from the surface's name."""
     raw = files.get("materials/%s.vmt" % path)
     if raw is None:
-        raw = next((v for k, v in getattr(files, "items", dict)() if k.startswith("materials/maps/") and k.endswith("/%s.vmt" % path)), None)
+        names = files.names() if hasattr(files, "names") else files if isinstance(files, dict) else ()
+        key = min((k for k in names if k.startswith("materials/maps/") and k.endswith("/%s.vmt" % path)), key=lambda k: (len(k), k), default=None)
+        raw = files.get(key) if key else None
     return raw
 
 

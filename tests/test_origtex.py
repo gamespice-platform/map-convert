@@ -64,6 +64,19 @@ class OrigTex(unittest.TestCase):
             self.assertEqual((rec["from_content"], rec["missing"]), (1, []))
             self.assertTrue(os.path.isfile(os.path.join(d, doc["surfaces"][0]["orig"])))
 
+    def test_an_authors_own_maps_folder_in_loose_content(self):
+        """`clean_material` cuts `maps/<x>/` from a surface's name, so the file there must still be found."""
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as addon:
+            folder = os.path.join(addon, "materials", "maps", "market")
+            os.makedirs(folder)
+            with open(os.path.join(folder, "wall_01.vmt"), "wb") as f:
+                f.write(b'"LightmappedGeneric"\n{\n"$basetexture" "maps/market/wall_01"\n}\n')
+            with open(os.path.join(folder, "wall_01.vtf"), "wb") as f:
+                f.write(vtf_rgba())
+            doc = {"surfaces": [{"material": "wall_01"}]}
+            rec = origtex.ship(doc, FakeBsp({}), d, cache=Cache(), content=(addon,))
+            self.assertEqual((rec["textures"], rec["missing"]), (1, []))
+
     def test_water_gets_its_own_colour_and_is_not_counted(self):
         cache = Cache()
         cache.game = {"materials/w/a.vmt": b'"Water"\n{\n// "$fogcolor" "{1 2 3}"\n"$fogcolor" "{18 14 12}"\n"srgb?$fogcolor" "{9 9 9}"\n}\n',

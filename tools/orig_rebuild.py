@@ -4,6 +4,7 @@
     python3 -P tools/orig_rebuild.py --scan             the packs whose terrain has a second texture they do not draw
     python3 -P tools/orig_rebuild.py --second-layer     rebuild those, smallest first (run it again to go on: a done pack is not in the scan)
     python3 -P tools/orig_rebuild.py --maps a,b         rebuild these, whatever the scan says
+    python3 -P tools/orig_rebuild.py --unroamed         the packs with a second layer whose roam sheet is older than the pack (roam_batch.py --maps ... --force)
 
 A new pack is refused (and kept beside its log for a look) when a texture is missing that the old one had. Originals hold game assets: they stay under
 `<mapsrc>/orig`, never in git, a published pack or the CDN. Runs as the owner of `<mapsrc>`; each regen takes a `heavy` slot.
@@ -84,6 +85,17 @@ class Originals:
                 out[mid] = bad
         return out
 
+    def unroamed(self):
+        """The packs with a second terrain layer whose roam sheet was not drawn from the pack as it is now."""
+        out = []
+        for mid in self.ids():
+            if not load(self.doc(mid)).get("original_textures", {}).get("second_layers"):
+                continue
+            sheet = os.path.join(self.a.mapsrc, "roam", "screenshots", "map_roam", mid + "_orig", "roam_fp_sheet.png")
+            if not os.path.isfile(sheet) or os.path.getmtime(sheet) < os.path.getmtime(self.doc(mid)):
+                out.append(mid)
+        return out
+
     def worse(self, old, new):
         """Why the new pack must not replace the old one, or ""."""
         o, n = (d.get("original_textures", {}) for d in (old, new))
@@ -132,6 +144,7 @@ def main():
     what.add_argument("--scan", action="store_true")
     what.add_argument("--second-layer", action="store_true")
     what.add_argument("--maps")
+    what.add_argument("--unroamed", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="stop after this many packs (0 = all)")
     ap.add_argument("--mapsrc", default=mapsrc)
     ap.add_argument("--work", help="where new packs are built, on the same disk (<mapsrc>/roam/orig-rebuild)")
@@ -142,6 +155,9 @@ def main():
                  ("GS_MAP_DIR", os.path.join(godot, "gs-map")), ("MODEL_STORE", "/home/gamedev/art-library/models")):
         os.environ.setdefault(k, v)
     o = Originals(a)
+    if a.unroamed:
+        print("\n".join(o.unroamed()))
+        return 0
     ids = [m for m in a.maps.split(",") if m] if a.maps else o.scan()
     if a.scan:
         for mid, names in ids.items():

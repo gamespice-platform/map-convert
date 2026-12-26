@@ -56,6 +56,20 @@ class Rebuild(unittest.TestCase):
         self.assertIn("b", self.run_with(doc(["a", "b"], 9)))
         self.assertEqual(self.live()["textures"], 5)
 
+    def test_a_rebuilt_pack_is_unroamed_until_its_sheet_is_newer(self):
+        self.assertEqual(self.o.unroamed(), [])    # no second layer, so its sheet is not affected
+        d = doc()
+        d["original_textures"]["second_layers"] = 3
+        self.write(self.o.root, d)
+        sheet = os.path.join(self.dir.name, "roam", "screenshots", "map_roam", "m_orig", "roam_fp_sheet.png")
+        os.makedirs(os.path.dirname(sheet))
+        open(sheet, "w").close()
+        built = os.path.getmtime(self.o.doc("m"))
+        os.utime(sheet, (built - 9, built - 9))
+        self.assertEqual(self.o.unroamed(), ["m"])
+        os.utime(sheet, (built + 9, built + 9))
+        self.assertEqual(self.o.unroamed(), [])
+
     def test_a_failed_regen_leaves_the_old_pack(self):
         self.assertIn("exit 1", self.run_with(None, 1))
         self.assertEqual(self.live()["textures"], 5)

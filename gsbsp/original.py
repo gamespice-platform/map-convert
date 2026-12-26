@@ -27,6 +27,7 @@ MAX_SIDE = 1024
 INCLUDES = 8                       # how many patch materials deep a vmt may point
 _TOOLS = ("tools/",)               # never drawn in game; a viewer hides them
 _ON = ("", "0")
+SECOND = " (second layer)"           # after a material's name in the missing list
 
 
 class Content(origmodels.Sources):
@@ -75,6 +76,13 @@ def keys_of(src, name, patched=None):
     return keys, "include chain longer than %d" % INCLUDES
 
 
+def second_path(src, name, patched=None):
+    """The `materials/....vtf` path of the second texture (`$basetexture2`) of a two-layer terrain material, or None."""
+    keys, _why = keys_of(src, name, patched)
+    base = reader.file_key((keys or {}).get("$basetexture2", "").strip()).lower().strip("/")
+    return "materials/%s.vtf" % (base[:-4] if base.endswith(".vtf") else base) if base else None
+
+
 def _flag(keys, k):
     return keys.get(k, "0").strip() not in _ON
 
@@ -86,6 +94,7 @@ class Textures:
     def __init__(self, src, outdir, max_side=MAX_SIDE, cache=None):
         self.src, self.outdir, self.max_side, self.cache = src, outdir, max_side, cache
         self.patched = patched_names(src.pak)
+        self.seconds = {}
         self.done, self.missing, self.no_texture, self.files, self.where = {}, {}, {}, {}, collections.Counter()
 
     def _png(self, data, alpha):
@@ -132,7 +141,11 @@ class Textures:
         except (vtf.TextureError, struct.error, ValueError, IndexError) as e:
             self.missing[name] = "%s will not decode: %s" % (path[len("materials/"):], e)
             return None
-        key = (path, cut or clear)
+        self.done[name] = {"file": self._write(path, cut or clear, png), "alpha_test": cut, "translucent": clear and not cut}
+        return self.done[name]
+
+    def _write(self, path, alpha, png):
+        key = (path, alpha)
         if key not in self.files:
             stem = re.sub(r"[^a-z0-9_-]+", "_", path[len("materials/"):-4])[-60:]
             rel = "%s/%s-%s.png" % (DIR, stem, hashlib.sha1(("%s|%d" % key).encode()).hexdigest()[:8])
@@ -141,8 +154,23 @@ class Textures:
                 h.write(png)
             self.files[key] = rel
             self.where[self.src.where(path)] += 1
-        self.done[name] = {"file": self.files[key], "alpha_test": cut, "translucent": clear and not cut}
-        return self.done[name]
+        return self.files[key]
+
+    def second(self, name):
+        """The file of a terrain material's `$basetexture2`, drawn where the vertex alpha is 1; None when it has none,
+        or when the file is missing (then listed as `<name> (second layer)`)."""
+        if name not in self.seconds:
+            self.seconds[name] = None
+            path = second_path(self.src, name, self.patched)
+            if path:
+                data = self.src.get(path)
+                try:
+                    if data is None:
+                        raise ValueError("no texture file")
+                    self.seconds[name] = self._write(path, False, self._png(data, False))
+                except (vtf.TextureError, struct.error, ValueError, IndexError) as e:
+                    self.missing[name + SECOND] = "%s: %s" % (path[len("materials/"):], e)
+        return self.seconds[name]
 
 
 def _inside_repo(path):
@@ -167,7 +195,8 @@ def build(bsp, out, content=(), game=None, max_side=MAX_SIDE, cache=None, scale=
         raise ValueError("%s is inside a git checkout: an original holds Valve's and the author's files" % outdir)
     pak = bsp.read_pak([])
     # an empty table: the replacement rules (hidden cards, squared cut-out tiles) must not touch an original
-    m = mesh.build(bsp, tmap=texturemap.TextureMap([]), scale=scale, chunk=0, visibility=False, lighting=False, overlays=True)
+    m = mesh.build(bsp, tmap=texturemap.TextureMap([]), scale=scale, chunk=0, visibility=False, lighting=False, overlays=True,
+                   terrain_alpha=True)
     if game:
         game = game.for_map(origmodels.stock_names(bsp, pak))
     mounted = game.mounted if game else ""
@@ -185,7 +214,7 @@ def build(bsp, out, content=(), game=None, max_side=MAX_SIDE, cache=None, scale=
             continue
         hit = tex.get(mat)
         tris["total"] += s["index_count"] // 3
-        for k in ("orig", "alpha_test"):
+        for k in ("orig", "orig2", "alpha_test"):
             s.pop(k, None)
         s["translucent"] = False
         if hit:
@@ -193,6 +222,9 @@ def build(bsp, out, content=(), game=None, max_side=MAX_SIDE, cache=None, scale=
             s["orig"], s["translucent"] = hit["file"], hit["translucent"]
             if hit["alpha_test"]:
                 s["alpha_test"] = True
+            second = tex.second(mat) if "alpha_offset" in s else None
+            if second:
+                s["orig2"] = second
         elif mat in tex.no_texture:
             tris["no_texture"] += s["index_count"] // 3
             s["translucent"] = bool(s.get("water"))

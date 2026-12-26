@@ -9,14 +9,15 @@ installed base games (`vpk.BaseGame`, cached by `vpk.TextureCache`). The PNGs ar
 `<out dir>/textures/orig/` and named by `surface["orig"]`; `doc["original_textures"]` records that
 the pack is internal and lists what was found and what was not. A material that draws no picture of
 its own (the Water shader, mirror glass) gets a small tile of its own fog or tint colour and is
-listed under `flat`, not counted as a texture. Surfaces without a texture keep
+listed under `flat`, not counted as a texture. A displacement whose material blends two textures also gets
+its `$basetexture2`, as `surface["orig2"]`: drawn where the vertex alpha (`alpha_offset`) is 1. Surfaces without a texture keep
 only their free replacement, so the runtime falls back to it.
 """
 
 import os
 import re
 
-from . import origmodels, reader, vpk, vtf
+from . import original, origmodels, reader, vpk, vtf
 
 DIR = "textures/orig"
 MARK = "_orig"
@@ -90,6 +91,34 @@ def pak_material(pak, material, max_side=0, also=()):
         return None
 
 
+def _second_layers(doc, src, outdir, max_side, written):
+    """Set `surface["orig2"]` on the terrain that has a first layer and a `$basetexture2`. Returns the materials whose
+    second texture is nowhere or does not decode."""
+    patched, files, missing = original.patched_names(src.names()), {}, set()
+    for s in doc["surfaces"]:
+        s.pop("orig2", None)
+        path = original.second_path(src, s.get("material") or "", patched) if "alpha_offset" in s and "orig" in s else None
+        if not path:
+            continue
+        if path not in files:
+            files[path] = None
+            try:
+                png = vtf.png_bytes(*vtf.read_bytes(src[path], max_side), alpha=False)
+            except Exception:    # as pak_material: absent or damaged, listed either way
+                png = None
+            if png is not None:
+                rel = "%s/%s__2.png" % (DIR, safe(path[len("materials/"):-4]))
+                os.makedirs(os.path.join(outdir, DIR), exist_ok=True)
+                with open(os.path.join(outdir, rel), "wb") as f:
+                    f.write(png)
+                files[path], written[rel] = rel, src.where(path)
+        if files[path]:
+            s["orig2"] = files[path]
+        else:
+            missing.add(s["material"] + original.SECOND)
+    return missing
+
+
 def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
     """Write the original textures of every surface of `doc` under `outdir`; sets `surface["orig"]`. Returns the record.
     `max_side` caps each texture's larger side (the largest mip that fits); 0 ships the full-size mip."""
@@ -131,9 +160,11 @@ def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
                 found[m] = rel
         if m in found:
             s["orig"] = found[m]
+    missing |= _second_layers(doc, origmodels.Sources(pak, content, game[0] if game else None), outdir, max_side, written)
     rec = {"internal_only": True, "max_side": max_side, "textures": sum(1 for v in written.values() if v != "flat"), "from_pak": sum(1 for v in written.values() if v == "pak"),
            "from_content": sum(1 for v in written.values() if v == "content"),
-           "from_base": sum(1 for v in written.values() if v == "base"), "flat": sorted(flat), "missing": sorted(missing),
+           "from_base": sum(1 for v in written.values() if v == "base"), "flat": sorted(flat),
+           "second_layers": sum(1 for s in doc["surfaces"] if "orig2" in s), "missing": sorted(missing),
            "note": "The map's own textures (Valve and the map author's): for the internal original pack only; never publish or commit this directory."}
     doc["original_textures"] = rec
     return rec

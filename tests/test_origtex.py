@@ -103,6 +103,24 @@ class OrigTex(unittest.TestCase):
         self.assertEqual(origtex.pak_material(pak, "w")[:2], (8, 8))
         self.assertEqual(origtex.pak_material(pak, "w", 4)[:2], (4, 4))
 
+    def test_second_terrain_layer(self):
+        cache = Cache()
+        cache.game = {"materials/stock/sand.vtf": vtf_rgba(), "materials/stock/grass.vtf": vtf_rgba(),
+                      "materials/nature/hill.vmt": b'"WorldVertexTransition"\n{\n"$basetexture" "stock/grass"\n"$basetexture2" "Stock\\Sand"\n}\n',
+                      "materials/nature/lost.vmt": b'"WorldVertexTransition"\n{\n"$basetexture" "stock/grass"\n"$basetexture2" "stock/gone"\n}\n'}
+        cache.png = lambda _name: b"PNGBASE"
+        pak = {"materials/maps/m/nature/hill_1_2_3.vmt": b'"patch"\n{\n"include" "materials/nature/hill.vmt"\n"insert"\n{\n"$envmap" "x"\n}\n}\n'}
+        doc = {"surfaces": [{"material": "nature/hill", "alpha_offset": 0}, {"material": "nature/hill", "orig2": "stale"},
+                            {"material": "nature/lost", "alpha_offset": 0}, {"material": "maps/m/nature/hill_1_2_3", "alpha_offset": 0}]}
+        with tempfile.TemporaryDirectory() as d:
+            rec = origtex.ship(doc, FakeBsp(pak), d, cache=cache)
+            a, flat, lost, patched = doc["surfaces"]
+            self.assertTrue(os.path.isfile(os.path.join(d, a["orig2"])))
+            self.assertEqual(patched["orig2"], a["orig2"], "a patched copy follows its include")
+            self.assertNotIn("orig2", flat, "a brush face has no blend alpha")
+            self.assertNotIn("orig2", lost)
+            self.assertEqual((rec["second_layers"], rec["missing"]), (2, ["nature/lost (second layer)"]))
+
     def test_only_orig_names(self):
         self.assertTrue(origtex.is_orig_name("bhop_amor_orig"))
         self.assertFalse(origtex.is_orig_name("bhop_amor"))

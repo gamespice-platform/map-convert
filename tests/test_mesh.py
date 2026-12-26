@@ -87,6 +87,17 @@ class Liquids(unittest.TestCase):
         for s in reeds:
             self.assertIsNone(s.glass)
             self.assertEqual(s.generic, mesh.DISPLACEMENT_CARD_GROUND)
+            self.assertEqual(set(s.alpha), {None})       # not named a blend: a conversion has no second layer for it
+
+    @unittest.skipUnless(os.path.exists(FORK), "gm_fork.bsp not on this box")
+    def test_an_original_keeps_the_alpha_of_every_displacement(self):
+        m = mesh.build(reader.Bsp(self.FORK).load(), terrain_alpha=True)
+        reeds = [s for s in m.surfaces if s.displacement and "canal_reeds" in s.material]
+        self.assertTrue(reeds)
+        for s in reeds:
+            self.assertEqual(len(s.alpha), len(s.verts))
+            self.assertNotIn(None, s.alpha)
+        self.assertFalse([s.material for s in m.surfaces if not s.displacement and any(a is not None for a in s.alpha)])
 
 
 class Build(unittest.TestCase):

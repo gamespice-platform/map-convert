@@ -44,7 +44,8 @@ The binary (`gs-bsp-mesh`, version 1; version 2 when the map carries lighting), 
   texels, `page_width` wide, stored in the same blob). A v1 reader ignores both;
 - a displacement of a `blend` material adds `alpha_offset`: `vertex_count` float32, the vertex's blend
   between the material's two layers (the surface's `free` at 0, `free2` at 1). Its `layers` are the names of the base
-  and second source texture and `colour2` the second's average, where a record gives them;
+  and second source texture and `colour2` the second's average, where a record gives them. An original
+  (`build(terrain_alpha=True)`) carries it on every displacement;
 - then `index_count` uint32 triangle indices into that surface's vertices;
 - a hull is `point_count` float32 triples and `plane_count` float32 quads (nx, ny, nz, d with
   n.p <= d inside), in metres and Godot axes.
@@ -593,7 +594,8 @@ def crop_keep(crop):
 
 def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classify_material,
           drawn_classes=DRAWN_BRUSH_ENTITIES, solid_classes=SOLID_BRUSH_ENTITIES, chunk=CHUNK,
-          visibility=True, lighting=True, crop=None, materials=None, overlays=False, detail=False, sky_detail=True):
+          visibility=True, lighting=True, crop=None, materials=None, overlays=False, detail=False, sky_detail=True,
+          terrain_alpha=False):
     """The drawn and solid world of a loaded `reader.Bsp` as a `Mesh`, in metres and Godot axes.
 
     `tmap` is a `texturemap.TextureMap` (the shared list by default). `y0` is subtracted from
@@ -610,6 +612,8 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     the detail grass (`overlays.py`); both are off by default. `sky_detail=False` leaves out the detail
     sprites standing in the 3D skybox room (counted as skipped `detail:sky`): scaled up with the room
     they are cards metres wide, and a runtime that draws them as cut-out cards shows their outlines.
+    `terrain_alpha` writes the blend alpha of every displacement, not only of a `blend` material: an original draws
+    the material's own second texture, whatever the material is called.
     """
     tmap = tmap or texturemap.load()
     out = Mesh()
@@ -714,7 +718,7 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
                 _add_face(bsp, f, name, at, at_ei, at_cls, e.get("targetname", ""), off, surfaces, tmap,
                           classify, g_sky if in_sky else g, gn, in_sky, cell,
                           out.translucent_unmapped if flags & SURF_TRANS else None, out.atlas, res, flags,
-                          repeats.get(name, k) if in_sky else 1.0)
+                          repeats.get(name, k) if in_sky else 1.0, terrain_alpha)
         solid = mi == 0 or cls in solid_classes
         if not solid:
             continue
@@ -961,7 +965,7 @@ def _add_detail(bsp, out, surfaces, tmap, classify, gs, gn, chunk, keep, sky, sk
 
 
 def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classify, g, gn, sky3d=False,
-              chunk=None, trans=None, atlas=None, res=None, flags=0, uv_scale=1.0):
+              chunk=None, trans=None, atlas=None, res=None, flags=0, uv_scale=1.0, terrain_alpha=False):
     disp = f[6] >= 0
     ti = bsp.texinfo[f[5]]
     page = None
@@ -1027,7 +1031,7 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
         return _lightmap.uv2(atlas, f, ti, p)[1] if atlas is not None else None
 
     if disp:
-        blend = "blend" in name.lower()
+        blend = terrain_alpha or "blend" in name.lower()
         tris = bsp.displacement_tris(f, with_base=True, with_alpha=True)
         acc = collections.defaultdict(lambda: [0.0, 0.0, 0.0])
         for t in tris:

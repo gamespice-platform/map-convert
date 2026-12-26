@@ -131,6 +131,8 @@ def main(argv=None):
         src = os.path.join(folder, found[0]) if found else None
     pak = reader.Bsp(src).read_pak([], only=(".vmt", ".vtf")) if src else {}
     base = vpk.BaseGame(a.base) if os.path.isdir(a.base) else None
+    if base:                 # the original the converter read, not another game's texture of the same name
+        base = base.for_map({"materials/%s.vmt" % reader.clean_material(s.get("material") or "") for s in doc["surfaces"]})
     if not src and not base:
         print("warning: no source map and no base textures; originals will be blank", file=sys.stderr)
 

@@ -9,9 +9,10 @@ import tempfile
 import unittest
 import zipfile
 import zlib
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from gsbsp import original, reader, vpk, vtf  # noqa: E402
+from gsbsp import mesh, original, reader, vpk, vtf  # noqa: E402
 import synth  # noqa: E402
 from test_vpk import build as vpk_file, vtf_rgba  # noqa: E402
 
@@ -139,8 +140,34 @@ class Original(unittest.TestCase):
 
 class Games(unittest.TestCase):
     def test_game_of(self):
-        self.assertEqual(original.game_of("/x/232330/cstrike/cstrike_pak_dir.vpk"), "cstrike")
-        self.assertEqual(original.game_of("/x/4020/sourceengine/content_hl2_dir.vpk"), "hl2")
+        self.assertEqual(vpk.game_of("/x/232330/cstrike/cstrike_pak_dir.vpk"), "cstrike")
+        self.assertEqual(vpk.game_of("/x/4020/sourceengine/content_hl2_dir.vpk"), "hl2")
+
+    def test_a_map_reads_the_stock_colour_of_its_own_game(self):
+        """tf and hl2 both ship game/floor: a map with other tf textures drew HL2's pixels, as hl2 sorts first."""
+        def flat(rgb):
+            head = vtf_rgba(4, 4)
+            return head[:80] + bytes(rgb + (255,)) * ((len(head) - 80) // 4)
+        floor = VMT % (b"game/floor", b"")
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        for app, game, rgb, only in (("1", "hl2", (100, 100, 100), "pipe"), ("2", "tf", (200, 160, 120), "barn"), ("3", "dod", (0, 0, 200), "sand")):
+            os.makedirs(os.path.join(t.name, app, game))
+            with open(os.path.join(t.name, app, game, game + "_dir.vpk"), "wb") as f:
+                f.write(vpk_file({"materials/game/floor.vmt": floor, "materials/game/floor.vtf": flat(rgb),
+                                  "materials/game/%s.vmt" % only: b"x{}"}, False)[0])
+
+        def colour(other, packed=None):
+            b = reader.Bsp("m.bsp", data=synth.build(materials=("game/floor", other, "game/floor"), faces=True,
+                                                     extra_lumps={40: pak(packed or {})})).load()
+            with mock.patch.dict(os.environ, GS_BASEGAME=t.name):
+                got = {s.material: s for s in mesh.build(b, lighting=False).surfaces}
+            return [round(c * 255) for c in got["game/floor"].colour[:3]]
+        self.assertEqual(colour("game/barn"), [200, 160, 120])
+        self.assertEqual(colour("game/pipe"), [100, 100, 100])      # after a tf map: the shared archives keep their order
+        self.assertEqual(colour("game/sand"), [0, 0, 200])
+        self.assertEqual(colour("game/barn", {"materials/game/barn.vmt": b"x{}"}), [100, 100, 100])   # packed says nothing
+        self.assertEqual(colour("tools/barn"), [100, 100, 100])
 
 
 if __name__ == "__main__":

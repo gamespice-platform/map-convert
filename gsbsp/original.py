@@ -42,35 +42,6 @@ class Content(origmodels.Sources):
             return default
 
 
-def game_of(archive):
-    """The game folder of an archive path: `.../232330/cstrike/cstrike_pak_dir.vpk` -> `cstrike`. GMod mounts
-    the other games as `sourceengine/content_<game>_dir.vpk`."""
-    m = re.match(r"content_([a-z0-9]+)_dir\.vpk$", os.path.basename(archive).lower())
-    return m.group(1) if m else os.path.basename(os.path.dirname(archive)).lower()
-
-
-SHARED = ("hl2", "sourceengine", "platform", "hl2_complete")
-
-
-def order_game(game, names):
-    """Puts the archives of the game the map was made for first, as the engine mounts them (its own files hide
-    HL2's of the same name). The game is the one that holds most of `names` (vmt and mdl paths) among those HL2
-    does not have. Returns its folder name, or "" when the map needs nothing but HL2."""
-    if not game or not getattr(game, "sets", None):
-        return ""
-    by = collections.defaultdict(list)
-    for s in game.sets:
-        by[game_of(s.dir_vpk)].append(s)
-    base = [s for g in SHARED for s in by.get(g, [])]
-    own = [n for n in names if not any(n in s for s in base)]
-    score = {g: sum(1 for n in own if any(n in s for s in sets)) for g, sets in by.items() if g not in SHARED}
-    best = max(sorted(score), key=lambda g: score[g], default="")
-    if not best or not score[best]:
-        return ""
-    game.sets = by[best] + [s for s in game.sets if s not in by[best]]
-    return best
-
-
 def patched_names(pak):
     """{clean material: pak path without materials/ and .vmt} of the copies the compiler put under maps/<map>/."""
     out = {}
@@ -195,12 +166,12 @@ def build(bsp, out, content=(), game=None, max_side=MAX_SIDE, cache=None, scale=
     if _inside_repo(outdir):
         raise ValueError("%s is inside a git checkout: an original holds Valve's and the author's files" % outdir)
     pak = bsp.read_pak([])
-    src = Content(pak, content, game)
     # an empty table: the replacement rules (hidden cards, squared cut-out tiles) must not touch an original
     m = mesh.build(bsp, tmap=texturemap.TextureMap([]), scale=scale, chunk=0, visibility=False, lighting=False, overlays=True)
-    names = {"materials/%s.vmt" % reader.clean_material(s.material) for s in m.surfaces}
-    names |= {origmodels._props.norm_model(s[0]) for s in origmodels.spots(bsp)}
-    mounted = order_game(game, sorted(n for n in names if n not in pak))
+    if game:
+        game = game.for_map(origmodels.stock_names(bsp, pak))
+    mounted = game.mounted if game else ""
+    src = Content(pak, content, game)
     records, rows, info = origmodels.place(bsp, src, outdir, scale, 0.0)
     records += _missing_props(bsp, {r["model"] for r in records}, scale, 0.0)
     doc = mesh.write(m, out, credit={"no_share_check": True}, name=name,

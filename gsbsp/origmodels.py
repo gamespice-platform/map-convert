@@ -30,7 +30,7 @@ import struct
 from . import mdl as _mdl
 from . import models as _models
 from . import props as _props
-from . import standins, vtf
+from . import reader, standins, vtf
 
 DIR = "models/orig"
 PREFIX = "lib/orig/"
@@ -177,6 +177,14 @@ def spots(bsp):
     doc = {"entities": [{"classname": e.get("classname", ""), "keys": e} for e in bsp.entities],
            "static_props": bsp.static_props()}
     return [s for s in standins._spots(doc) if s[0] and str(s[0]).lower().endswith(".mdl")]
+
+
+def stock_names(bsp, packed):
+    """Sorted vmt and mdl paths the map names but does not pack: what says which game it was made for
+    (`vpk.BaseGame.for_map`). `packed` is the pakfile's paths. Tool textures are never drawn and prove nothing."""
+    names = {"materials/%s.vmt" % reader.clean_material(n) for n in bsp.texnames}
+    names |= {_props.norm_model(s[0]) for s in spots(bsp)}
+    return sorted(n for n in names if n not in packed and not n.startswith("materials/tools/"))
 
 
 def convert_all(names, src):

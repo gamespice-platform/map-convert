@@ -6,9 +6,11 @@ nothing taken from them is ever committed or published. So the archive root and 
 outside every git checkout (default `~/mapsrc/basegame`), and `TextureCache` refuses a directory that
 sits inside a repository. Published packs use the free swaps in `free_textures.tsv`, never these.
 """
+import collections
 import glob
 import hashlib
 import os
+import re
 import struct
 import zlib
 
@@ -112,8 +114,21 @@ def find_dirs(root=None):
     return sorted(glob.glob(os.path.join(root or DEFAULT_ROOT, "**", "*_dir.vpk"), recursive=True))
 
 
+def game_of(archive):
+    """The game folder of an archive path: `.../232330/cstrike/cstrike_pak_dir.vpk` -> `cstrike`. GMod mounts
+    the other games as `sourceengine/content_<game>_dir.vpk`."""
+    m = re.match(r"content_([a-z0-9]+)_dir\.vpk$", os.path.basename(archive).lower())
+    return m.group(1) if m else os.path.basename(os.path.dirname(archive)).lower()
+
+
+SHARED = ("hl2", "sourceengine", "platform", "hl2_complete")
+
+
 class BaseGame:
-    """All installed archives as one file system; the first archive holding a path wins."""
+    """All installed archives as one file system; the first archive holding a path wins. `mounted` is the game whose
+    archives `for_map` put first, "" in plain path order."""
+
+    mounted = ""
 
     def __init__(self, root=None):
         self.root = root or os.environ.get("GS_BASEGAME") or DEFAULT_ROOT
@@ -121,6 +136,25 @@ class BaseGame:
 
     def __bool__(self):
         return bool(self.sets)
+
+    def for_map(self, names):
+        """This file system as the game a map was made for mounts it: that game's archives first, so its own files hide
+        HL2's of the same name (TF2 and HL2 ship different pixels as concrete/concretefloor002b). The game is the one
+        that holds most of `names` (`origmodels.stock_names`) among those HL2 does not have. Returns a new view over the
+        same opened archives, or this one when the map needs nothing but HL2."""
+        by = collections.defaultdict(list)
+        for s in self.sets:
+            by[game_of(s.dir_vpk)].append(s)
+        base = [s for g in SHARED for s in by.get(g, [])]
+        own = [n for n in names if not any(n in s for s in base)]
+        score = {g: sum(1 for n in own if any(n in s for s in sets)) for g, sets in by.items() if g not in SHARED}
+        best = max(sorted(score), key=lambda g: score[g], default="")
+        if not best or not score[best]:
+            return self
+        view = object.__new__(type(self))
+        view.root, view.mounted = self.root, best
+        view.sets = by[best] + [s for s in self.sets if s not in by[best]]
+        return view
 
     def get(self, path):
         for s in self.sets:

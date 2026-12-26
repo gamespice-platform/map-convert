@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from gsbsp import mesh, pbrmap, texgate, texpattern, vpk, vtf  # noqa: E402
+from gsbsp import mesh, pbrmap, reader, texgate, texpattern, vpk, vtf  # noqa: E402
 
 SOURCE_METRES = 128 * 0.01905     # a 512 px texture at the usual 0.25 scale
 
@@ -28,23 +28,24 @@ def main(argv=None):
     ap.add_argument("--min-share", type=float, default=0.01)
     ap.add_argument("--strict", action="store_true")
     a = ap.parse_args(argv)
-    base = vpk.BaseGame(a.base)
+    archives = base = vpk.BaseGame(a.base)
     lib = pbrmap.load_library()
     seen, unread = {}, set()
 
     def original(material):
-        if material not in seen:
-            seen[material] = None
+        key = (base.mounted, material)       # two games ship different pixels under one name
+        if key not in seen:
+            seen[key] = None
             try:
                 _, data = base.material(material)
                 hit = vtf.read(data, 512) if data else None
             except Exception:      # an unreadable texture is reported below
                 hit = None
             if hit:
-                seen[material] = texpattern.contrast(Image.open(io.BytesIO(vtf.png(*hit))), SOURCE_METRES * max(hit[0], 128) / 512)
-        if seen[material] is None:
+                seen[key] = texpattern.contrast(Image.open(io.BytesIO(vtf.png(*hit))), SOURCE_METRES * max(hit[0], 128) / 512)
+        if seen[key] is None:
             unread.add(material)
-        return seen[material]
+        return seen[key]
 
     def drawn(free):
         if free not in seen:
@@ -56,7 +57,9 @@ def main(argv=None):
     maps = bad = 0
     for mid, path, _cov in texgate.worlds(a.repo, a.ids):
         with open(path, encoding="utf-8") as f:
-            rows = texpattern.audit(json.load(f), original, drawn, a.min_share)
+            doc = json.load(f)
+        base = archives.for_map({"materials/%s.vmt" % reader.clean_material(s.get("material") or "") for s in doc["surfaces"]})
+        rows = texpattern.audit(doc, original, drawn, a.min_share)
         maps += 1
         bad += bool(rows)
         for mat, share, o, d, free in rows:

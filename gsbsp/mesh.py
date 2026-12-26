@@ -61,7 +61,7 @@ import re
 import struct
 
 from . import docboxes, lightmap as _lightmap, materials as _materials, reader, texturemap
-from . import overlays as _overlays, vis as _vis
+from . import origmodels as _origmodels, overlays as _overlays, vis as _vis
 from . import pbrmap as _pbrmap, units as _units
 
 FORMAT = "gs-bsp-mesh"
@@ -613,7 +613,10 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
     """
     tmap = tmap or texturemap.load()
     out = Mesh()
-    res = _materials.Resolver(bsp.read_pak(out.notes, only=(".vmt", ".vtf")), materials)
+    # stock materials as the map's own game has them: two games ship different pixels under one name
+    stock = _materials.stock_game()
+    stock = stock.for_map(_origmodels.stock_names(bsp, set(bsp.pak_names()))) if stock else stock
+    res = _materials.Resolver(bsp.read_pak(out.notes, only=(".vmt", ".vtf")), materials, stock)
     out.scale, out.y0 = scale, y0
     out.source = {"file": os.path.basename(bsp.path), "bytes": len(bsp.d),
                   "sha256": hashlib.sha256(bsp.d).hexdigest(), "bsp_version": bsp.version}

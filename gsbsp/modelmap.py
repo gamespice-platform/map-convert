@@ -318,6 +318,30 @@ def _set_mesh(w, h, d, blocks):
     return pos, nor, uv, idx
 
 
+def _hog_mesh(w, h, d):
+    """A czech hedgehog: three steel I-beams at right angles, standing on three ends, stretched to fill the box."""
+    u = ((math.sqrt(2 / 3), math.sqrt(1 / 3), 0.0), (-math.sqrt(1 / 6), math.sqrt(1 / 3), math.sqrt(1 / 2)),
+         (-math.sqrt(1 / 6), math.sqrt(1 / 3), -math.sqrt(1 / 2)))
+    pos, nor, uv, idx = [], [], [], []
+    for k in range(3):
+        axes = (u[k], u[(k + 1) % 3], u[(k + 2) % 3])
+        # flange, flange, web: (across, deep, centre across) as parts of the beam's length
+        for across, deep, at in ((0.02, 0.14, -0.06), (0.02, 0.14, 0.06), (0.10, 0.025, 0.0)):
+            p, n, t, i = _box_mesh(1.0, across, deep)
+            turn = lambda q: tuple(sum(q[a] * axes[a][c] for a in range(3)) for c in range(3))
+            idx += [len(pos) + j for j in i]
+            pos += [turn((q[0], q[1] - across / 2 + at, q[2])) for q in p]
+            nor += [turn(q) for q in n]
+            uv += t
+    lo = [min(q[c] for q in pos) for c in range(3)]
+    scale = [size / (max(q[c] for q in pos) - lo[c]) for c, size in enumerate((w, h, d))]
+    mid = [lo[0] + w / scale[0] / 2, lo[1], lo[2] + d / scale[2] / 2]
+    pos = [tuple((q[c] - mid[c]) * scale[c] for c in range(3)) for q in pos]
+    nor = [tuple(q[c] / scale[c] for c in range(3)) for q in nor]
+    nor = [tuple(v / math.sqrt(sum(x * x for x in q)) for v in q) for q in nor]
+    return pos, nor, uv, idx
+
+
 def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
     """Writes the generated glb and its model.json into the library's own/ folder."""
     if kind == "set" and ident not in ownset.load():
@@ -326,7 +350,7 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
     rgb = [int(colour[i:i + 2], 16) for i in (0, 2, 4)]
     path = os.path.join(folder, ident + ".glb")
     mesh = (_set_mesh(w, h, d, ownset.load()[ident][1]) if kind == "set" else _cyl_mesh(w, h, d) if kind == "cyl"
-            else _box_mesh(w, h, d))
+            else _hog_mesh(w, h, d) if kind == "hog" else _box_mesh(w, h, d))
     tmp = "%s.%d" % (path, os.getpid())
     with open(tmp, "wb") as f:
         f.write(mesh_glb(mesh, rgb, textures, kind))
@@ -382,7 +406,7 @@ def own_model(root, kind, size, colour, textures=None, model=None):
             "dims": (w, h, d), "file": "own/%s/%s.glb" % (ident, ident), "own": True}
 
 
-OWN_ID = re.compile(r"^own_(box|cyl|set)_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
+OWN_ID = re.compile(r"^own_(box|cyl|set|hog)_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
 
 
 def ensure_own(root, ident, textures=None):

@@ -333,7 +333,7 @@ def cmd(args):
     for i, line in enumerate(lines):
         r = line.split("\t")
         own = modelmap.OWN_ID.match(r[1]) if len(r) >= 12 and r[3] == "0" else None
-        if not own or r[0] not in dims or only is not None and r[0] not in only:
+        if not own or own.group(1) == "hog" or r[0] not in dims or only is not None and r[0] not in only:
             continue
         _cat, size, _centre, _base = modelmap.target(r[0], cats, dims)
         if size:

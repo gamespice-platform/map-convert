@@ -138,5 +138,17 @@ class Models(unittest.TestCase):
         self.assertEqual({i: models for i, models in named.items() if i not in table or table[i][0] not in models}, {})
 
 
+class Hedgehog(unittest.TestCase):
+    def test_three_beams_fill_the_box_and_rebuild_from_the_id(self):
+        pos, nor, _uv, idx = modelmap._hog_mesh(2.3, 2.2, 2.5)
+        self.assertEqual(len(idx), 9 * 36)
+        for axis, (low, high) in enumerate(((-1.15, 1.15), (0.0, 2.2), (-1.25, 1.25))):
+            self.assertAlmostEqual(min(p[axis] for p in pos), low)
+            self.assertAlmostEqual(max(p[axis] for p in pos), high)
+        self.assertTrue(all(abs(sum(v * v for v in n) - 1) < 1e-6 for n in nor))
+        with tempfile.TemporaryDirectory() as root:
+            self.assertTrue(os.path.isfile(modelmap.ensure_own(root, "own_hog_230x220x250_5a4a40")))
+
+
 if __name__ == "__main__":
     unittest.main()

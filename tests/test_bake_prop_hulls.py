@@ -80,6 +80,12 @@ class BakePropHulls(unittest.TestCase):
         self.assertEqual(hulls, [])
         self.assertEqual(dict(left), {"on a door": 1, "over a spawn": 1, "staircase with no ramp": 1, "no box": 1})
 
+    def test_a_prop_round_a_control_point_is_left_out(self):
+        m = manifest(control_points=[{"position": [0, 0, 0]}])
+        world = {"props": [prop((0, 0.5, 0)), prop((50, 0.5, 0))]}
+        hulls, left = B.prop_hulls(world, m, {0: [box((0, 0.5, 0))], 1: [box((50, 0.5, 0))]})
+        self.assertEqual((len(hulls), dict(left)), (1, {"over a control point": 1}))
+
     def test_a_free_for_all_spawn_gives_way_to_the_prop(self):
         m = manifest(ffa_spawns=[{"origin": [0, 0, 0]}, {"origin": [1000, 0, 0]}])
         self.assertEqual(B.clear_ffa(m, {0: [box((0, 0.5, 0))]}), 1)

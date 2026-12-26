@@ -11,7 +11,8 @@ there, because `hull_kinds` and `sky_faces` name hulls by their place in the tab
 
 A prop the map's own model already gave a hull (`prop_hulls` counts those too) keeps that one and gets no second.
 
-Left out, and counted: a prop hanging on a door that opens, one standing where a player spawns, and a staircase
+Left out, and counted: a prop hanging on a door that opens, one standing where a player spawns or round a
+control point, and a staircase
 gsbsp.ramps has no ramp for (its treads as boxes are a wall). A staircase it has one for becomes that ramp.
 Running it again replaces what it wrote (`stock_prop_hulls` counts them); 0 props left is an error unless --allow-none.
 """
@@ -31,6 +32,7 @@ SCALE = 0.01905              # metres per manifest unit
 DOORS = ("func_door", "func_door_rotating", "func_movelinear")
 DOOR_GROW = 0.2              # how far past the shut panel its dressing reaches
 OWN_SHARE = 0.5              # of a prop's extent, on each axis, its own model's hulls must span to stand for it
+CHEST = 36.0  # units, as check_control_points
 BODY_RADIUS, BODY_HEIGHT = 0.3, 1.6
 FEET_FREE = 0.1              # a prop no higher than this under a spawn is floor, not an obstacle
 
@@ -65,6 +67,13 @@ def blocks(box, feet):
     body = (BODY_RADIUS, (BODY_HEIGHT - FEET_FREE) / 2.0, BODY_RADIUS)
     grow = [sum(abs(axis[i]) * body[i] for i in range(3)) for axis in box[2:5]]
     return inside(box, (feet[0], feet[1] + FEET_FREE + body[1], feet[2]), grow)
+
+
+def control_points(manifest):
+    """Chest height over every control point, metres. An objective that is itself a prop (a tank to capture) keeps its
+    marker inside it, so the marker must stay a place bots can stand on (tools/check_control_points.py `in_solid`)."""
+    return [(p["position"][0] * SCALE, (p["position"][1] + CHEST) * SCALE, p["position"][2] * SCALE)
+            for p in manifest.get("control_points") or [] if "position" in p]
 
 
 def clear_ffa(manifest, boxes):
@@ -108,7 +117,7 @@ def own_hulls(manifest, blob):
 def prop_hulls(world, manifest, boxes, own=()):
     """([8 points in metres], ...) for the solid props, and a Counter of the props left out by reason.
     `boxes` is {prop index: [box, ...]}, `own` what own_hulls() returns."""
-    panels, feet = door_panels(world), spawn_points(manifest)
+    panels, feet, points_held = door_panels(world), spawn_points(manifest), control_points(manifest)
     out, left = [], collections.Counter()
     for i, rec in enumerate(world.get("props", [])):
         ramp = ramps.WALK_RAMPS.get(rec.get("stand_in", ""))
@@ -134,6 +143,8 @@ def prop_hulls(world, manifest, boxes, own=()):
             left["on a door"] += 1
         elif any(blocks(b, p) for b in mine for p in feet):
             left["over a spawn"] += 1
+        elif any(inside(b, p) for b in mine for p in points_held):
+            left["over a control point"] += 1
         else:
             out += [corners(b) for b in mine]
     return out, left

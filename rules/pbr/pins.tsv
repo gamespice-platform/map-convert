@@ -105,7 +105,7 @@ wwii/roof/roof2_black_diffuse	grey_roof_tiles	sturm grey roof, as roof01
 wwii/roof/rooftile_02_diffuse	grey_roof_tiles	sturm light grey roof, as roof01 (the library has no lighter grey roof)
 concrete/floor_carpet001	Fabric049	dark grey carpet, not red carpet
 concrete/floor_carpet002	Fabric009	dark red carpet, not orange weave
-concrete/concretefloor002b	Concrete008	light floor slabs, not dark grey
+concrete/concretefloor002b	Concrete008	mid-grey floor slabs: the set is right but too bright	0.67,0.65,0.63
 concrete/concretewall002b	Concrete034	light grey concrete, not dark brown-grey
 concrete/concretewall008b	Concrete034	near-white concrete, not dark brown-grey
 concrete/concretewall013a	Concrete009	mid grey concrete, not near-white
@@ -165,7 +165,7 @@ metal/metalfloor010a	Metal046B	dark plate, not a red grid
 metal/metalpipe005a	Metal047B	rusty plate, not perforated holes
 metal/metalwall020a	Metal011	clean light panel, not rust blotches
 metal/metalwall001a	Metal009	ribbed grey metal, not rust blotches
-metal/metalwall013d	Metal011	white painted metal, not rust
+metal/metalwall013d	Metal011	white painted metal over red bands, not rust: tinted to the measured colour	0.92,0.78,0.73
 metal/metalhull010b	Metal041A	light painted hull, not corrugated iron
 building_template/building_template002a	Bricks019	white block wall, not pink blotches
 building_template/building_template007a	Plaster007	off-white stained plaster, not pink blotches
@@ -276,3 +276,6 @@ forest/blend_cliff_grass	grass_path_3	dry grass over cliff: the base texture is 
 forest/blend_cliff_grass_nodet	grass_path_3	dry grass over cliff: the base texture is forest/grass01
 forest/blend_cliff_grass_short_wvt_patch	grass_path_3	dry grass over cliff: the base texture is forest/grass01
 forest/blend_grass_002_mud_001	rocks_ground_01	the first layer is the mud, not the grass
+building_template/building_template010b	PaintedPlaster008	window front measured darker than the plain plaster	0.73,0.74,0.71
+building_template/building_template010c	PaintedPlaster008	window front measured darker than the plain plaster	0.74,0.74,0.71
+wood/wooddoor014b	Wood049	dark brown door: the set is right but too bright	0.65,0.70,0.82

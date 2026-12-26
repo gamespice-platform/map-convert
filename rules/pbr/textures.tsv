@@ -120,8 +120,8 @@ building_template/building_template008b	pbr_PaintedPlaster008
 building_template/building_template008d	pbr_white_stucco_02	
 building_template/building_template008e	pbr_PaintedPlaster015	
 building_template/building_template010a	pbr_PaintedPlaster006	
-building_template/building_template010b	pbr_PaintedPlaster008	
-building_template/building_template010c	pbr_PaintedPlaster008	
+building_template/building_template010b	pbr_PaintedPlaster008	0.73,0.74,0.71
+building_template/building_template010c	pbr_PaintedPlaster008	0.74,0.74,0.71
 building_template/building_template010h	pbr_PaintedPlaster015	
 building_template/building_template010i	pbr_PaintedPlaster014	
 building_template/building_template011m	pbr_red_plaster_weathered	
@@ -212,7 +212,7 @@ concrete/concreteceiling003a	pbr_Concrete013
 concrete/concreteceiling004a	pbr_Concrete043A	
 concrete/concretefloor001a	pbr_Tiles007	
 concrete/concretefloor002a	pbr_concrete_layers_02	
-concrete/concretefloor002b	pbr_Concrete008	
+concrete/concretefloor002b	pbr_Concrete008	0.67,0.65,0.63
 concrete/concretefloor003c	pbr_Concrete041B	
 concrete/concretefloor005a	pbr_Concrete022	
 concrete/concretefloor006a	pbr_Concrete044D	
@@ -1062,7 +1062,7 @@ metal/metalwall004c	pbr_rusty_metal_02
 metal/metalwall005b	pbr_corrugated_iron_02	
 metal/metalwall012a	pbr_MetalPlates015B	
 metal/metalwall013a	pbr_rusty_painted_metal	
-metal/metalwall013d	pbr_Metal011	
+metal/metalwall013d	pbr_Metal011	0.92,0.78,0.73
 metal/metalwall014a	pbr_Metal025	
 metal/metalwall015b	pbr_rusty_metal_grid	
 metal/metalwall015c	pbr_rusty_metal_grid	
@@ -1655,7 +1655,7 @@ wood/wooddoor007a	pbr_white_planks_clean
 wood/wooddoor007b	pbr_brown_planks_05	
 wood/wooddoor008a	pbr_WoodSiding012	
 wood/wooddoor014a	pbr_old_wooden_floor_01	
-wood/wooddoor014b	pbr_Wood049	
+wood/wooddoor014b	pbr_Wood049	0.65,0.70,0.82
 wood/wooddoor015a	pbr_WoodSiding010	
 wood/wooddoor019a	pbr_Wood080	
 wood/wooddoor022a	pbr_plank_flooring	

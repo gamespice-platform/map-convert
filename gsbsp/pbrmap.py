@@ -27,13 +27,14 @@ SEE_THROUGH = frozenset(("glass", "glass_frosted", "water", "bars", "grate", "fe
 # Library ids and tags that make no wall: food, signs, smudges, toys.
 BLOCK = frozenset("""leather christmastreeornament pizza candy paymentcard sign footsteps smear fingerprints scratches chip
 surfaceimperfections lava ice styrofoam sponge foam cork foil wicker bamboo tatami rope net chainmail solarpanel stickset
-shells flowerset painting sticker rubber porcelain ivory onyx cardboard paper acousticfoam glazedterracotta
-facade facades""".split())
+shells flowerset painting sticker rubber porcelain ivory onyx cardboard paper acousticfoam glazedterracotta""".split())
+# A photo of a whole building front: right only where a person pinned it, so it loads but no automatic pick takes it.
+PIN_ONLY_WORDS = frozenset(("facade", "facades"))
 
 # Sets that are no flat wall: Poly Haven's coral_fort_wall_* are rubble-and-mortar rock whose big blotches read as noise
 # when stretched over a plain concrete or plaster wall (crackhouse, 2026-11-30). The ambientCG Facade* sets and the
 # *_facade* tiles are photos of whole building elevations (window grids, navy and cream tile mosaics): on a plaster
-# wall they printed the owner's navy hex-pattern walls, so `facade` is blocked above and these ids here.
+# wall they printed the owner's navy hex-pattern walls, so `facade` is pin-only above and these ids are blocked here.
 NOT_A_WALL = frozenset(("coral_fort_wall_01", "coral_fort_wall_02"))
 
 # Library sets whose photo carries lettering (PaintedMetal017 is a "DANGER DO NOT ENTER" sign,
@@ -185,7 +186,7 @@ def load_library(root=None):
             if not cats and source == "polyhaven":
                 tt = _tokens(tags.replace(",", " "))
                 cats = {c for c, words in LIBRARY.items() if tt & set(words.split())}
-            pin_only = source.lower() in PIN_ONLY
+            pin_only = source.lower() in PIN_ONLY or bool(toks & PIN_ONLY_WORDS)
             pattern = {PATTERNED[w] for w in (toks | _tokens(tags.replace(",", " "))) if w in PATTERNED}
             out[sid] = {"id": sid, "source": source, "url": url, "author": author, "licence": lic, "toks": toks,
                         "idcats": set() if pin_only else {c for c, words in LIBRARY.items() if toks & set(words.split())},

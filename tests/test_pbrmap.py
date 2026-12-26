@@ -75,6 +75,20 @@ class PbrMap(unittest.TestCase):
         self.assertEqual(pbrmap.pick(lib, "brick", (0.9, 0.9, 0.9))["id"], "Bricks2")
         self.assertEqual(pbrmap.pick(lib, "brick", (0.4, 0.4, 0.4))["id"], "Bricks1")
 
+    def test_facade_set_loads_for_a_pin_and_is_never_picked(self):
+        toks = pbrmap.PIN_ONLY_WORDS
+        self.assertFalse(toks & pbrmap.BLOCK)
+        root = os.path.join(self.lib, "ambientcg", "Facade002")
+        os.makedirs(root, exist_ok=True)
+        with open(os.path.join(self.lib, "manifest.tsv"), "a", encoding="utf-8") as f:
+            f.write("\t".join(("Facade002", "ambientCG", "u", "a", "CC0-1.0", "building,facade,brick", "0.52", "0.3", "0.2",
+                               "x_Color.jpg,x_NormalGL.jpg,x_Roughness.jpg")) + "\n")
+        lib = pbrmap.load_library(self.lib)
+        self.assertIn("Facade002", lib)
+        for cat in (None, "brick", "concrete", "plaster"):
+            e = pbrmap.pick(lib, cat, (0.52, 0.3, 0.2), name="wall/x")
+            self.assertNotEqual((e or {}).get("id"), "Facade002")
+
     def test_flat_black_dev_tile_gets_no_photo(self):
         pbrmap._cache[("auto", pbrmap.library_root())] = pbrmap.load_library(self.lib)
         self.addCleanup(pbrmap._cache.clear)

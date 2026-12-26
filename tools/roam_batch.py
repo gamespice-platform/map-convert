@@ -155,8 +155,16 @@ class Batch:
         os.makedirs(self.orig_dir(mid), exist_ok=True)
         rc = self.sh([sys.executable, "-P", os.path.join(CONVERT, "bsp.py"), "regen", digest, "--name", mid + "_orig",
                       "--out", os.path.join(self.orig_dir(mid), mid + "_orig"), "--pbr-store", lib + "/pbr-library",
-                      "--model-store", lib + "/model-library", "--orig-textures", "--orig-models"], log, self.env())
+                      "--model-store", lib + "/model-library", "--orig-textures", "--orig-models"] + self.content(mid), log, self.env())
         return "" if rc == 0 and self.has_original(mid) else "regen of the original failed (exit %d), see %s" % (rc, log)
+
+    def content(self, mid):
+        """--orig-content of the map's unpacked addon under maps/original, when there is one."""
+        for n in (mid, mid.replace("-", "_")):
+            d = os.path.join(self.a.mapsrc, "maps", "original", n)
+            if os.path.isdir(os.path.join(d, "materials")) or os.path.isdir(os.path.join(d, "models")):
+                return ["--orig-content", d]
+        return []
 
     def env(self):
         return {"GSBSP_STORE": os.path.join(self.a.mapsrc, "store"), "GS_MAP_DIR": os.path.join(self.a.root, "gs-map"),

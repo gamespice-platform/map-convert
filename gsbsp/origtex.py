@@ -7,7 +7,9 @@ surface's material is looked up first in the map's own pakfile (`.vmt` + `.vtf`)
 map's loose content folders (a workshop addon's own `materials/`, `--orig-content`), then in the
 installed base games (`vpk.BaseGame`, cached by `vpk.TextureCache`). The PNGs are written to
 `<out dir>/textures/orig/` and named by `surface["orig"]`; `doc["original_textures"]` records that
-the pack is internal and lists what was found and what was not. Surfaces without a texture keep
+the pack is internal and lists what was found and what was not. A material that draws no picture of
+its own (the Water shader, mirror glass) gets a small tile of its own fog or tint colour and is
+listed under `flat`, not counted as a texture. Surfaces without a texture keep
 only their free replacement, so the runtime falls back to it.
 """
 
@@ -18,6 +20,7 @@ from . import origmodels, reader, vpk, vtf
 
 DIR = "textures/orig"
 MARK = "_orig"
+FLAT_SIDE = 8
 
 
 def is_orig_name(name):
@@ -28,14 +31,44 @@ def safe(material):
     return re.sub(r"[^a-z0-9_.-]+", "_", reader.clean_material(material).lower())[:80] or "unnamed"
 
 
+def _vmt(files, path):
+    """A material's vmt bytes in `files`, also under the `materials/maps/<map>/` name vbsp gives a patched copy."""
+    raw = files.get("materials/%s.vmt" % path)
+    if raw is None:
+        raw = next((v for k, v in getattr(files, "items", dict)() if k.startswith("materials/maps/") and k.endswith("/%s.vmt" % path)), None)
+    return raw
+
+
+def flat_colour(text):
+    """(r, g, b) of a material without a `$basetexture`: its fog colour (what deep water looks like), else its
+    refraction or reflection tint. None when it has a picture or names no colour. `{}` counts to 255, `[]` to 1."""
+    text = re.sub(r"//[^\n]*", "", text)
+    if vtf.base_texture(text):
+        return None
+    for key in ("fogcolor", "refracttint", "reflecttint"):
+        m = re.search(r'(?<!\?)\$%s"?\s+"?\s*([\[{])([^\]}"\n]*)' % key, text, re.I)
+        try:
+            rgb = [float(v) for v in m.group(2).split()] if m else []
+        except ValueError:
+            continue
+        if len(rgb) == 3:
+            return tuple(max(0, min(255, round(v * (255 if m.group(1) == "[" else 1)))) for v in rgb)
+    return None
+
+
+def flat_material(sources, material):
+    """The colour of `flat_colour` from the first of `sources` that has the material, or None."""
+    path = reader.clean_material(material).lower().replace("\\", "/")
+    raw = next((v for v in (_vmt(s, path) for s in sources) if v is not None), None)
+    return flat_colour(raw.decode("latin-1")) if raw is not None else None
+
+
 def pak_material(pak, material, max_side=0, also=()):
     """PNG-ready (w, h, px) of a material the map's own pakfile packs, or None. `pak` is {lowercase name: bytes}.
     A vmt may draw a vtf the map does not carry (a custom material or a `_wvt_patch` over stock textures):
     `also` (content folders, base game) is where that vtf is looked up."""
     path = reader.clean_material(material).lower().replace("\\", "/")
-    raw = pak.get("materials/%s.vmt" % path)
-    if raw is None:
-        raw = next((v for k, v in getattr(pak, "items", dict)() if k.startswith("materials/maps/") and k.endswith("/%s.vmt" % path)), None)
+    raw = _vmt(pak, path)
     tex = None
     if raw is not None:
         base = vtf.base_texture(raw.decode("latin-1"))
@@ -63,7 +96,7 @@ def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
     game = [cache.game] if hasattr(cache.game, "get") else []
     also = ([loose] if loose else []) + game
     root = os.path.join(outdir, DIR)
-    found, missing, written = {}, set(), {}
+    found, missing, written, flat = {}, set(), {}, []
     for s in doc["surfaces"]:
         m = s.get("material") or ""
         if m not in found and m not in missing:
@@ -79,6 +112,11 @@ def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
                 png = cache.png(m)
                 src = "base"
             if png is None:
+                rgb = flat_material([pak] + also, m)
+                if rgb:
+                    png, src = vtf.png(FLAT_SIDE, FLAT_SIDE, [rgb + (255,)] * FLAT_SIDE ** 2), "flat"
+                    flat.append(m)
+            if png is None:
                 missing.add(m)
             else:
                 rel = "%s/%s.png" % (DIR, name)
@@ -90,9 +128,9 @@ def ship(doc, bsp, outdir, cache=None, max_side=0, content=()):
                 found[m] = rel
         if m in found:
             s["orig"] = found[m]
-    rec = {"internal_only": True, "max_side": max_side, "textures": len(written), "from_pak": sum(1 for v in written.values() if v == "pak"),
+    rec = {"internal_only": True, "max_side": max_side, "textures": sum(1 for v in written.values() if v != "flat"), "from_pak": sum(1 for v in written.values() if v == "pak"),
            "from_content": sum(1 for v in written.values() if v == "content"),
-           "from_base": sum(1 for v in written.values() if v == "base"), "missing": sorted(missing),
+           "from_base": sum(1 for v in written.values() if v == "base"), "flat": sorted(flat), "missing": sorted(missing),
            "note": "The map's own textures (Valve and the map author's): for the internal original pack only; never publish or commit this directory."}
     doc["original_textures"] = rec
     return rec

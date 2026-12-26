@@ -64,6 +64,21 @@ class OrigTex(unittest.TestCase):
             self.assertEqual((rec["from_content"], rec["missing"]), (1, []))
             self.assertTrue(os.path.isfile(os.path.join(d, doc["surfaces"][0]["orig"])))
 
+    def test_water_gets_its_own_colour_and_is_not_counted(self):
+        cache = Cache()
+        cache.game = {"materials/w/a.vmt": b'"Water"\n{\n// "$fogcolor" "{1 2 3}"\n"$fogcolor" "{18 14 12}"\n"srgb?$fogcolor" "{9 9 9}"\n}\n',
+                      "materials/w/glass.vmt": b'"x"\n{\n"$refracttint" "[.5 .5 .6]"\n}\n',
+                      "materials/w/lost.vmt": b'"x"\n{\n"$basetexture" "w/gone"\n"$fogcolor" "{1 2 3}"\n}\n',
+                      "materials/w/none.vmt": b'"Water"\n{\n}\n'}
+        doc = {"surfaces": [{"material": "w/" + n} for n in ("a", "glass", "lost", "none")]}
+        with tempfile.TemporaryDirectory() as d:
+            rec = origtex.ship(doc, FakeBsp({}), d, cache=cache)
+            self.assertEqual((rec["textures"], rec["flat"], rec["missing"]), (0, ["w/a", "w/glass"], ["w/lost", "w/none"]))
+            self.assertTrue(os.path.isfile(os.path.join(d, doc["surfaces"][0]["orig"])))
+        self.assertEqual(origtex.flat_material([cache.game], "w/a"), (18, 14, 12))
+        self.assertEqual(origtex.flat_material([cache.game], "w/glass"), (128, 128, 153))
+        self.assertEqual(origtex.flat_colour('"$fogcolor" "[.05 .05 0]"'), (13, 13, 0))
+
     def test_full_size_unless_capped(self):
         # Two mips, smallest stored first: 4x4 then 8x8.
         head = bytearray(vtf_rgba(8, 8)[:80])

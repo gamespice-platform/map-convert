@@ -126,6 +126,9 @@ def main():
             os.rename(os.path.join(src, "orig", "surf_y_orig", "c_orig" + e), os.path.join(src, "orig", "surf_y_orig", "surf_y_orig" + e))
         rc, st = go(fake)
         assert fake.captures == [["surf_y"]] and st["surf_y"]["original"], "an original that turned up is captured"
+        put(os.path.join(src, "maps", "original", "a_b", "materials", "w.vtf"))
+        b = roam_batch.Batch(NS(mapsrc=src, out=os.path.join(src, "roam")), run=Fake(root))
+        assert b.content("a-b") == ["--orig-content", os.path.join(src, "maps", "original", "a_b")] and b.content("c") == []
     print("test_roam_batch: ok")
 
 

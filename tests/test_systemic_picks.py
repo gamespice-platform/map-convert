@@ -124,6 +124,8 @@ class Systemic(unittest.TestCase):
             cells = [line.rstrip("\n").split("\t") for line in fh if "\t" in line and not line.startswith("#")]
         rows = {c[0]: c[1] for c in cells}
         tints = {c[0]: [float(v) for v in c[2].split(",")] for c in cells if len(c) > 2 and c[2]}
+        # concretefloor002b is HL2's grey copy. TF2 ships a warm pale one of the same name, (0.72, 0.64, 0.57): the shared
+        # pin is wrong for a TF2 map, which needs its own row in rules/<map>/textures.tsv.
         for name, colour in (("concrete/floor_carpet001", (0.21, 0.21, 0.22)), ("concrete/floor_carpet002", (0.45, 0.2, 0.18)),
                              ("concrete/concretefloor002b", (0.42, 0.41, 0.4)), ("concrete/concretewall002b", (0.69, 0.7, 0.69)),
                              ("concrete/concretewall008b", (0.79, 0.78, 0.76)), ("concrete/concretewall013a", (0.55, 0.55, 0.55)),

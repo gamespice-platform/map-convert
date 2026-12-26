@@ -80,6 +80,14 @@ class Resolver:
         self.pak, self.rows, self._cache = pak or {}, rows, {}
         self.stock = stock
 
+    def surfaceprop(self, name):
+        """The material record's `$surfaceprop` (the map's own file first, else the base game's), or None."""
+        k = vmt_record(self.pak, name)
+        if k is None:
+            stock = stock_game() if self.stock is None else self.stock
+            k = stock.material(name)[0] if stock else None
+        return k.get("$surfaceprop") if k else None
+
     def _texture(self, keys, data=None, solid=False):
         base = vtf.base_texture("\"$basetexture\" \"%s\"" % keys.get("$basetexture", "")) if keys.get("$basetexture") else None
         if data is None and base:

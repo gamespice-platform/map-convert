@@ -61,7 +61,7 @@ import random
 import re
 import struct
 
-from . import docboxes, lightmap as _lightmap, materials as _materials, reader, texturemap
+from . import docboxes, footing as _footing, lightmap as _lightmap, materials as _materials, reader, texturemap
 from . import origmodels as _origmodels, overlays as _overlays, vis as _vis
 from . import pbrmap as _pbrmap, units as _units
 
@@ -330,7 +330,7 @@ def _sky_face(bsp, f, off, sky):
 class Surface:
     __slots__ = ("model", "entity", "classname", "targetname", "material", "generic", "tint",
                  "colour", "uniform", "texels", "water", "water_colour", "glass", "displacement", "collide", "sky3d", "chunk", "verts",
-                 "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden", "layers", "colour2")
+                 "index", "_dedupe", "clusters", "page", "emissive", "uv2", "alpha", "props", "two_sided", "decal", "hidden", "layers", "colour2", "footing")
 
     def __init__(self, model, entity, classname, targetname, material):
         self.model, self.entity, self.classname, self.targetname = model, entity, classname, targetname
@@ -343,7 +343,7 @@ class Surface:
         self.glass = self.decal = None
         self.chunk = self.clusters = None
         self.page, self.emissive = None, False
-        self.hidden = False
+        self.hidden, self.footing = False, ""
         self.props, self.two_sided = None, False
         self.verts, self.index, self._dedupe, self.uv2, self.alpha = [], [], {}, [], []
 
@@ -752,6 +752,8 @@ def build(bsp, tmap=None, scale=_units.VISUAL, y0=0.0, classify=docboxes.classif
         _add_detail(bsp, out, surfaces, tmap, classify, (g, g_sky), gn, chunk, keep, sky, sky_detail)
     out.surfaces = [s for s in surfaces.values() if s.index]
     _tint_looks(out.surfaces, tmap, classify)
+    for s in out.surfaces:
+        s.footing = _footing.word_for(s.material, s.generic, res.surfaceprop(s.material) if res is not None else None)
     out.surfaces.sort(key=lambda s: (s.model, s.chunk or [], s.sky3d, s.displacement, s.material))
     n_glass = sum(1 for s in out.surfaces if s.glass)
     if n_glass:
@@ -1152,6 +1154,9 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
             v = getattr(s, k)
             if v:
                 rec[k] = v
+        word = s.footing or _footing.word_for(s.material, s.generic)
+        if word and s.collide:
+            rec["surface"] = word
         for k in ("water", "displacement", "collide", "sky3d", "hidden", "uniform"):
             if getattr(s, k):
                 rec[k] = True
@@ -1166,6 +1171,11 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
         if s.clusters is not None:
             rec["clusters"] = s.clusters
         surfaces.append(rec)
+    grid = None
+    if any("surface" not in h for h in mesh.hulls):
+        grid = _footing.face_samples([(s.footing or _footing.word_for(s.material, s.generic),
+                                       [v[0] for v in s.verts], s.index)
+                                      for s in mesh.surfaces if not (s.sky3d or s.decal or s.water)])
     hulls = []
     for h in mesh.hulls:
         poff = len(blob)
@@ -1177,6 +1187,9 @@ def write(mesh, prefix, credit=None, name=None, extra=None):
         hulls.append({"brush": h["brush"], "model": h["model"], "entity": h["entity"], "kind": h["kind"],
                       "point_offset": poff, "point_count": len(h["points"]),
                       "plane_offset": qoff, "plane_count": len(h["planes"])})
+        word = h["surface"] if "surface" in h else _footing.hull_word(grid, h["points"], h["planes"], h["kind"])
+        if word:
+            hulls[-1]["surface"] = word
     if mesh.atlas is not None:
         pages = []
         for img, height in zip(mesh.atlas.pages, mesh.atlas.heights):
@@ -1237,6 +1250,7 @@ def read(prefix):
         s.water_colour = rec.get("water_colour")
         s.texels, s.chunk = rec.get("texels"), rec.get("chunk")
         s.hidden, s.uniform = rec.get("hidden", False), rec.get("uniform", False)
+        s.footing = rec.get("surface", "")
         s.layers, s.colour2 = rec.get("layers"), rec.get("colour2")
         n = rec["vertex_count"]
         pos = struct.unpack_from("<%df" % (3 * n), blob, rec["position_offset"])
@@ -1255,7 +1269,7 @@ def read(prefix):
         pts = [struct.unpack_from("<3f", blob, rec["point_offset"] + 12 * i) for i in range(rec["point_count"])]
         pls = [struct.unpack_from("<4f", blob, rec["plane_offset"] + 16 * i) for i in range(rec["plane_count"])]
         m.hulls.append({"brush": rec["brush"], "model": rec["model"], "entity": rec["entity"], "kind": rec["kind"],
-                        "points": pts, "planes": pls})
+                        "points": pts, "planes": pls, "surface": rec.get("surface", "")})
     return doc, m
 
 

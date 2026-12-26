@@ -144,18 +144,18 @@ class Games(unittest.TestCase):
         self.assertEqual(vpk.game_of("/x/4020/sourceengine/content_hl2_dir.vpk"), "hl2")
 
     def test_a_map_reads_the_stock_colour_of_its_own_game(self):
-        """tf and hl2 both ship game/floor: a map with other tf textures drew HL2's pixels, as hl2 sorts first."""
+        """tf and hl2 both ship game/floor: whichever archive sorted first coloured every map. dod has no floor: it draws HL2's."""
         def flat(rgb):
             head = vtf_rgba(4, 4)
             return head[:80] + bytes(rgb + (255,)) * ((len(head) - 80) // 4)
         floor = VMT % (b"game/floor", b"")
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
-        for app, game, rgb, only in (("1", "hl2", (100, 100, 100), "pipe"), ("2", "tf", (200, 160, 120), "barn"), ("3", "dod", (0, 0, 200), "sand")):
+        for app, game, rgb, only in (("1", "tf", (200, 160, 120), "barn"), ("2", "hl2", (100, 100, 100), "pipe"), ("3", "dod", None, "sand")):
             os.makedirs(os.path.join(t.name, app, game))
             with open(os.path.join(t.name, app, game, game + "_dir.vpk"), "wb") as f:
-                f.write(vpk_file({"materials/game/floor.vmt": floor, "materials/game/floor.vtf": flat(rgb),
-                                  "materials/game/%s.vmt" % only: b"x{}"}, False)[0])
+                files = {"materials/game/floor.vmt": floor, "materials/game/floor.vtf": flat(rgb)} if rgb else {}
+                f.write(vpk_file(dict(files, **{"materials/game/%s.vmt" % only: b"x{}"}), False)[0])
 
         def colour(other, packed=None):
             b = reader.Bsp("m.bsp", data=synth.build(materials=("game/floor", other, "game/floor"), faces=True,
@@ -164,8 +164,8 @@ class Games(unittest.TestCase):
                 got = {s.material: s for s in mesh.build(b, lighting=False).surfaces}
             return [round(c * 255) for c in got["game/floor"].colour[:3]]
         self.assertEqual(colour("game/barn"), [200, 160, 120])
-        self.assertEqual(colour("game/pipe"), [100, 100, 100])      # after a tf map: the shared archives keep their order
-        self.assertEqual(colour("game/sand"), [0, 0, 200])
+        self.assertEqual(colour("game/pipe"), [100, 100, 100])      # also after a tf map: a view changes nothing shared
+        self.assertEqual(colour("game/sand"), [100, 100, 100])
         self.assertEqual(colour("game/barn", {"materials/game/barn.vmt": b"x{}"}), [100, 100, 100])   # packed says nothing
         self.assertEqual(colour("tools/barn"), [100, 100, 100])
 

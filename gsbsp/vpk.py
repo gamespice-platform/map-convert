@@ -126,7 +126,7 @@ SHARED = ("hl2", "sourceengine", "platform", "hl2_complete")
 
 class BaseGame:
     """All installed archives as one file system; the first archive holding a path wins. `mounted` is the game whose
-    archives `for_map` put first, "" in plain path order."""
+    archives `for_map` put first, "" when a map needs nothing but HL2."""
 
     mounted = ""
 
@@ -138,10 +138,10 @@ class BaseGame:
         return bool(self.sets)
 
     def for_map(self, names):
-        """This file system as the game a map was made for mounts it: that game's archives first, so its own files hide
-        HL2's of the same name (TF2 and HL2 ship different pixels as concrete/concretefloor002b). The game is the one
-        that holds most of `names` (`origmodels.stock_names`) among those HL2 does not have. Returns a new view over the
-        same opened archives, or this one when the map needs nothing but HL2."""
+        """This file system as the game a map was made for mounts it: that game's archives first, then HL2's, then the
+        rest (TF2 and HL2 ship different pixels as concrete/concretefloor002b, and a DoD map draws HL2's). The game is
+        the one that holds most of `names` (`origmodels.stock_names`) among those HL2 does not have. Returns a new view
+        over the same opened archives."""
         by = collections.defaultdict(list)
         for s in self.sets:
             by[game_of(s.dir_vpk)].append(s)
@@ -150,10 +150,11 @@ class BaseGame:
         score = {g: sum(1 for n in own if any(n in s for s in sets)) for g, sets in by.items() if g not in SHARED}
         best = max(sorted(score), key=lambda g: score[g], default="")
         if not best or not score[best]:
-            return self
+            best = ""
         view = object.__new__(type(self))
         view.root, view.mounted = self.root, best
-        view.sets = by[best] + [s for s in self.sets if s not in by[best]]
+        first = by.get(best, []) + base
+        view.sets = first + [s for s in self.sets if s not in first]
         return view
 
     def get(self, path):

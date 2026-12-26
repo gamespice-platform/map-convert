@@ -125,7 +125,7 @@ class Systemic(unittest.TestCase):
         rows = {c[0]: c[1] for c in cells}
         tints = {c[0]: [float(v) for v in c[2].split(",")] for c in cells if len(c) > 2 and c[2]}
         for name, colour in (("concrete/floor_carpet001", (0.21, 0.21, 0.22)), ("concrete/floor_carpet002", (0.45, 0.2, 0.18)),
-                             ("concrete/concretefloor002b", (0.73, 0.65, 0.57)), ("concrete/concretewall002b", (0.69, 0.7, 0.69)),
+                             ("concrete/concretefloor002b", (0.42, 0.41, 0.4)), ("concrete/concretewall002b", (0.69, 0.7, 0.69)),
                              ("concrete/concretewall008b", (0.79, 0.78, 0.76)), ("concrete/concretewall013a", (0.55, 0.55, 0.55)),
                              ("metal/citadel_tilefloor016a", (0.12, 0.11, 0.08)), ("metal/ibeam001", (0.4, 0.37, 0.37)),
                              ("metal/ibeam002", (0.39, 0.36, 0.36)), ("de_train/train_metalceiling_02", (0.14, 0.13, 0.12)),

@@ -1008,9 +1008,13 @@ def _add_face(bsp, f, name, mi, ei, cls, targetname, off, surfaces, tmap, classi
                 s.layers, s.colour2 = mixed.get("names"), mixed.get("colour2")
         tw, th = tw / uv_scale, th / uv_scale
         # A cutout kind (bars, grate, fence) is generated as a square tile whatever the source texture's
-        # shape (512x128 metalrail), so both axes divide by the geometric mean or the bars stretch.
-        if s.generic in CUTOUT_TILES and tw != th:
-            tw = th = math.sqrt(tw * th)
+        # shape (512x128 metalrail) or the face's axis scales, so it covers a square of world (the mean of
+        # the two sides the source repeat covered) or the bars stretch.
+        if s.generic in CUTOUT_TILES:
+            lu, lv = math.hypot(*ti[0:3]), math.hypot(*ti[4:7])  # texels per world unit
+            if lu > 0 and lv > 0:
+                side = math.sqrt((tw / lu) * (th / lv))
+                tw, th = side * lu, side * lv
 
     def uv(p):
         return ((p[0] * ti[0] + p[1] * ti[1] + p[2] * ti[2] + ti[3]) / tw,

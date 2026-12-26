@@ -75,5 +75,6 @@ bpy.ops.object.join()
 c = bpy.context.object
 c.name = "CoolingTank"
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-bpy.ops.object.shade_smooth()
+# flat shaded: texture_flat box-projects per vertex, so a vertex shared across two box faces smears the texture 40:1
+bpy.ops.object.shade_flat()
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

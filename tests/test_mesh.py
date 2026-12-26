@@ -136,6 +136,16 @@ class Build(unittest.TestCase):
                     self.assertAlmostEqual(uv[0] * su, ruv[0] * 64.0, places=3, msg=mat)
                     self.assertAlmostEqual(uv[1] * sv, ruv[1] * 64.0, places=3, msg=mat)
 
+    def test_a_cutout_tile_is_square_in_the_world_whatever_the_axis_scales(self):
+        # one axis scaled 4:1 by the mapper: the pattern keeps one density both ways
+        b = load(materials=("METAL/METALRAIL003A",), boxes=((0, 0, 0, 128, 64, 64),))
+        b.texinfo = [tuple(t[:4]) + tuple(v * 4 for v in t[4:8]) + tuple(t[8:]) for t in b.texinfo]
+        ref = mesh.build(load(materials=("METAL/METALRAIL003A",), boxes=((0, 0, 0, 128, 64, 64),)))
+        for s, r in zip(mesh.build(b).surfaces, ref.surfaces):
+            for (_p, _n, uv), (_q, _m, ruv) in zip(s.verts, r.verts):
+                self.assertAlmostEqual(uv[0], ruv[0] * 2.0, places=3)
+                self.assertAlmostEqual(uv[1], ruv[1] * 2.0, places=3)
+
     def test_generic_ids_from_the_table(self):
         m = mesh.build(load())
         self.assertTrue(all(s.generic for s in m.surfaces), [(s.material, s.generic) for s in m.surfaces])

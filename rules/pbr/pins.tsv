@@ -91,7 +91,7 @@ wood/standin_crate	PaintedWood003	wood or crate material: painted wood (maps-unt
 decals/ivy01	bark_willow	foliage or trunk material: willow bark (maps-untextured-all-1)
 cs_assault/metalwall001	MetalPlates009	hangar/tension beige wall panels: plain plate (PaintedMetal017 printed a DANGER sign, flipped where the mapper flipped the wall)
 metal/metalwall070c	MetalPlates009	plain painted wall panel: plate, not the DANGER sign PaintedMetal017
-building_template/courtyard_template005c	rough_plaster_brick_02	crackhouse courtyard walls: brown weathered plaster over brick, not aerial_ground_rock (rubble blotches read as noise on a wall)
+building_template/courtyard_template005c	Facade018A	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.92,0.74
 de_aztec/stonework01g	white_sandstone_blocks_02	aztec sandstone blocks: PavingStones052 fallback read as a flat untextured cream face on block sides
 de_aztec/trim128b	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides
 de_aztec/trim64b	white_sandstone_blocks_02	aztec sandstone trim: Concrete012 read as a flat cream face on block sides
@@ -129,10 +129,10 @@ nature/rocks_red_grass	Ground045	brown fine gravel, not the rock its name says (
 nature/rocks_red_grass_wvt_patch	Ground045	brown fine gravel, not the rock its name says (the original basetexture is nature/dirtfloor011a)
 stone/stonefloor011a	cobblestone_pavement	small dark cobbles, not climbing-wall holds
 concrete/concretefloor016a	concrete_tiles_02	square concrete slabs, not a climbing wall
-de_aztec/stonework05	stone_wall	irregular pale stone blocks, not a mosaic
+de_aztec/stonework05	stone_wall	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.91,0.95,0.96
 de_dust/rockwall01	aerial_ground_rock	brown rock, not white
 nature/rockwall009b	aerial_ground_rock	tan rock, not white
-de_chateau/rockf_blend	Rock060	dark rock, not white
+de_chateau/rockf_blend	Rock008	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.92,0.68
 metal/metalgrate011a	worn_shutter	dark slats, not rust blotches
 metal/metalwall030a	Metal015	dull brown-grey metal, not heavy rust
 de_train/train_metalceiling_01	worn_shutter	dark ribbed metal, not white speckles
@@ -143,13 +143,13 @@ wood/woodwall006a	Planks006	grey slatted wood, not teal peeling paint
 concrete/concretewall011c	Concrete012	smooth concrete, not mossy plaster
 de_train/train_cement_floor_01	Concrete023	smooth cement floor, not mossy plaster
 nature/blendproddirtgrass	grass_path_3	light tan dirt and grass, not a plaster wall
-nature/blendcliffgrass001a	Rock038	grey cliff rock, not a plaster wall
+nature/blendcliffgrass001a	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.87,0.83,0.78
 metal/metalfloor003a	Metal038	plain grey plate, not chequer
-nature/blendgrassgravel001a	Grass001	grass, not tree bark
-nature/blendgrassgravel003a	Grass003	olive grass, not tree bark
+nature/blendgrassgravel001a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.75,0.94,0.67
+nature/blendgrassgravel003a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.75,0.94,0.67
 nature/blendgrassgravel01	Grass003	olive grass, not lawn green
 nature/blendgrassdirt01	Grass003	olive grass, not lawn green
-de_tides/tides_grass_a	Grass001	grass, not tree bark
+de_tides/tides_grass_a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.75,0.94,0.67
 nature/grassfloor003a	grass_path_3	dry grass ground, not tree bark
 nature/blenddirtgrass001b	Ground045	dark dirt, not orange leaf stripes
 de_cbble/grounddirt	Ground045	dark dirt, not dotted gravel
@@ -159,7 +159,7 @@ metal/metalfloor005a	Metal025	dark rusty plate, not a wooden barrel
 metal/metalwall013a	rusty_painted_metal	red painted metal, not orange weave
 metal/metalhull003a	Metal046B	dark metal, not a rusty shutter
 cs_havana/metalwall085a	Metal046B	dark metal, not a rusty shutter
-metal/metalpipe001a	Metal046B	dark metal, not a rusty shutter
+metal/metalpipe001a	Metal046B	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.8,0.78,0.64
 vehicle/rubbertrainfloor001a	Metal036	dark smooth floor, not a rusty shutter
 metal/metalfloor010a	Metal046B	dark plate, not a red grid
 metal/metalpipe005a	Metal047B	rusty plate, not perforated holes
@@ -173,7 +173,7 @@ plaster/plasterceiling003a	Plaster006	white ceiling, faintly mottled, not Plaste
 tile/ceilingtilea	Tiles010	square ceiling tiles, not plaster
 plaster/plasterwall008a	patterned_clay_plaster	warm stucco, not bricks
 brick/brickwall031a	Bricks082B	red brick, not green tiles
-brick/brickwall020a	whitewashed_brick	worn whitewashed brick, not striped blocks
+brick/brickwall020a	Bricks061	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,0.96
 brick/brickwall014a	Bricks073C	dark brick, not a pattern
 tile/tilefloor005a	red_sandstone_tiles	dark square tiles, not crazy paving
 tile/tilefloor001a	square_tiles	checker floor
@@ -194,7 +194,7 @@ concrete/concretewall059d	Concrete044D	plain concrete, no rebar rust
 concrete/concretefloor026a	Concrete022	plain floor, not a block wall
 concrete/milflr001	Concrete022	plain floor, not a block wall
 concrete/concretewall002c	concrete_layers_02	streaked concrete, not a block wall
-concrete/concretefloor010a	Concrete044C	dark concrete, not red sandstone
+concrete/concretefloor010a	Concrete035	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.72,0.66,0.63
 de_tides/blend_concrete_dirt	Concrete044D	dirty concrete, not red sandstone
 de_nuke/nuke_metalgrate_01	MetalWalkway007	open square grate, not plates
 de_nuke/nukconcretewalla	Concrete034	light concrete, not corrugated iron
@@ -222,7 +222,7 @@ rubble/ava_edge3	weathered_planks	broken plank edge, not a road
 rubble/ava_edge4	weathered_planks	broken plank edge, not a road
 rubble/debrisedge001	concrete_debris	debris edge, not corrugated steel
 rubble/k_rubble1	Rocks008	loose stone rubble
-rubble/donner_rubble1	rocks_ground_01	stone rubble, tinted to the mossy original	0.89,0.94,0.9
+rubble/donner_rubble1	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.88,0.94,0.91
 rubble/blend_donner_rubble1_dirtfloor013a	rocks_ground_01	stone rubble, tinted to the mossy original	0.89,0.94,0.9
 rubble/blend_donner_rubble1_rubble001	rocks_ground_01	stone rubble, tinted to the mossy original	0.89,0.94,0.9
 wood/wall001	Wallpaper001A	pale wall covering, not dark planks
@@ -239,7 +239,7 @@ metal/citadel_tilewall005a	gs_shard_plates_pale	crooked pale plates, not flat or
 metal/citadel_metalwall090a	gs_shard_strips	uneven upright strips, not walkway plate
 metal/citadel_metalwall072c	gs_shard_strips	near black upright strips, not one flat grey	0.38,0.4,0.39
 de_train/train_metalceiling_02	Metal020	near black grimy metal: worn_shutter drew it brown, ribbed and evenly lit	0.22,0.21,0.2
-cs_havana/ground01grass	Ground047	patchy dark grass	0.8,1,0.81
+cs_havana/ground01grass	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.71,0.86,0.48
 models/combine_citadel/combine_citadel001	gs_shard_strips	dark navy upright panels, not one flat grey	0.31,0.49,0.68
 concrete/concretefloor037b	Asphalt020L	grey cracked road, not a brown slab
 concrete/concretefloor037c	Asphalt020L	grey cracked road, not a brown slab
@@ -256,8 +256,8 @@ concrete/concretewall051a	Concrete012	brown stained concrete	0.72,0.69,0.61
 brick/brickwall031b	Bricks003	grey-brown old brick
 brick/brickwall048a	Bricks011	brown brick	0.76,0.64,0.51
 brick/brickwall048i	Bricks011	brown brick	0.71,0.59,0.47
-building_template/building_template003b	white_stucco_02	plain stucco	0.78,0.76,0.73
-building_template/building_template021a	Concrete044D	plain dark concrete	0.77,0.78,0.77
+building_template/building_template003b	Facade018A	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+building_template/building_template021a	Concrete044C	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.87,0.88,0.87
 stone/stonefloor_inn01	cobblestone_floor_07	laid cobbles	0.89,0.93,1
 tile/tileroof003a	clay_roof_tiles_03	dull red roof tiles	0.66,0.83,1
 metal/forest_metal_04c	corrugated_iron_02	corrugated sheet
@@ -279,3 +279,91 @@ forest/blend_grass_002_mud_001	rocks_ground_01	the first layer is the mud, not t
 building_template/building_template010b	PaintedPlaster008	window front measured darker than the plain plaster	0.73,0.74,0.71
 building_template/building_template010c	PaintedPlaster008	window front measured darker than the plain plaster	0.74,0.74,0.71
 wood/wooddoor014b	Wood049	dark brown door: the set is right but too bright	0.65,0.70,0.82
+brick/brickwall001a	Bricks003	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+brick/brickwall019a	Bricks061	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.98,0.98
+brick/brickwall040b	Bricks003	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.95,1,1
+brick/brickwall056a	Bricks061	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.95,0.76,0.7
+brick/offwlld	Bricks061	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.98,1,1
+building_template/building_template006b	Facade006	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.67,0.62,0.6
+building_template/building_template019d	Facade018A	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,0.87
+composite/buildingset041a	Facade018A	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+concrete/concretefloor013a	Concrete044D	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.99,1,0.99
+concrete/concretefloor020b	Rock008	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.97,0.79
+concrete/concretefloor028c	concrete_slab_wall_02	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.91,0.92,0.95
+concrete/concretefloor028c_c17	concrete_slab_wall_02	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.91,0.92,0.95
+concrete/concretewall007b	concrete_slab_wall_02	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+concrete/concretewall009	concrete_slab_wall_02	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.91,0.91,0.92
+concrete/concretewall071a	Bricks061	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.64,0.61,0.59
+concrete/concretewall071b	Bricks043	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.82,0.78,0.76
+cs_assault/assault_brick1	Bricks061	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+cs_havana/building010	Facade018A	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+cs_havana/building06	Facade018A	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.99,1,1
+cs_havana/dirtfloor009c	aerial_ground_rock	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.56,0.6,0.45
+cs_italy/pwood1	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.95,0.99,1
+de_aztec/wood_plank_7	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.94,0.84,0.68
+de_chateau/floor02	WoodFloor035	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.93,0.79
+de_chateau/groundd_blend	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.79,0.93,0.67
+de_nuke/nukroof01	Metal047B	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.67,0.8,0.82
+de_piranesi/marblefloor06	Rocks008	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.95,0.92,0.95
+de_piranesi/pi_wood3	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.79,0.65,0.53
+de_piranesi/woodfloor03	WoodFloor035	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,0.92
+de_tides/tides_brick_wall_d	Bricks040	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.92,0.92,0.87
+de_tides/tides_floor_stone_1	cobblestone_floor_08	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.79,0.83,0.82
+de_tides/tides_roof_1	RoofingTiles007	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.69,1,1
+de_train/blendgrassdirt001a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.92,0.64
+de_train/train_grass_floor_01	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.92,0.64
+ground/blendcobblesnow01	cobblestone_floor_03	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.87,0.86,0.86
+ground/flash_ground_blend	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.58,0.73,0.62
+ground/flash_ground_skybox	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.58,0.73,0.62
+ground/flash_ground_skyboxtrees	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.58,0.73,0.62
+ground/offterrain	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.98,1,1
+ground/pi_ground_blend	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.66,0.73,0.49
+ground/skybox_ground01_blend	Ground047	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+medieval/stonewall001a	cobblestone_floor_07	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.96,0.99
+medieval/wood_shingles02	RoofingTiles007	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.62,0.83,1
+metal/metalfloor001a	Metal047B	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.77,0.9,1
+metal/metalfloor001b	Metal047B	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.7,0.82,0.92
+metal/metalhull005a	Metal026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.98,1,0.95
+metal/metalpipe003a	Metal047B	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.73,0.84,0.93
+metal/metalroof005a	Metal024	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.89,0.87,0.84
+models/props_wasteland/rockcliff02a	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.6,0.57,0.5
+nature/anzio_grass_blend	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.49,0.65,0.56
+nature/blendgrassgrass001a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.92,0.64
+nature/blendmilground008_2	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.69,0.62
+nature/blendmilground008_2_plants	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.69,0.62
+nature/blendmilground008_4	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.69,0.62
+nature/blendmilground008_8b	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.69,0.62
+nature/blendmilground008b_2	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.39,0.4,0.42
+nature/blendmilground011_2	aerial_ground_rock	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.69,0.77,0.75
+nature/blendmilground011_rock2b	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.73,0.72,0.66
+nature/blendmilground019_rock002	Rock038	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.8,0.85,0.96
+nature/blendmilrock001_2	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.77,0.74,0.68
+nature/blendrockgroundwall004	rock_boulder_dry	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,0.85,0.71
+nature/blendrockgroundwallforest	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.6,0.54,0.55
+nature/cliffface001a	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.6,0.57,0.5
+nature/dirtfloor005b	aerial_ground_rock	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.37,0.43,0.5
+nature/dirtground004	aerial_ground_rock	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,0.7
+nature/grassfloor002a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.74,0.92,0.64
+nature/portcliff001	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.65,0.57,0.52
+nature/rockwall010b	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.73,0.73,0.76
+perftest/dirtfloor006a	Ground023	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.72,0.76,0.59
+rubble/blend_muddyrubble001	rocks_ground_01	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.61,0.61,0.62
+rubble/blendk_gravel4m_rubble3	aerial_ground_rock	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.92,1,0.99
+stone/blendcobbledirt001a_argentan	cobblestone_floor_03	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.87,0.86,0.86
+stone/stonefloor001	cobblestone_floor_03	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.87,0.86,0.86
+stone/stonefloor002	cobblestone_floor_08	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.89,0.9,0.87
+stone/stonefloor002b	cobblestone_floor_08	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.88,0.87,0.85
+stone/stonewall002	cobblestone_floor_08	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+stone/stonewall017	stone_wall_04	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.81,0.8,0.74
+wood/blend_shingles004_snow	RoofingTiles007	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.44,0.73,1
+wood/grain_elevator_facade_14c	brown_planks_04	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.86,0.72,0.7
+wood/grain_elevator_silo_10d	brown_planks_04	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+wood/shingles001	RoofingTiles007	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.72,1,1
+wood/shingles004	RoofingTiles007	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.44,0.73,1
+wood/shingles005	RoofingTiles007	pattern of the original kept (it drew nearly plain): tinted to its average colour	1,1,1
+wood/wood_wall002b	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.99,0.9,0.96
+wood/wood_wall005d	Planks016	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.96,0.66,0.62
+wood/woodbeam001	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.77,0.86,0.98
+wood/woodfence001	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.7,0.84,0.92
+wood/woodwall004b	dark_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.5,0.47,0.46
+wood/woodwall028a	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.78,0.78,0.88

@@ -9,6 +9,8 @@ there, because `hull_kinds` and `sky_faces` name hulls by their place in the tab
     prop_boxes.tscn ... > boxes.log
     python3 -P tools/bake_prop_hulls.py --world worlds/<id>/<id>.json --manifest maps/<id>/<id>.json --boxes boxes.log
 
+A prop the map's own model already gave a hull (`prop_hulls` counts those too) keeps that one and gets no second.
+
 Left out, and counted: a prop hanging on a door that opens, one standing where a player spawns, and a staircase
 gsbsp.ramps has no ramp for (its treads as boxes are a wall). A staircase it has one for becomes that ramp.
 Running it again replaces what it wrote (`stock_prop_hulls` counts them); 0 props left is an error unless --allow-none.
@@ -28,6 +30,7 @@ from gsbsp import ramps  # noqa: E402
 SCALE = 0.01905              # metres per manifest unit
 DOORS = ("func_door", "func_door_rotating", "func_movelinear")
 DOOR_GROW = 0.2              # how far past the shut panel its dressing reaches
+OWN_SHARE = 0.5              # of a prop's extent, on each axis, its own model's hulls must span to stand for it
 BODY_RADIUS, BODY_HEIGHT = 0.3, 1.6
 
 
@@ -70,15 +73,47 @@ def clear_ffa(manifest, boxes):
     return len(old) - len(kept)
 
 
-def prop_hulls(world, manifest, boxes):
+def extent(points):
+    return [min(p[k] for p in points) for k in range(3)], [max(p[k] for p in points) for k in range(3)]
+
+
+def has_own(points, own):
+    """Whether the map's own prop hulls `own` [(lo, hi)] already fill the place of a prop with these `points`: the ones
+    centred in it span at least OWN_SHARE of it on every axis. A crate standing in a truck does not make up a truck."""
+    lo, hi = extent(points)
+    mine = [o for o in own if all(lo[k] - 0.1 <= (o[0][k] + o[1][k]) / 2.0 <= hi[k] + 0.1 for k in range(3))]
+    return bool(mine) and all(min(hi[k], max(o[1][k] for o in mine)) - max(lo[k], min(o[0][k] for o in mine))
+                              >= OWN_SHARE * (hi[k] - lo[k]) for k in range(3))
+
+
+def own_hulls(manifest, blob):
+    """[(lo, hi)] in metres of the prop hulls the importer made from the map's own models."""
+    col = manifest["collision"]
+    last = col["hull_count"] - col.get("stock_prop_hulls", 0)
+    first = last - (col.get("prop_hulls", 0) - col.get("stock_prop_hulls", 0))
+    offset, out = col["hull_offset"], []
+    for i in range(last):
+        n = struct.unpack_from("<I", blob, offset)[0]
+        if i >= first:
+            c = [v * SCALE for v in struct.unpack_from("<%df" % (3 * n), blob, offset + 4)]
+            out.append(extent([c[j:j + 3] for j in range(0, 3 * n, 3)]))
+        offset += 4 + 12 * n
+    return out
+
+
+def prop_hulls(world, manifest, boxes, own=()):
     """([8 points in metres], ...) for the solid props, and a Counter of the props left out by reason.
-    `boxes` is {prop index: [box, ...]}."""
+    `boxes` is {prop index: [box, ...]}, `own` what own_hulls() returns."""
     panels, feet = door_panels(world), spawn_points(manifest)
     out, left = [], collections.Counter()
     for i, rec in enumerate(world.get("props", [])):
         ramp = ramps.WALK_RAMPS.get(rec.get("stand_in", ""))
         if rec.get("ramp") or (ramp and int(rec.get("solid", 0) or 0) in ramps.SOLID):
-            out.append(ramps.godot_points(rec, ramp))
+            points = ramps.godot_points(rec, ramp)
+            if has_own(points, own):
+                left["with the map's own hull"] += 1
+            else:
+                out.append(points)
             continue
         if int(rec.get("solid", 0) or 0) not in ramps.SOLID:
             continue
@@ -87,6 +122,8 @@ def prop_hulls(world, manifest, boxes):
         mine = boxes[i]
         if not mine:
             left["no box"] += 1
+        elif has_own([p for b in mine for p in corners(b)], own):
+            left["with the map's own hull"] += 1
         elif "stairs" in rec.get("stand_in", ""):
             left["staircase with no ramp"] += 1
         elif any(all(lo[k] <= b[1][k] <= hi[k] for k in range(3)) for b in mine for lo, hi in panels):
@@ -108,9 +145,7 @@ def bake(manifest, blob, hulls):
     """The .bin with `hulls` (metres) after its own hulls; updates manifest["collision"]."""
     col = manifest["collision"]
     baked = col.get("stock_prop_hulls", 0)
-    if col.get("prop_hulls", 0) != baked:
-        raise ValueError("%d prop hulls came from the map's own models; adding the stock ones needs them told apart"
-                         % (col["prop_hulls"] - baked))
+    own = col.get("prop_hulls", 0) - baked
     start = col["hull_offset"]
     keep = col["hull_count"] - baked
     cut, end = table_end(blob, start, keep), table_end(blob, start, col["hull_count"])
@@ -122,7 +157,7 @@ def bake(manifest, blob, hulls):
                 raise ValueError("%s is before the end of the hulls" % key)
             col[key] += moved
     col["hull_count"] = keep + len(hulls)
-    col["prop_hulls"] = col["stock_prop_hulls"] = len(hulls)
+    col["prop_hulls"], col["stock_prop_hulls"] = own + len(hulls), len(hulls)
     return blob[:cut] + rows + blob[end:]
 
 
@@ -135,7 +170,7 @@ def read_boxes(path, id):
                 row = json.loads(line[at + 8:])
                 if row["id"] == id:
                     out[row["prop"]] = row["boxes"]
-            done = done or "PROPBOXES failed=0" in line
+            done = done or "PROPBOXES failed=0" in line or "PROPBOXES id=%s failed=0" % id in line
     if not done:
         raise ValueError("%s: the prop_boxes run did not finish clean" % path)
     return out
@@ -153,11 +188,12 @@ def main():
     bin_path = a.manifest[:-len(".json")] + ".bin"
     try:
         boxes = read_boxes(a.boxes, manifest["id"])
-        hulls, left = prop_hulls(world, manifest, boxes)
+        blob = open(bin_path, "rb").read()
+        hulls, left = prop_hulls(world, manifest, boxes, own_hulls(manifest, blob))
         left["free-for-all spawn inside a prop"] += clear_ffa(manifest, boxes)
         if not hulls and not a.allow_none:
             raise ValueError("no solid prop to add")
-        blob = bake(manifest, open(bin_path, "rb").read(), hulls)
+        blob = bake(manifest, blob, hulls)
     except ValueError as e:
         sys.exit("bake_prop_hulls: %s: %s" % (manifest["id"], e))
     with open(bin_path, "wb") as f:

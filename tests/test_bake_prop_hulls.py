@@ -52,11 +52,23 @@ class BakePropHulls(unittest.TestCase):
         self.assertEqual(m["collision"]["hull_count"], 4)
         self.assertEqual(B.bake(m, one, []), BLOB)
 
-    def test_hulls_from_the_maps_own_models_are_refused(self):
+    def test_the_maps_own_hulls_stay_and_are_not_doubled(self):
         m = manifest()
-        m["collision"]["prop_hulls"] = 1
-        with self.assertRaises(ValueError):
-            B.bake(m, BLOB, [])
+        car, crate = box((0, 1, 0)), box((20, 1, 0), (0.5, 0.5, 0.5))
+        blob = B.bake(m, BLOB, [B.corners(car), B.corners(crate)])
+        del m["collision"]["stock_prop_hulls"]          # as the importer writes them: from the map's own models
+        own = B.own_hulls(m, blob)
+        self.assertEqual(len(own), 2)
+        self.assertAlmostEqual(own[0][1][2], 6.0, places=4)
+        world = {"props": [prop((0, 1, 0)), prop((20, 1, 0)), prop((40, 1, 0))]}
+        boxes = {0: [car], 1: [box((20, 1, 0))], 2: [box((40, 1, 0))]}
+        hulls, left = B.prop_hulls(world, m, boxes, own)
+        self.assertEqual((len(hulls), dict(left)), (2, {"with the map's own hull": 1}))     # the crate is in a car
+        out = B.bake(m, blob, hulls)
+        col = m["collision"]
+        self.assertEqual((col["hull_count"], col["prop_hulls"], col["stock_prop_hulls"]), (5, 4, 2))
+        self.assertEqual(B.own_hulls(m, out), own)
+        self.assertEqual(B.bake(m, out, hulls), out)
 
     def test_doors_spawns_and_rampless_stairs_stay_open(self):
         world = {"movers": [{"classname": "func_door", "mins": [9, 0, -1], "maxs": [11, 3, 1]}],
@@ -86,6 +98,14 @@ class BakePropHulls(unittest.TestCase):
             f.write("PROPBOXES failed=0\n")
             f.flush()
             self.assertEqual(B.read_boxes(f.name, "m"), {0: []})
+
+    def test_one_log_of_many_worlds_is_judged_per_world(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".log") as f:
+            f.write('PROPBOX {"id":"m","prop":0,"boxes":[]}\nPROPBOXES id=m failed=0\nPROPBOXES id=n failed=2\nPROPBOXES failed=2\n')
+            f.flush()
+            self.assertEqual(B.read_boxes(f.name, "m"), {0: []})
+            with self.assertRaises(ValueError):
+                B.read_boxes(f.name, "n")
 
 
 if __name__ == "__main__":

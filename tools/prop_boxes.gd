@@ -24,7 +24,9 @@ func _ready() -> void:
 	GSMapBspMesh.solid_max_side = MAX_SIDE
 	for arg in OS.get_cmdline_user_args():
 		if not arg.begins_with("--"):
-			failed += _print_boxes(arg, ProjectSettings.globalize_path(store))
+			var bad := _print_boxes(arg, ProjectSettings.globalize_path(store))
+			print("PROPBOXES id=%s failed=%d" % [arg.get_file(), bad])
+			failed += bad
 	print("PROPBOXES failed=%d" % failed)
 	get_tree().quit(1 if failed > 0 else 0)
 
@@ -46,7 +48,7 @@ func _print_boxes(prefix: String, store: String) -> int:
 		if not int(rec.get("solid", 0)) in GSMapBspMesh.SOLID_BOX:
 			continue
 		if not _loads(mesh, rec):
-			printerr("prop_boxes: prop %d (%s) does not load" % [i, rec.get("stand_in", "")])
+			printerr("prop_boxes: %s: prop %d (%s) does not load" % [prefix.get_file(), i, rec.get("stand_in", "")])
 			bad += 1
 			continue
 

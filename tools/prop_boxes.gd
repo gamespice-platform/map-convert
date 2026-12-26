@@ -72,6 +72,10 @@ func _print_boxes(prefix: String, store: String) -> int:
 func _loads(mesh: GSMapBspMesh, rec: Dictionary) -> bool:
 	if rec.has("box") or rec.has("collide"):
 		return true
+	# A stand-in the addon itself ships ("radio", "vehicles/sedan"). The game never draws a proxy box for one, so
+	# build_prop_collision() gives its real box, or nothing where the game draws nothing.
+	if not str(rec.get("stand_in", "")).begins_with("lib/"):
+		return true
 	var model: Node3D = mesh.call(&"_library_model", str(rec.get("stand_in", "")))
 	if model == null:
 		return false

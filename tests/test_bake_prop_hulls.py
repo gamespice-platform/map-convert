@@ -1,0 +1,92 @@
+"""tools/bake_prop_hulls.py: a stock prop's boxes go into a manifest's hull table, and what must stay open stays open.
+
+Run: python3 -P tests/test_bake_prop_hulls.py"""
+import os
+import struct
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
+
+import bake_prop_hulls as B  # noqa: E402
+
+AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+
+def box(at, size=(2.0, 1.0, 12.0)):
+    return [list(size), list(at)] + AXES
+
+
+def prop(at, stand_in="lib/car", solid=6, **more):
+    return dict({"at": list(at), "stand_in": stand_in, "solid": solid}, **more)
+
+
+def manifest(**more):
+    return dict({"id": "m", "spawns": [], "collision": {"hull_offset": 8, "hull_count": 1, "prop_hulls": 0,
+                 "displacement_vertex_offset": 24, "displacement_index_offset": 27}}, **more)
+
+
+BLOB = b"RENDERED" + struct.pack("<I3f", 1, 1.0, 2.0, 3.0) + b"DISP__"
+
+
+class BakePropHulls(unittest.TestCase):
+    def test_a_car_becomes_a_hull_after_the_maps_own(self):
+        m = manifest()
+        hulls, left = B.prop_hulls({"props": [prop((0, 1, 0))]}, m, {0: [box((0, 1, 0))]})
+        self.assertEqual((len(hulls), sum(left.values())), (1, 0))
+        out, col = B.bake(m, BLOB, hulls), m["collision"]
+        self.assertEqual(out[:24], BLOB[:24])
+        self.assertEqual((col["hull_count"], col["prop_hulls"]), (2, 1))
+        self.assertEqual(struct.unpack_from("<I", out, 24)[0], 8)
+        top = max(struct.unpack_from("<3f", out, 28 + 12 * i)[1] for i in range(8)) * B.SCALE
+        self.assertAlmostEqual(top, 1.5, places=4)
+        self.assertEqual(out[col["displacement_vertex_offset"]:], b"DISP__")
+        self.assertEqual(col["displacement_index_offset"] - col["displacement_vertex_offset"], 3)
+
+    def test_running_it_again_replaces_its_own_hulls(self):
+        m = manifest()
+        one = B.bake(m, BLOB, [B.corners(box((0, 1, 0)))] * 3)
+        self.assertEqual(B.bake(m, one, [B.corners(box((0, 1, 0)))] * 3), one)
+        self.assertEqual(m["collision"]["hull_count"], 4)
+        self.assertEqual(B.bake(m, one, []), BLOB)
+
+    def test_hulls_from_the_maps_own_models_are_refused(self):
+        m = manifest()
+        m["collision"]["prop_hulls"] = 1
+        with self.assertRaises(ValueError):
+            B.bake(m, BLOB, [])
+
+    def test_doors_spawns_and_rampless_stairs_stay_open(self):
+        world = {"movers": [{"classname": "func_door", "mins": [9, 0, -1], "maxs": [11, 3, 1]}],
+                 "props": [prop((10, 1, 0)), prop((0, 0.5, 0)), prop((30, 0, 0), "lib/stairs_none"), prop((40, 0, 0)),
+                           prop((50, 0, 0), solid=0)]}
+        m = manifest(spawns=[{"origin": [0, 0, 0]}])
+        boxes = {0: [box((10, 1, 0))], 1: [box((0, 0.5, 0))], 2: [box((30, 0, 0))], 3: []}
+        hulls, left = B.prop_hulls(world, m, boxes)
+        self.assertEqual(hulls, [])
+        self.assertEqual(dict(left), {"on a door": 1, "over a spawn": 1, "staircase with no ramp": 1, "no box": 1})
+
+    def test_a_free_for_all_spawn_gives_way_to_the_prop(self):
+        m = manifest(ffa_spawns=[{"origin": [0, 0, 0]}, {"origin": [1000, 0, 0]}])
+        self.assertEqual(B.clear_ffa(m, {0: [box((0, 0.5, 0))]}), 1)
+        self.assertEqual(m["ffa_spawns"], [{"origin": [1000, 0, 0]}])
+
+    def test_a_solid_prop_the_log_lacks_is_an_error(self):
+        with self.assertRaises(ValueError):
+            B.prop_hulls({"props": [prop((0, 0, 0))]}, manifest(), {})
+
+    def test_an_unfinished_log_is_an_error(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".log") as f:
+            f.write('PROPBOX {"id":"m","prop":0,"boxes":[]}\n')
+            f.flush()
+            with self.assertRaises(ValueError):
+                B.read_boxes(f.name, "m")
+            f.write("PROPBOXES failed=0\n")
+            f.flush()
+            self.assertEqual(B.read_boxes(f.name, "m"), {0: []})
+
+
+if __name__ == "__main__":
+    unittest.main()

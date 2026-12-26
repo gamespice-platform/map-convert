@@ -1182,11 +1182,11 @@ models/props_wasteland/wood_fence01a_skin2	pbr_mocha_oak_veneer
 nature/blendcliffdirt001a	pbr_cobblestone_floor_08	
 nature/blendcliffgrass001a	pbr_Rock038	
 nature/blendconcretedirt001a	pbr_Concrete029	
-nature/blenddirtgrass001a_wvt_patch	pbr_ScatteredLeaves005	
+nature/blenddirtgrass001a_wvt_patch	pbr_Ground045	
 nature/blenddirtgrass001b	pbr_Ground045	
-nature/blenddirtgrass001b_wvt_patch	pbr_ScatteredLeaves005	
-nature/blenddirtgrass008a	pbr_ScatteredLeaves005	
-nature/blenddirtgrass008b	pbr_ScatteredLeaves005	
+nature/blenddirtgrass001b_wvt_patch	pbr_Ground045	
+nature/blenddirtgrass008a	pbr_Ground045	
+nature/blenddirtgrass008b	pbr_Ground045	
 nature/blendgrassgrass001a	pbr_Grass001	
 nature/blendgrassgravel001a	pbr_Grass001	
 nature/blendgrassgravel001b	pbr_jolcham_oak_bark_01	
@@ -3150,7 +3150,7 @@ models/props_canal/metalwall005b	pbr_corrugated_iron_02
 models/props_canal/rock_riverbed01a	pbr_Rock026	0.78,0.77,0.76
 models/props_combine/combine_interface_disp	pbr_Fabric082B	
 models/props_debris/tilewall009b	pbr_long_white_tiles	
-models/props_foliage/oak_tree01	pbr_ScatteredLeaves005	
+models/props_foliage/oak_tree01	pbr_Grass003	
 models/props_lab/warp_sheet	pbr_SheetMetal001	
 models/props_rooftop/rooftopcluster01a	pbr_RoofingTiles003	
 models/weapons/v_grenade/blackseal	pbr_Ground014	
@@ -3487,7 +3487,7 @@ realworldtextures2/concrete/wall/concrete_wall_13	pbr_concrete_pavement
 realworldtextures2/ground/carpet_05	pbr_Fabric028	
 realworldtextures2/ground/dirt_04	pbr_mud_forest	
 realworldtextures2/ground/grass_05	pbr_Grass001	
-realworldtextures2/ground/grass_10	pbr_ScatteredLeaves005	
+realworldtextures2/ground/grass_10	pbr_Grass003	
 realworldtextures2/ground/ground_05	pbr_flower_scattered_dirt	
 realworldtextures2/ground/ground_09	pbr_Gravel031	
 realworldtextures2/ground/ground_10	pbr_leaf_scattered_gravel	

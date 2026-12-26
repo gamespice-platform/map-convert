@@ -54,6 +54,8 @@ PATTERNED = {"terrazzo": "terrazzo", "hexagon": "hex", "hexagonal": "hex", "mosa
 # paint worn to white flecks: as "brick" it drew modern-shootout's brown building as black noise (footage 2026-12-22).
 MISREAD = frozenset(("Rock062", "PaintedBricks005",
                      "climbing_wall", "climbing_wall_02", "climbing_wall_base"))    # bouldering walls, holds and all
+# Leaves cut out on black (the set ships an opacity map): as solid ground gm_balkans drew black stripes (2026-12-25).
+CUT_OUT = "ScatteredLeaves"
 
 # Laid or built surfaces, and flowers: a blend displacement is open ground or a cliff, so it takes a set whose id holds one of
 # these words only for a name that holds one of its stems. By colour alone 20,000 m2 of dry grass drew as a paved grid
@@ -283,9 +285,9 @@ _FLAT = re.compile(r"pavement|floor|road|roof|ground|sidewalk")     # what lies 
 
 
 def pickable(e, name=None):
-    """Whether colour may pick the set `e` for the source `name`: never a MISREAD set, a PATTERNED one only for a
+    """Whether colour may pick the set `e` for the source `name`: never a MISREAD or CUT_OUT set, a PATTERNED one only for a
     name that holds its pattern's word, an ONLY_FOR one for its words, a wall for nothing that lies flat."""
-    if e["id"] in MISREAD:
+    if e["id"] in MISREAD or e["id"].startswith(CUT_OUT):
         return False
     low = str(name or "").lower()
     if any(e["id"].startswith(k) and not re.search(rx, low) for k, rx in ONLY_FOR.items()):

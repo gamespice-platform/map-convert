@@ -93,7 +93,7 @@ class ShippedTier(unittest.TestCase):
                     continue
                 name, sid = c[0].lower(), c[1]
                 sid = sid[4:] if sid.startswith("pbr_") else sid
-                if name.startswith("tools/") or sid in pbrmap.MISREAD:
+                if name.startswith("tools/") or sid in pbrmap.MISREAD or sid.startswith(pbrmap.CUT_OUT):
                     bad.append((name, sid))
                     continue
                 toks = pbrmap._tokens(sid)

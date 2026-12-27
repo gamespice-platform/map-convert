@@ -37,6 +37,7 @@ corners, extent, read_boxes, inside = propcollide.corners, propcollide.extent, p
 SCALE = 0.01905              # metres per manifest unit
 DOORS = ("func_door", "func_door_rotating", "func_movelinear")
 DOOR_GROW = 0.2              # how far past the shut panel its dressing reaches
+CLIP_FILLS = 0.3             # of a body's box a clip inside it must fill to be the one drawn round it
 OWN_SHARE = 0.5              # of a prop's extent, on each axis, its own model's hulls must span to stand for it
 CHEST = 36.0  # units, as check_control_points
 BODY_RADIUS, BODY_HEIGHT = 0.3, 1.6
@@ -211,13 +212,32 @@ def phys_drops(world, own, own_first, boxes=None, spans=None, baked_first=0):
     return out
 
 
-def set_phys_props(manifest, world, own, spans=None, boxes=None):
-    """Writes the game document's `phys_props` (or takes it out); returns how many. Called after `bake`."""
+def wrapped_clips(manifest, blob, boxes, bodies):
+    """{prop index: [hull table indices]} of the mapper's player clips drawn round one body: inside its box and a good part
+    of it. The body can move away, and the clip would stay as an invisible block. One a static prop stands in too stays."""
+    clips = [(n, h) for n, h in enumerate(propcollide.table_hulls(manifest, blob)) if h[2] == "clip" and not h[3]]
+    out = {}
+    if not clips:
+        return out
+    size = {i: extent([p for b in mine for p in corners(b)]) for i, mine in boxes.items() if mine}
+    for n, (lo, hi, _kind, _prop) in clips:
+        near = [i for i, (a, b) in size.items() if all(a[k] - 0.1 <= lo[k] and hi[k] <= b[k] + 0.1 for k in range(3))
+                and math.prod(hi[k] - lo[k] for k in range(3)) >= CLIP_FILLS * math.prod(b[k] - a[k] for k in range(3))]
+        if len(near) == 1 and near[0] in bodies:
+            out.setdefault(near[0], []).append(n)
+    return out
+
+
+def set_phys_props(manifest, world, own, spans=None, boxes=None, clips=None):
+    """Writes the game document's `phys_props` (or takes it out); returns how many. Called after `bake`. `clips`: wrapped_clips()."""
     col = manifest["collision"]
     stock = col.get("stock_prop_hulls", 0)
     baked_first = col["hull_count"] - stock
     own_first = baked_first - (col.get("prop_hulls", 0) - stock)
-    rows = phys.document_rows(world.get("props", []), phys_drops(world, own, own_first, boxes, spans, baked_first))
+    drops = phys_drops(world, own, own_first, boxes, spans, baked_first)
+    for i, found in (clips or {}).items():
+        drops[i] = drops[i] + found
+    rows = phys.document_rows(world.get("props", []), drops)
     manifest.pop("phys_props", None)
     if rows:
         manifest["phys_props"] = rows
@@ -276,7 +296,8 @@ def main():
         if not hulls and not stale and not a.allow_none:
             raise ValueError("no solid prop to add")
         blob = bake(manifest, blob, hulls)
-        bodies = set_phys_props(manifest, world, own, spans, boxes)
+        marked = {i for i, r in enumerate(world.get("props", [])) if "phys" in r}
+        bodies = set_phys_props(manifest, world, own, spans, boxes, wrapped_clips(manifest, blob, boxes, marked))
     except ValueError as e:
         sys.exit("bake_prop_hulls: %s: %s" % (manifest["id"], e))
     with open(bin_path, "wb") as f:

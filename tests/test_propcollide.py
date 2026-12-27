@@ -49,6 +49,17 @@ class PropCollide(unittest.TestCase):
         self.assertEqual(C.bare_props(frame, [FLOOR], shut), [])
         self.assertEqual(C.bare_props([prop(box=(1.4, 2.4, 0.2), model="models/props/wall.mdl")], [FLOOR], shut), [0])
 
+    def test_a_body_and_a_prop_left_out_on_purpose_are_no_miss(self):
+        rs = [prop(phys={"kind": "crate"}), prop((5, 0, 0)), prop((9, 0, 0))]
+        self.assertEqual(C.bare_props(rs, [FLOOR], None, {1}), [2])
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "tools"))
+            with open(os.path.join(d, "tools", "prop_hulls_leave_out.json"), "w") as f:
+                json.dump({"x": [1]}, f)
+            self.assertEqual(C.left_out(os.path.join(d, "maps", "x", "x.json")), {1})
+            self.assertEqual(C.left_out(os.path.join(d, "maps", "x.json")), {1})
+            self.assertEqual(C.left_out(os.path.join(d, "maps", "y.json")), set())
+
     def test_a_hull_with_nothing_drawn_is_a_ghost_only_where_it_can_be_reached(self):
         at, far = hull((3, 0, 3), (4, 2, 4)), hull((3, 9, 3), (4, 11, 4))
         self.assertEqual(C.undrawn([], [at, far], [GROUND]), [0])
@@ -81,6 +92,16 @@ class PropCollide(unittest.TestCase):
         B.bake(m, struct.pack("<I3f", 1, 0, 0, 0), hulls)
         self.assertEqual(B.set_phys_props(m, world, [], spans, boxes), 1)
         self.assertEqual((m["phys_props"][0]["drop"], m["phys_props"][0]["prop"]), ([2], 1))
+
+    def test_a_body_drops_the_clip_drawn_round_it_and_not_one_a_static_prop_stands_in(self):
+        blob = b"".join(struct.pack("<I6f", 2, *[v / C.phys.UNIT for v in lo + hi]) for lo, hi in
+                        (([-.4, .1, -.4], [.4, .9, .4]), ([4.6, .1, -.4], [5.4, .9, .4]), ([-.1, .1, -.1], [.1, .3, .1]), ([-9.0, -1.0, -9.0], [9.0, 2.0, 9.0])))
+        m = {"collision": {"hull_offset": 0, "hull_count": 4, "prop_hulls": 0, "hull_kinds": {"clip": [0, 1, 2, 3]}}}
+        boxes = {i: [[[1.0] * 3, [x, .5, 0]] + AXES] for i, x in enumerate((0, 5, 5))}
+        self.assertEqual(B.wrapped_clips(m, blob, boxes, {0, 1}), {0: [0]})
+        world = {"props": [prop(model="a.mdl", phys={"kind": "crate"})]}
+        B.set_phys_props(m, world, [], None, {0: boxes[0]}, {0: [0]})
+        self.assertEqual(m["phys_props"][0]["drop"], [0])
 
     def test_the_ratchet_holds_the_counts(self):
         with tempfile.TemporaryDirectory() as d:

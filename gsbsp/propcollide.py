@@ -142,14 +142,26 @@ class Grid:
                         yield i
 
 
-def bare_props(records, hulls, boxes=None):
+def left_out(document):
+    """The props a maps repository gives no hull on purpose (bake_prop_hulls.py --leave-out): tools/prop_hulls_leave_out.json."""
+    document = os.path.abspath(document)
+    id, folder = os.path.splitext(os.path.basename(document))[0], os.path.dirname(os.path.dirname(document))
+    for root in (folder, os.path.dirname(folder)):      # maps/<id>.json, or maps/<id>/<id>.json
+        p = os.path.join(root, "tools", "prop_hulls_leave_out.json")
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                return set(json.load(f).get(id, ()))
+    return set()
+
+
+def bare_props(records, hulls, boxes=None, skip=()):
     """Indices of the solid props with no collision in their place. With the game's own `boxes` a prop is looked for where
     those are (a tree's trunk, a thin rail), and one the game finds too small to collide is not missed. Nor is a door frame
-    drawn as a shut door, whose opening the bake leaves free."""
+    drawn as a shut door, whose opening the bake leaves free, a physics body, which is solid by itself, or one of `skip`."""
     solid = [h for h in hulls if h[2] != "sky"]
     grid, out = Grid([h[:2] for h in solid]), []
     for i, r in enumerate(records):
-        if int(r.get("solid", 0) or 0) not in SOLID or r.get("sky3d") or not r.get("stand_in"):
+        if int(r.get("solid", 0) or 0) not in SOLID or r.get("sky3d") or not r.get("stand_in") or "phys" in r or i in skip:
             continue
         box = prop_box(r)
         mine = (boxes or {}).get(i)
@@ -264,7 +276,7 @@ def audit(world_path, document=None, boxes=None):
     records = world.get("props", [])
     boxes = read_boxes(boxes, os.path.splitext(os.path.basename(world_path))[0]) if boxes else None
     props = placed(records, boxes)
-    bare, ghosts = bare_props(records, hulls, boxes), undrawn(records, hulls, triangles(obj), props)
+    bare, ghosts = bare_props(records, hulls, boxes, left_out(document) if document else ()), undrawn(records, hulls, triangles(obj), props)
     loud = [i for i in ghosts if hulls[i][2] not in QUIET]
     return {"solid_props": sum(int(r.get("solid", 0) or 0) in SOLID for r in records), "bodies": sum("phys" in r for r in records),
             "props_without_collision": len(bare), "undrawn_collision": len(loud), "undrawn_props": sum(hulls[i][3] for i in loud),

@@ -67,7 +67,7 @@ brick/brickwall017b	pbr_brick_wall_08
 brick/brickwall020a	pbr_Bricks061	1,1,0.96
 brick/brickwall021a	pbr_Bricks067	
 brick/brickwall026d	pbr_Bricks093	
-brick/brickwall026f	pbr_Bricks084	
+brick/brickwall026f	pbr_gs_brick_band_green	
 brick/brickwall027a	pbr_Bricks076B	
 brick/brickwall032a	pbr_red_brick_pavers	
 brick/brickwall034e	pbr_exterior_wall_cladding	
@@ -89,15 +89,16 @@ building_template/building_template001f	pbr_weathered_peeling_timber
 building_template/building_template001h	pbr_wood_peeling_paint_weathered	
 building_template/building_template001i	pbr_worn_plaster_wall	
 building_template/building_template002a	pbr_Bricks019	
-building_template/building_template002b	Concrete036	
-building_template/building_template002e	pbr_PaintedPlaster015	
+building_template/building_template002b	pbr_gs_facade_windows	
+building_template/building_template002e	pbr_gs_facade_door	
 building_template/building_template002g	pbr_Plaster007	
 building_template/building_template002h	pbr_Plaster007	
 building_template/building_template002i	pbr_Wallpaper002C	
-building_template/building_template002l	pbr_Plaster004	
-building_template/building_template002m	pbr_PaintedPlaster014	
+building_template/building_template002l	pbr_gs_facade_windows_dark	
+building_template/building_template002m	pbr_gs_facade_windows_dark	
 building_template/building_template002n	pbr_PaintedPlaster015	
-building_template/building_template002p	pbr_Wallpaper002C	
+building_template/building_template002o	pbr_gs_facade_windows_tall	
+building_template/building_template002p	pbr_gs_facade_window_single	
 building_template/building_template003n	pbr_PaintedPlaster008	
 building_template/building_template005b	pbr_patterned_plaster_wall	
 building_template/building_template005f	pbr_white_plaster_rough_01	
@@ -106,14 +107,15 @@ building_template/building_template006b	pbr_Facade006	0.67,0.62,0.6
 building_template/building_template007a	pbr_Plaster007	
 building_template/building_template007b	pbr_white_stucco_02	
 building_template/building_template007c	pbr_Plaster006	
-building_template/building_template007d	pbr_PaintedPlaster006	
+building_template/building_template007d	pbr_gs_facade_small_window	
 building_template/building_template007e	pbr_PaintedPlaster006	
 building_template/building_template007f	pbr_Wallpaper002C	
 building_template/building_template007g	pbr_PaintedPlaster006	
 building_template/building_template007g_damaged	pbr_Wallpaper002C	
 building_template/building_template007g_damaged2	pbr_white_stucco_02	
-building_template/building_template007h	pbr_white_stucco_02	
+building_template/building_template007h	pbr_gs_facade_shopfront	
 building_template/building_template007j	pbr_Wallpaper002C	
+building_template/building_template007m	pbr_gs_facade_glazing	
 building_template/building_template007n	pbr_PaintedPlaster006	
 building_template/building_template008a	pbr_PaintedPlaster006	
 building_template/building_template008a_extramossy	pbr_exterior_wall_cladding_03	
@@ -146,6 +148,7 @@ building_template/building_template021b	pbr_PaintedPlaster008
 building_template/building_template021c	pbr_wood_peeling_paint_weathered	
 building_template/building_template021j	pbr_wood_peeling_paint_weathered	
 building_template/building_template022b	pbr_plastered_wall_02	
+building_template/building_template022c	pbr_gs_facade_plaster_window	
 building_template/building_template022g	pbr_grey_plaster_03	
 building_template/building_template028a	pbr_wood_peeling_paint_weathered	
 building_template/building_template028j	pbr_exterior_wall_cladding	
@@ -207,9 +210,14 @@ composite/buildingset044a	pbr_PaintedPlaster012
 composite/buildingset047a	pbr_Facade006	
 composite/buildingset050a	pbr_worn_plaster_wall	
 concrete/computerwall003	pbr_Clay001	1,0.7,0.44
-concrete/computerwall003d	pbr_concrete_wall_008	
-concrete/computerwall005d	pbr_concrete_wall_004	
+concrete/computerwall003c	pbr_gs_wall_band_red_low	
+concrete/computerwall003d	pbr_gs_wall_band_red_high	
+concrete/computerwall003e	pbr_gs_wall_skirt_cream	
+concrete/computerwall005c	pbr_gs_wall_band_blue_low	
+concrete/computerwall005d	pbr_gs_wall_band_blue_high	
+concrete/computerwall005e	pbr_gs_wall_skirt_tan	
 concrete/computerwall006	pbr_Concrete009	
+concrete/computerwall011	pbr_gs_wall_skirt_grey	
 concrete/concreteceiling001a	pbr_plastered_wall_04	
 concrete/concreteceiling002a	pbr_concrete_wall_004	
 concrete/concreteceiling003a	pbr_Concrete013	
@@ -288,16 +296,22 @@ concrete/concretewall007b	pbr_concrete_slab_wall_02	1,1,1
 concrete/concretewall007f	pbr_Concrete036	
 concrete/concretewall008a	pbr_Concrete032	
 concrete/concretewall008b	pbr_Concrete034	
-concrete/concretewall008c	pbr_concrete_wall_005	
+concrete/concretewall008c	pbr_gs_wall_band_grey	
 concrete/concretewall009	pbr_concrete_slab_wall_02	0.91,0.91,0.92
 concrete/concretewall009a	pbr_gravel_embedded_concrete	
 concrete/concretewall010a	pbr_Concrete008	
 concrete/concretewall010b	pbr_concrete_slab_wall	
 concrete/concretewall010c	pbr_Concrete036	
-concrete/concretewall011c	pbr_Concrete012	
+concrete/concretewall011	pbr_gs_wall_panel_concrete	
+concrete/concretewall011a	pbr_gs_wall_panel_band_dark	
+concrete/concretewall011c	pbr_gs_wall_panel_band_red	
 concrete/concretewall011h	pbr_concrete_wall_008	
+concrete/concretewall012c	pbr_gs_wall_dado_tile_grey	
+concrete/concretewall012d	pbr_gs_wall_dado_tile_red	
+concrete/concretewall012z	pbr_gs_wall_dado_tile_blue	
 concrete/concretewall013a	pbr_Concrete009	
 concrete/concretewall013f	pbr_concrete_wall_004	
+concrete/concretewall013m	pbr_gs_brick_band_render	
 concrete/concretewall015a	pbr_Concrete034	
 concrete/concretewall015b	pbr_Concrete034	
 concrete/concretewall016c	pbr_concrete_wall_009	
@@ -376,7 +390,8 @@ concrete/milflr001	pbr_Concrete022
 concrete/milgrate001	pbr_Concrete023	
 concrete/milwall002	pbr_Concrete002	
 concrete/milwall007	pbr_concrete_slab_wall_02	
-concrete/offflrasnow	pbr_snow_02	
+concrete/offceilingb	pbr_gs_stone_dark_streaks	
+concrete/offflrasnow	pbr_gs_snow_tufts	
 concrete/offflrb	pbr_Concrete017	
 concrete/offtrima	pbr_Concrete019	
 concrete/offwllatp	pbr_rebar_reinforced_concrete	
@@ -500,7 +515,7 @@ cs_italy/t_bench2	pbr_Planks006
 cs_italy/t_btm_ex_3	pbr_PavingStones067	
 cs_italy/tileroof01	pbr_roof_tiles_14	
 cs_italy/wallpaper01	pbr_Wallpaper002B	
-cs_italy/wallpaper02	pbr_exterior_wall_cladding_03	
+cs_italy/wallpaper02	pbr_gs_wainscot_lattice	
 cs_italy/wallpaper02a	pbr_PaintedPlaster006	
 cs_italy/wallpaper1	pbr_PaintedPlaster008	
 cs_italy/wfloor-sn00	pbr_WoodFloor022	
@@ -1032,7 +1047,7 @@ metal/metalhull002a	pbr_Metal061A
 metal/metalhull003a	pbr_Metal046B	
 metal/metalhull005a	pbr_Metal026	0.98,1,0.95
 metal/metalhull010b	pbr_Metal041A	
-metal/metalhull010c	pbr_Metal001	
+metal/metalhull010c	pbr_gs_wall_band_steel	
 metal/metalhull013a	pbr_Metal028	
 metal/metalladder001a	pbr_MetalWalkway011	
 metal/metalpipe001a	pbr_Metal046B	0.8,0.78,0.64
@@ -1105,7 +1120,7 @@ metal/metalwall037a	pbr_MetalPlates015B
 metal/metalwall041a	pbr_Metal041B	
 metal/metalwall045a	pbr_DiamondPlate008D	
 metal/metalwall047a	pbr_Metal020	
-metal/metalwall048a	pbr_Metal046B	
+metal/metalwall048a	pbr_gs_plate_padded	
 metal/metalwall050a	pbr_PaintedMetal013	
 metal/metalwall054a2	pbr_Metal063	
 metal/metalwall054b	pbr_PaintedMetal014	
@@ -1286,6 +1301,7 @@ only_se/ordinateur1b	pbr_Tiles015
 park/solidred	pbr_exterior_wall_cladding_02	
 park/solidyellow	pbr_Paint006	
 perftest/dirtfloor006a	pbr_Ground023	0.72,0.76,0.59
+plaster/cellarwall01b	pbr_gs_plaster_stone_foot	
 plaster/infintwlla	pbr_plastered_wall_02	
 plaster/infintwllc	pbr_white_rough_plaster	
 plaster/infwlla	pbr_PaintedPlaster014	
@@ -1323,7 +1339,7 @@ plaster/plasterwall017a	pbr_Plaster007
 plaster/plasterwall017c_c17	pbr_beige_wall_001	
 plaster/plasterwall018c	pbr_pavement_02	
 plaster/plasterwall018e	pbr_red_brick_plaster_patch_02	
-plaster/plasterwall021a	pbr_plaster_grey_04	
+plaster/plasterwall021a	pbr_PaintedPlaster016	
 plaster/plasterwall022a	pbr_PaintedPlaster007	
 plaster/plasterwall022c	pbr_rough_plaster_brick	
 plaster/plasterwall022c_c17	pbr_rough_plaster_brick	
@@ -1579,6 +1595,8 @@ stone/stonefloor_inn01	pbr_cobblestone_floor_07	0.89,0.93,1
 stone/stonewall002	pbr_cobblestone_floor_08	1,1,1
 stone/stonewall002a	pbr_PavingStones039	
 stone/stonewall010	pbr_rough_block_wall	
+stone/stonewall014	pbr_gs_rubble_courses	
+stone/stonewall014b	pbr_gs_rubble_courses	
 stone/stonewall015	pbr_broken_wall	
 stone/stonewall017	pbr_stone_wall_04	0.81,0.8,0.74
 stone/stonewall017a	pbr_stone_tiles_02	
@@ -1588,7 +1606,7 @@ stone/stonewall029a	pbr_PavingStones001
 stone/stonewall029c	pbr_PavingStones106	
 stone/stonewall032a	pbr_Rock026	
 stone/stonewall033a	pbr_Granite002A	
-stone/stonewall033f	pbr_PavingStones037	
+stone/stonewall033f	pbr_gs_ashlar_cornice	
 stone/stonewall036a	pbr_PavingStones058	
 stone/stonewall036b	pbr_Rocks024L	
 stone/stonewall040f	pbr_worn_mossy_plasterwall	0.8,0.82,0.89
@@ -2266,7 +2284,7 @@ concrete/concretefloor034a	pbr_Concrete005
 concrete/concretefloor_bts_002a	pbr_Concrete041A	
 concrete/concretestair003a	pbr_Concrete043B	
 concrete/concretewall004a_c17	pbr_Concrete036	
-concrete/concretewall011b	pbr_concrete_slab_wall_02	
+concrete/concretewall011b	pbr_gs_wall_panel_band_blue	
 concrete/concretewall015c	pbr_Concrete034	
 concrete/concretewall025a	pbr_concrete_wall_001	
 concrete/concretewall037a	pbr_Concrete028	
@@ -2294,7 +2312,7 @@ concrete/hr_c/hr_concrete_wall_painted_003	pbr_Concrete034
 concrete/mainstreet_road01b	pbr_Asphalt018	
 concrete/milwall001	pbr_Concrete002	
 concrete/observationwall_001a	pbr_concrete_slab_wall	
-concrete/offceilinga	pbr_Concrete043A	
+concrete/offceilinga	pbr_gs_stone_dark_ledge	
 concrete/offflra	pbr_Concrete030	
 concrete/offflrc	pbr_concrete_pavers	
 concrete/offwllatpsnow	pbr_Concrete034	
@@ -3143,7 +3161,7 @@ metal/citadel_metalwall063a	pbr_Metal031
 metal/drainage_floor_02	pbr_Metal036	
 metal/ibeama	pbr_CorrugatedSteel007C	
 metal/ibeam001	pbr_Metal038	
-metal/ibeam002	pbr_Metal038	
+metal/ibeam002	pbr_gs_steel_ribbed	
 metal/metal_plate01	pbr_MetalPlates013	
 metal/metalbeam001a	pbr_Metal046B	
 metal/metaldoor032c	pbr_Metal039	
@@ -3756,7 +3774,7 @@ stone/stonewall005a	pbr_stone_wall_04
 stone/stonewall006a	pbr_stone_wall_04	
 stone/stonewall006b	pbr_stone_wall_04	
 stone/stonewall013a	pbr_Marble018	
-stone/stonewall014a	pbr_stone_wall_04	
+stone/stonewall014a	pbr_gs_rubble_courses	
 stone/stonewall017b	pbr_Rocks004	
 stone/stonewall020c	pbr_stone_block_wall	
 stone/stonewall024a	pbr_stone_tile_wall	

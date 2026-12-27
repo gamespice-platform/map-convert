@@ -1,5 +1,5 @@
-"""Add our own sets (CC0) to the PBR library: hazard stripes, the half-timbered walls of `halftimber_textures.py`
-and the crooked citadel plates of `citadel_textures.py`.
+"""Add our own sets (CC0) to the PBR library: hazard stripes, the half-timbered walls of `halftimber_textures.py`,
+the crooked citadel plates of `citadel_textures.py` and the banded, windowed and coursed faces of `pattern_textures.py`.
 
 No CC0 library has them. Each hazard set is drawn by code here: diagonal stripes of one colour and a near black (white for the red and blue team
 hazard signs), worn by seeded speckle, in
@@ -24,11 +24,13 @@ from gsbsp import pbrmap  # noqa: E402
 import citadel_textures as citadel  # noqa: E402
 import halftimber_textures as timber  # noqa: E402
 import kenney_prototypes  # noqa: E402
+import pattern_textures as patterns  # noqa: E402
 
 SOURCE = "gamespice"       # the library folder; the manifest row says GameSpice
 URL = "https://github.com/modcommunity/gs-map-convert/blob/main/tools/hazard_textures.py"
 TIMBER_URL = URL.replace("hazard_textures", "halftimber_textures")
 CITADEL_URL = URL.replace("hazard_textures", "citadel_textures")
+PATTERN_URL = URL.replace("hazard_textures", "pattern_textures")
 AUTHOR = "TMC (generated for gs-map-convert)"
 LICENCE = "CC0-1.0"
 PX = 512
@@ -105,6 +107,19 @@ def build(library):
         r, g, b = (c / 255.0 for c in ImageStat.Stat(maps["Color"].convert("RGB")).mean)
         rows.append("\t".join((sid, "GameSpice", CITADEL_URL, AUTHOR, LICENCE, citadel.TAGS,
                                "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(sorted("%s_%s.png" % (sid, k) for k in maps)))))
+        open(os.path.join(dest, ".done"), "w").close()
+    for sid in sorted(patterns.SPECS):
+        dest = os.path.join(library, SOURCE, sid)
+        os.makedirs(dest, exist_ok=True)
+        im = patterns.draw(sid)
+        im.save(os.path.join(dest, sid + "_Color.png"), optimize=True)
+        r, g, b = (c / 255.0 for c in ImageStat.Stat(im).mean)
+        Image.new("RGB", (64, 64), (128, 128, 255)).save(os.path.join(dest, sid + "_NormalGL.png"))
+        v = round(patterns.ROUGHNESS * 255)
+        Image.new("RGB", (64, 64), (v, v, v)).save(os.path.join(dest, sid + "_Roughness.png"))
+        files = sorted(f for f in os.listdir(dest) if f.endswith(".png"))
+        rows.append("\t".join((sid, "GameSpice", PATTERN_URL, AUTHOR, LICENCE, patterns.TAGS,
+                               "%.3f" % r, "%.3f" % g, "%.3f" % b, ",".join(files))))
         open(os.path.join(dest, ".done"), "w").close()
     kenney_prototypes.merge_manifest(library, SOURCE, rows)
     return len(rows)

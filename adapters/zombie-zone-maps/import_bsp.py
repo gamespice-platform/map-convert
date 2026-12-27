@@ -2282,6 +2282,33 @@ def reteleport(argv):
     return 0
 
 
+def terrain_gaps(argv):
+    """`--terrain-gaps[-check] <spec> <bsp or intermediate> <doc>`: set only the missing heightfield samples
+    under drawn ground in a committed document; boxes, nav, walk mask and present heights stay. The -check
+    form writes nothing and returns 1 when a document would change."""
+    spec = json.load(open(argv[2]))
+    topts = spec.get("terrain") if isinstance(spec.get("terrain"), dict) else {}
+    with open(argv[4]) as f:
+        doc = json.load(f)
+    t = doc.get("terrain")
+    if not t or not topts.get("edges", True):
+        print("%s: terrain gaps not wanted" % spec["id"])
+        return 0
+    bs = load_source(argv[3], True)
+    hf, walk = dterrain.Heightfield.decode(t)
+    n = dterrain.close_gaps(hf, dterrain.game_tris(bs.terrain_tris(), S, float(spec.get("y0", 0.0))))
+    print("%s: %d terrain samples set under drawn ground" % (spec["id"], n))
+    if not n:
+        return 0
+    if argv[1].endswith("-check"):
+        return 1
+    doc["terrain"] = hf.encode(t["step"], walk, t.get("mat", ""), t.get("skirt"))
+    with open(argv[4], "w") as f:
+        json.dump(doc, f, indent=1)
+        f.write("\n")
+    return 0
+
+
 def rewater(argv):
     """`--water-only[-check] <spec> <bsp or intermediate> <doc>`: replace only the `water` of a
     committed document, from its own boxes, floors and kill_y. The -check form writes nothing and
@@ -2336,6 +2363,8 @@ def under_feet_docs(argv):
 def main(argv):
     if len(argv) > 2 and argv[1] in ("--under-feet", "--under-feet-check"):
         return under_feet_docs(argv)
+    if len(argv) > 4 and argv[1] in ("--terrain-gaps", "--terrain-gaps-check"):
+        return terrain_gaps(argv)
     if len(argv) > 4 and argv[1] in ("--water-only", "--water-only-check"):
         return rewater(argv)
     if len(argv) > 4 and argv[1] in ("--teleports-only", "--teleports-only-check"):
@@ -2941,6 +2970,10 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
         hf, size = dterrain.fit(terrain_tris, (min(xs), min(zs), max(xs) + CELL, max(zs) + CELL), int(topts.get("budget", TERRAIN_BUDGET)),
                                 cells=tuple(topts.get("cells", TERRAIN_CELLS)),
                                 keep=lambda x, z: (math.floor(x / CELL) // 4, math.floor(z / CELL) // 4) in near)
+        # fit rebuilt the field from the triangles: the edge samples set on the first one are not in it
+        if topts.get("edges", True):
+            print("terrain: %d samples set under drawn ground on the shipped field" % dterrain.close_gaps(hf, terrain_tris))
+            size = len(hf.encode(0.05)["data"])
         TERRAIN = dterrain.Heightfield.decode(hf.encode(0.05))[0]
         print("terrain: shipped %dx%d at %.1f m, %d bytes" % (TERRAIN.nx, TERRAIN.nz, TERRAIN.cell, size))
         # Cliffs and undercuts a heightfield smooths away stay solid where they are drawn. They join

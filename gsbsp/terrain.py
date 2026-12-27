@@ -598,9 +598,17 @@ def close_gaps(hf, tris, step=0.45, min_ny=0.7):
                     key = cj * hf.nx + ci
                     if key not in want or got < want[key]:
                         want[key] = got
-    for key, got in want.items():
+    # Only beside a sample the field already has: a fitted field is cropped to the ground the bodies reach,
+    # and filling every drawn hole would bring back all of what the crop dropped.
+    def beside(key):
+        ci, cj = key % hf.nx, key // hf.nx
+        return any(hf.h[j * hf.nx + i] is not None for j in range(max(cj - 1, 0), min(cj + 2, hf.nz))
+                   for i in range(max(ci - 1, 0), min(ci + 2, hf.nx)))
+
+    got_beside = [(key, got) for key, got in want.items() if beside(key)]
+    for key, got in got_beside:
         hf.h[key] = got[2]
-    return len(want)
+    return len(got_beside)
 
 
 def edge_slabs(tris, hf, thick=1.0, max_slope=1.5, cliff_columns=False, min_ny=0.7, tol=0.3):

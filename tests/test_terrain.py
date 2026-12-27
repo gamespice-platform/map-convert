@@ -454,6 +454,13 @@ class TestCloseGaps(unittest.TestCase):
         self.assertIsNone(hf.height(-1.5, 3.0))
         self.assertIsNone(hf.height(8.5, 3.0))
 
+    def test_drawn_ground_a_crop_dropped_stays_dropped(self):
+        tris = grid_tris(lambda x, z: 0.0, 0, 0, 20.0, 8, 1.0)
+        hf = terrain.Heightfield.from_tris(tris, 1.0, bounds=(0, 0, 20, 8)).cropped(lambda i, j: i < 2, 2)
+        kept = hf.count()
+        self.assertLess(terrain.close_gaps(hf, tris), kept)
+        self.assertIsNone(hf.height(18.0, 4.0))
+
 
 class TestFixture(unittest.TestCase):
     def test_fixture_current(self):

@@ -181,6 +181,8 @@ def _near(points, cell=4.0):
 
 def candidate(rec, spot, limits=MAX_SIDE):
     """(phys, reason): what one record would be on its own, or None and why it is static."""
+    if not rec.get("stand_in"):
+        return None, "drawn as a box"    # no model for a body to carry
     if "phys_edit" in rec:
         return (_copy(rec["phys_edit"]), None) if rec["phys_edit"] else (None, "editor")
     if rec.get("sky3d") or rec.get("ramp") or "follows" in rec or "own_box" in rec.get("stand_in", "") or "part_tilt" in rec:

@@ -88,6 +88,11 @@ class Phys(unittest.TestCase):
             phys.mark(rs, [], keep_clear=[(5.0, 1.0, 0.0)])
             self.assertEqual((rs[0].get("phys"), rs[1]["phys"]), (None, mine))
 
+    def test_a_prop_drawn_as_a_box_has_no_model_to_carry(self):
+        rec = prop(CRATE)
+        del rec["stand_in"]
+        self.assertEqual(phys.candidate(rec, None), (None, "drawn as a box"))
+
     def test_clear_points_of_every_shape(self):
         doc = {"spawns": [{"origin": [1, 2, 3], "yaw": 0}], "ffa_spawns": [[4, 5, 6, 90]],
                "control_points": [{"position": [7, 8, 9]}], "pickups": {"ammo": [{"at": [1, 1, 1]}]}}

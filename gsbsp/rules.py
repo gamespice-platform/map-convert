@@ -26,6 +26,7 @@ import os
 import re
 
 from . import classes as _classes
+from . import climate
 from . import materials as _materials
 from . import pbrmap, standins, texturemap
 
@@ -142,7 +143,7 @@ def _from_json(tier, doc, where):
 
 # `colour` and `ambient` are the sun record's [r, g, b, brightness] (0..1, and 200 is the map default), for a map whose
 # light reads wrong: chiefly one with no light_environment, whose synthesized daylight is a guess.
-ENVIRONMENT_KEYS = ("ambient_chroma", "colour", "ambient")
+ENVIRONMENT_KEYS = ("ambient_chroma", "colour", "ambient", "climate")
 
 
 def _environment(tier, doc, where):
@@ -153,6 +154,8 @@ def _environment(tier, doc, where):
         v = doc.get(k)
         if k in doc and not (isinstance(v, list) and len(v) == 4 and all(isinstance(x, (int, float)) and x >= 0 for x in v)):
             raise ValueError("%s: %s must be [r, g, b, brightness], not %r" % (where, k, v))
+    if "climate" in doc and doc["climate"] not in climate.CLIMATES:
+        raise ValueError("%s: climate must be one of %s, not %r" % (where, ", ".join(climate.CLIMATES), doc["climate"]))
     tier.environment.update(doc)
 
 

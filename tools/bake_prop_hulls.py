@@ -13,7 +13,8 @@ A prop the map's own model already gave a hull (`prop_hulls` counts those too) k
 
 Left out, and counted: a prop hanging on a door that opens, one standing where a player spawns or round a
 control point, and a staircase
-gsbsp.ramps has no ramp for (its treads as boxes are a wall). A staircase it has one for becomes that ramp.
+gsbsp.ramps has no ramp for (its treads as boxes are a wall), and the props --leave-out names for the map
+({id: [prop index, ...]}: a stand-in larger than the model it stands for can close a way bots walked before). A staircase it has one for becomes that ramp.
 Running it again replaces what it wrote (`stock_prop_hulls` counts them); 0 props left is an error unless --allow-none.
 """
 
@@ -114,12 +115,16 @@ def own_hulls(manifest, blob):
     return out
 
 
-def prop_hulls(world, manifest, boxes, own=()):
+def prop_hulls(world, manifest, boxes, own=(), closing=()):
     """([8 points in metres], ...) for the solid props, and a Counter of the props left out by reason.
-    `boxes` is {prop index: [box, ...]}, `own` what own_hulls() returns."""
+    `boxes` is {prop index: [box, ...]}, `own` what own_hulls() returns, `closing` the props
+    known to close a way."""
     panels, feet, points_held = door_panels(world), spawn_points(manifest), control_points(manifest)
     out, left = [], collections.Counter()
     for i, rec in enumerate(world.get("props", [])):
+        if i in closing:
+            left["closing a way"] += 1
+            continue
         ramp = ramps.WALK_RAMPS.get(rec.get("stand_in", ""))
         if rec.get("ramp") or (ramp and int(rec.get("solid", 0) or 0) in ramps.SOLID):
             points = ramps.godot_points(rec, ramp)
@@ -196,6 +201,7 @@ def main():
     ap.add_argument("--world", required=True)
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--boxes", required=True)
+    ap.add_argument("--leave-out", help="json {id: [prop index, ...]} of props that would close a way")
     ap.add_argument("--allow-none", action="store_true")
     a = ap.parse_args()
     text = open(a.manifest).read()
@@ -204,7 +210,10 @@ def main():
     try:
         boxes = read_boxes(a.boxes, manifest["id"])
         blob = open(bin_path, "rb").read()
-        hulls, left = prop_hulls(world, manifest, boxes, own_hulls(manifest, blob))
+        closing = json.load(open(a.leave_out)).get(manifest["id"], []) if a.leave_out else []
+        if any(i not in boxes for i in closing):
+            raise ValueError("--leave-out names a prop that is not a solid one of this world")
+        hulls, left = prop_hulls(world, manifest, boxes, own_hulls(manifest, blob), closing)
         left["free-for-all spawn inside a prop"] += clear_ffa(manifest, boxes)
         if not hulls and not a.allow_none:
             raise ValueError("no solid prop to add")

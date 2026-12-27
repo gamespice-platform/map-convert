@@ -10,6 +10,7 @@ A new pack is refused (and kept beside its log for a look) when a texture is mis
 `<mapsrc>/orig`, never in git, a published pack or the CDN. Runs as the owner of `<mapsrc>`; each regen takes a `heavy` slot.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -39,12 +40,15 @@ def plain(name):
 class Originals:
     def __init__(self, a):
         self.a, self.root = a, os.path.join(a.mapsrc, "orig")
-        self.loose = {}
+        self.loose, self.sized = {}, {}    # content folders by plain map name, and (map file, folders) by its size
         gb = os.path.join(a.mapsrc, "incoming", "gb")
         for mod in sorted(os.listdir(gb)) if os.path.isdir(gb) else []:
             found = load(os.path.join(gb, mod, "found.json"), {})
             for b in found.get("bsps", []) if found.get("content_roots") else []:
-                self.loose[plain(os.path.splitext(os.path.basename(b if isinstance(b, str) else b.get("path", "")))[0])] = found["content_roots"]
+                path = b if isinstance(b, str) else b.get("path", "")
+                self.loose[plain(os.path.splitext(os.path.basename(path))[0])] = found["content_roots"]
+                if os.path.isfile(path):
+                    self.sized.setdefault(os.path.getsize(path), []).append((path, found["content_roots"]))
 
     def ids(self):
         return [d[:-5] for d in sorted(os.listdir(self.root)) if d.endswith("_orig") and os.path.isfile(self.doc(d[:-5]))]
@@ -56,7 +60,17 @@ class Originals:
         """The folders with the map's loose content: its unpacked addon, and what its download held beside the map."""
         dirs = [os.path.join(self.a.mapsrc, "maps", "original", n) for n in dict.fromkeys((mid, mid.replace("-", "_")))]
         dirs = [d for d in dirs if any(os.path.isdir(os.path.join(d, k)) for k in ("materials", "models"))]
-        return dirs + [d for d in self.loose.get(plain(mid), []) if os.path.isdir(d)]
+        loose = self.loose.get(plain(mid)) or self.downloaded(mid)
+        return dirs + [d for d in loose if os.path.isdir(d)]
+
+    def downloaded(self, mid):
+        """The content folders of the download holding the pack's exact map file, for a map id that is not the file's name."""
+        source = load(self.doc(mid), {}).get("source", {})
+        for path, roots in self.sized.get(source.get("bytes"), []):
+            with open(path, "rb") as f:
+                if hashlib.sha256(f.read()).hexdigest() == source.get("sha256"):
+                    return roots
+        return []
 
     def undrawn(self, mid, game):
         """The displacement materials of a pack that name a second texture its surfaces do not carry."""
@@ -99,7 +113,8 @@ class Originals:
     def worse(self, old, new):
         """Why the new pack must not replace the old one, or ""."""
         o, n = (d.get("original_textures", {}) for d in (old, new))
-        gone = {m for m in n.get("missing", []) if not m.endswith(SECOND)} - set(o.get("missing", []))
+        had = {s["material"] for s in old.get("surfaces", []) if "orig" in s}    # an old pack can lack one without listing it
+        gone = set(n.get("missing", [])) & had
         if gone:
             return "%d textures the old pack had are missing: %s" % (len(gone), ", ".join(sorted(gone)[:5]))
         return "" if n.get("textures", 0) else "it has no original texture"

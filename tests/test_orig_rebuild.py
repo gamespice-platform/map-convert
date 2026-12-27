@@ -2,6 +2,7 @@
 
     python3 -P tests/test_orig_rebuild.py
 """
+import hashlib
 import json
 import os
 import sys
@@ -17,7 +18,7 @@ import orig_rebuild    # noqa: E402
 
 
 def doc(missing=(), textures=5):
-    return {"source": {"sha256": "ab"}, "surfaces": [], "original_textures": {"missing": list(missing), "textures": textures, "max_side": 1024}}
+    return {"source": {"sha256": "ab"}, "surfaces": [{"material": "b", "orig": 0}], "original_textures": {"missing": list(missing), "textures": textures, "max_side": 1024}}
 
 
 class Rebuild(unittest.TestCase):
@@ -55,6 +56,22 @@ class Rebuild(unittest.TestCase):
     def test_a_pack_that_lost_a_texture_is_refused(self):
         self.assertIn("b", self.run_with(doc(["a", "b"], 9)))
         self.assertEqual(self.live()["textures"], 5)
+
+    def test_a_texture_the_old_pack_never_had_does_not_refuse(self):
+        self.assertEqual(self.run_with(doc(["a", "fog"], 9)), "")    # the old one lacked it too, without listing it
+
+    def test_loose_content_is_found_by_the_map_file_when_its_name_differs(self):
+        gb = os.path.join(self.dir.name, "incoming", "gb", "7")
+        os.makedirs(os.path.join(gb, "materials"))
+        for name, data in (("cs_m.bsp", b"map"), ("cs_n.bsp", b"mop")):
+            with open(os.path.join(gb, name), "wb") as f:
+                f.write(data)
+        with open(os.path.join(gb, "found.json"), "w", encoding="utf-8") as f:
+            json.dump({"bsps": [os.path.join(gb, "cs_m.bsp")], "content_roots": [os.path.join(gb, "materials")]}, f)
+        o = orig_rebuild.Originals(self.o.a)
+        for data, want in ((b"map", [os.path.join(gb, "materials")]), (b"mop", [])):
+            self.write(o.root, dict(doc(), source={"bytes": 3, "sha256": hashlib.sha256(data).hexdigest()}))
+            self.assertEqual(o.content("m"), want)
 
     def test_a_rebuilt_pack_is_unroamed_until_its_sheet_is_newer(self):
         self.assertEqual(self.o.unroamed(), [])    # no second layer, so its sheet is not affected

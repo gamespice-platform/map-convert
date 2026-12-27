@@ -10,6 +10,7 @@
 # An arena manifest with no spawn tagged takes each side from the source's spawn classes (tools/tag_spawn_sides.py).
 # Spawns that face a wall are turned toward open space (tools/face_world_spawns.py), in both documents.
 # Run the arena import first when maps/<id>/<id>.json exists: its settled spawns replace the world's (tools/sync_world_spawns.py).
+# Last, the solid props' hulls and physics bodies go into the manifest and its .bin (tools/bake_collision.sh, which needs Godot and gs-map; SKIP_PROP_COLLISION=1 leaves them out).
 # Default ids: every maps/<id>. Writes worlds/<id>/<id>.*; art stores are <repo>/.stores/{pbr,model}-library when
 # .stores exists (the GameSpice Bootstrap lock-store layout the committed manifests point at), else <repo>/{pbr,model}-library.
 set -u
@@ -22,6 +23,8 @@ STORES="$ROOT"; [ -d "$ROOT/.stores" ] && STORES="$ROOT/.stores"
 # no model store here (a worktree without .stores): the regen would name a directory that does not exist and every lib/ prop would draw as missing
 [ -d "$STORES/model-library" ] || { echo "regen_worlds: no model store at $STORES/model-library (link the checkout's .stores first)" >&2; exit 1; }
 ids=("$@"); [ ${#ids[@]} -eq 0 ] && ids=($(ls "$ROOT/maps"))
+# one Godot project for every map of this run
+[ -n "${PROP_PROJECT:-}" ] || { PROP_PROJECT="$(mktemp -d)"; trap 'rm -rf "$PROP_PROJECT"' EXIT; }
 rc=0
 for m in "${ids[@]}"; do
     # A map id is hyphenated (cp-orange-x3) while its source BSP may keep the underscores (cp_orange_x3.bsp).
@@ -77,6 +80,8 @@ print("unknown -")' "$ROOT" "$m")
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/face_world_spawns.py" "$ROOT/worlds/$m/$m.json" --manifest "$ROOT/maps/$m/$m.json" > /dev/null
     # free-for-all sites baked from the finished world's floor into both documents, so the game need not search at load (tools/bake_ffa_spawns.py); needs the arena manifest
     [ $r -eq 0 ] && [ -f "$ROOT/maps/$m/$m.json" ] && python3 -P "$HERE/bake_ffa_spawns.py" "$ROOT/maps/$m/$m.json" "$ROOT/worlds/$m/$m.json" > /dev/null
+    # what is drawn solid is solid, nothing else is, and the loose props are bodies; after the bake above, whose sites a prop may stand on (tools/bake_collision.sh)
+    [ $r -eq 0 ] && [ -z "${SKIP_PROP_COLLISION:-}" ] && [ -f "$ROOT/maps/$m/$m.bin" ] && { PROP_PROJECT="$PROP_PROJECT" bash "$HERE/bake_collision.sh" "$ROOT" "$m" || { r=1; rc=1; }; }
     echo "$m exit $r"
 done
 exit $rc

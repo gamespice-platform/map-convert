@@ -14,6 +14,9 @@ extends Node
 
 const MAX_SIDE := 16.0
 
+## Whether each stand-in loaded, so a map's hundredth crate is not read twice more.
+var _known := {}
+
 
 func _ready() -> void:
 	var store := "res://prop_store"
@@ -22,6 +25,9 @@ func _ready() -> void:
 		if arg.begins_with("--store="):
 			store = arg.trim_prefix("--store=")
 	GSMapBspMesh.solid_max_side = MAX_SIDE
+	# Only shapes are read here, so no level of detail and no texture work.
+	GSMapBspMesh.model_lod_min_tris = 1 << 40
+	GSMapBspMesh.model_texture_max = -1
 	for arg in OS.get_cmdline_user_args():
 		if not arg.begins_with("--"):
 			var bad := _print_boxes(arg, ProjectSettings.globalize_path(store))
@@ -53,7 +59,10 @@ func _print_boxes(prefix: String, store: String) -> int:
 			continue
 
 		# One prop at a time, so each box is known to be this prop's.
-		mesh.manifest["props"] = [rec]
+		# The boxes of a simulated prop are wanted too: a game without the simulation keeps them.
+		var still := rec.duplicate()
+		still.erase("phys")
+		mesh.manifest["props"] = [still]
 		var body := mesh.build_prop_collision()
 		var boxes := []
 		if body != null:
@@ -76,11 +85,13 @@ func _loads(mesh: GSMapBspMesh, rec: Dictionary) -> bool:
 	# build_prop_collision() gives its real box, or nothing where the game draws nothing.
 	if not str(rec.get("stand_in", "")).begins_with("lib/"):
 		return true
-	var model: Node3D = mesh.call(&"_library_model", str(rec.get("stand_in", "")))
-	if model == null:
-		return false
-	model.free()
-	return true
+	var id := str(rec.get("stand_in", ""))
+	if not _known.has(id):
+		var model: Node3D = mesh.call(&"_library_model", id)
+		_known[id] = model != null
+		if model != null:
+			model.free()
+	return _known[id]
 
 
 static func _row(v: Vector3) -> Array:

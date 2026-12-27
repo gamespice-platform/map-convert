@@ -80,6 +80,15 @@ class BakePropHulls(unittest.TestCase):
         self.assertEqual(hulls, [])
         self.assertEqual(dict(left), {"on a door": 1, "over a spawn": 1, "staircase with no ramp": 1, "no box": 1})
 
+    def test_a_door_frame_stays_open_whatever_it_is_drawn_as(self):
+        jamb, leaf = box((0.6, 1, 0), (0.1, 2.0, 0.1)), box((0, 1, 0), (1.0, 2.0, 0.1))
+        bounds = {"at": [0, 1, 0], "box": [1.3, 2.0, 0.1]}
+        frame = prop((0, 0, 0), model="models/x/doorframe_06a.mdl", bounds=bounds)
+        hulls, left = B.prop_hulls({"props": [frame, frame]}, manifest(), {0: [jamb, leaf], 1: [jamb]})
+        self.assertEqual((len(hulls), dict(left)), (1, {"across a doorway": 1}))     # no handle left standing in the opening
+        door = prop((0, 0, 0), model="models/x/doorframe_01_door_01.mdl", bounds=bounds)
+        self.assertEqual(len(B.prop_hulls({"props": [door]}, manifest(), {0: [leaf]})[0]), 1)
+
     def test_a_prop_round_a_control_point_is_left_out(self):
         m = manifest(control_points=[{"position": [0, 0, 0]}])
         world = {"props": [prop((0, 0.5, 0)), prop((50, 0.5, 0))]}

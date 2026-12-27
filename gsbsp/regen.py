@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-from . import classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, propfit, ramps, reader, rules, scripts, standins, store, units
+from . import classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
 
 
 def _json(path):
@@ -126,6 +126,7 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
         origtex.ship(doc, bsp, outdir, max_side=orig_max_side, content=orig_content)
     doc["props"] = props
     loose.mark(doc["props"], bsp.entities, scale, y0)
+    phys.mark(doc["props"], bsp.entities, scale, y0, phys.clear_points(doc))
     # after the matching by position above, before the indexes below are written; an internal original keeps its own size
     if not orig_models:
         propfit.tile(doc["props"], standins.standin_dims)
@@ -300,6 +301,8 @@ def cmd(args):
     for w in worse:
         print("  RATCHET: %s" % w, file=sys.stderr)
     if not worse:
+        if os.path.isfile(cpath) and "collision" in _json(cpath):
+            rep["collision"] = _json(cpath)["collision"]     # counted on the finished map (propaudit --collision)
         with open(args.coverage or out + ".coverage.json", "w") as f:
             json.dump(rep, f, indent=1)
             f.write("\n")

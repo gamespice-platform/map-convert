@@ -1,0 +1,77 @@
+# Which placed models are movable bodies and how they behave. First match wins; the pattern is searched in the model's file
+# name (lower case, no `.mdl`, an underscore added at both ends so `_keg` is a word); after `path:` in its whole path. Columns, tab separated:
+# pattern  kind  mass (kg)  health (0 = does not break)  material  explode (damage/radius m/force, - = does not explode)
+# kind `static` keeps a model fixed whatever a later row says; a free physics entity of the map is a body even with no row here,
+# unless a `static` row names it. The map's own keys win over these numbers (gsbsp/phys.py).
+#
+# --- fixed: structures, fittings and stacks whose name also matches a movable row below
+path:/gas/c_expos|combiner|propper/|weapons?/|player/|/gibs?/|props_vehicles|/vehicles/|/combine|sky(box|bx)|/curbs/	static
+(crate|barrel|box|pallet|drum|keg|can)s?_?(stack|pile|group|cluster|wall|rack|shelf|row|tower)	static
+(stack|pile|cluster|group|bunch)s?(_of)?_?(crate|barrel|box|pallet|drum|keg)	static
+barrel_crate|barrels|crates_|pallets|stacked	static
+(barrel|crate|box)_?(warning|sign|decal|holder|lid|clamp|frame)	static
+powerbox|power_box|electric|fuse_?box|breaker|junctionbox|mailbox|postbox|phone_?box|phonebooth|letterbox|sandbox|boxcar|box_?truck|lightbox|light_box|toolbox_wall|ammobox_wall|skybox|jukebox|juke_box|dropbox|signal_?box|gearbox|switchbox|controlbox|control_box|firebox|_vent	static
+_sign|window|door|_arch\d*|archway|fence|railing|handrail|guardrail|lamp_?post|streetlight|_light|light_|light\d|curb|pipe|_duct|_beam|girder|pillar|column|ladder|stair|_ramp|awning|banner|poster|curtain|blind|counter|_bar_|cabinet_wall|wall_|_wall|wallmount|shelf_wall|locker_?room|resupply|toilet|sink|bathtub|shower|urinal|radiator|boiler|furnace|fireplace|stove_pipe|chimney	static
+turret|gun_?barrel|barrel_?gun|^_w_|_gibs?_|_rope|cable|wire|_vine|tree|bush|plant|flower|_grass|foliage|_rock|cliff|statue|_sky|sky_|_skybx	static
+_container|cargo|_silo|tanker|tank_?car|water_?tank|storage_?tank|_train|_truck\d*_|_car\d*[a-z]?_|vehicle|_van_|_boat|crane|forklift	static
+table_?(top_)?(saw|mounted)|pool_?table|billiard|operating_?table|control_?table|console|computer_?(wall|bank|rack)|server_?rack|mainframe	static
+ceiling|kitchen_?cabinet|cabinets?_(upper|wall)|bench_concrete|stone_bench|monitor_pose|plasma|barrel_fire|fuel_cask|pork_bar|tire_?stack|bench_?press|workbench|work_bench|church_?bench|pew	static
+#
+# --- explosive
+oil_?drum\d*_explosive|explosive_?(barrel|drum)|(barrel|drum)_?explosive	barrel	45	25	metal	150/6/12
+fuel_?drum|fuel_?barrel|gas_?drum|gasoline_?(barrel|drum)|exploding_?barrel	barrel	45	25	metal	150/6/12
+gas_?can|gascan|metalgascan|jerry_?can|jerrycan|petrol_?can|fuel_?can|fuelcan	barrel	12	15	metal	90/4/8
+propane|canister|gas_?(cylinder|bottle|canister)|gasbottle|gastank|butane|oxygen_?tank|acetylene	barrel	30	20	metal	120/5/10
+#
+# --- barrels and kegs
+wood(en)?_?barrel|barrel_?wood|whiskey|wine_?barrel|distillery_barrel|cask|barrel_?small_?wood	barrel	40	60	wood	-
+beer_?keg|_keg	barrel	30	0	metal	-
+plastic_?(barrel|drum)|bluebarrel|barrel_?plastic|water_?barrel	barrel	15	0	plastic	-
+oil_?drum|metal_?barrel|barrel_?metal|_drum\d*_|barrel	barrel	40	0	metal	-
+#
+# --- crates, boxes and pallets
+cardboard|carton|_box_?(paper|card)	crate	4	10	other	-
+milk_?crate|plastic_?crate|(crate|box)_?plastic|file_?box|filebox	crate	3	0	plastic	-
+metal_?crate|crate_?metal|steel_?crate|ammo_?crate|ammo_?box|ammobox|ammocrate|footlocker|tool_?box|toolbox|toolchest	crate	35	0	metal	-
+crate_?(extra|x)small|crate_?small|small_?crate|mini_?crate|fruit_?crate|apple_?crate	crate	15	30	wood	-
+crate	crate	60	80	wood	-
+pallet	crate	18	40	wood	-
+#
+# --- furniture
+glass_?table|table_?glass	furniture	20	15	glass	-
+(metal|folding|plastic|office|desk|computer|swivel|hospital|lawn|lab|breen)_?chair|chair_?(office|metal|plastic|folding|lab)|chair0*2a|controlroom_chair|wheel_?chair	furniture	12	0	metal	-
+sofa|couch|loveseat|futon	furniture	55	120	wood	-
+arm_?chair|recliner	furniture	30	80	wood	-
+chair|stool	furniture	7	30	wood	-
+(file|filing)_?cabinet|metal_?cabinet|locker|metal_?shel(f|ves)	furniture	45	0	metal	-
+book_?(case|shelf)|shelf_?unit|shelfunit|shelves|dresser|wardrobe|armoire|cupboard|drawer|night_?stand|vanity|cabinet	furniture	40	80	wood	-
+desk|coffee_?table|dining_?table|table	furniture	30	80	wood	-
+bench	furniture	35	100	wood	-
+mattress	furniture	15	0	other	-
+bed_?frame|bedframe|_cot\d*_|bunk_?bed|_bed\d*[a_]	furniture	45	0	metal	-
+fridge|refrigerator|freezer|washing_?machine|washer|dryer|dishwasher|stove|_oven	furniture	80	0	metal	-
+vending|soda_?machine|snack_?machine|gumball	furniture	150	0	metal	-
+laundry_?(cart|basket)|shopping_?cart|push_?cart|pushcart|hand_?truck|dolly|wheel_?barrow|hospital_?bed|gurney|stretcher	furniture	25	0	metal	-
+keyboard|_mouse|telephone\d|harddrive|pc_?case|computer_?case|cash_?register	debris	4	0	plastic	-
+_tv|television|tvset|monitor|computer|crt|printer|copier|microwave|radio	debris	10	15	glass	-
+trash_?dumpster|_dumpster	furniture	180	0	metal	-
+water_?cooler|iv_?stand	furniture	12	0	plastic	-
+#
+# --- small things and debris
+traffic_?cone|orange_?cone|road_?cone|_cone\d*[a_]	debris	3	0	plastic	-
+trash_?can|trashcan|garbage_?can|garbagecan|trash_?bin|trashbin|waste_?basket|wastebasket|litter_?bin	debris	12	0	metal	-
+(plastic|metal|paint)_?(bucket|can|pail)|bucket|paint_?can|paintcan	debris	3	0	metal	-
+tire|tyre	debris	12	0	other	-
+cinder_?block|cinderblock	debris	14	60	stone	-
+sand_?bags?	static
+grain_?sack|flour_?sack|_sack	debris	25	0	other	-
+glass_?(bottle|jug|jar|vase)|bottle|_jug|_jar\d*_|vase|wine_?glass	debris	1	1	glass	-
+pop_?can|popcan|soda_?can|tin_?can|beer_?can|coffee_?(mug|cup)|_mug|_cup\d*_|metal_?can|takeout|milk_?carton	debris	0.5	0	metal	-
+watermelon|pumpkin|_melon	debris	4	5	other	-
+hay_?bale	crate	25	0	other	-
+grain_?basket|_basket	debris	4	20	wood	-
+can_crushed	debris	0.3	0	metal	-
+ration_?box|equipment_?box	crate	10	0	metal	-
+suitcase|briefcase|luggage|backpack|duffel	debris	8	0	other	-
+soccer_?ball|basket_?ball|basketball|beach_?ball|_ball\d*_|bowling	debris	1	0	plastic	-
+lantern|desk_?lamp|clipboard|binder|book\d|_book_|frying_?pan|cooking_?pot|_pot0|kettle|garbage_|shoe	debris	1.5	0	other	-

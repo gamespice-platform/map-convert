@@ -37,6 +37,11 @@ Then how each record sits against the original placement (model_dims.tsv, the MD
 `underfilled` counts the records the game's own fit into the measured box (`propfit.py`) leaves with a side under 60% of the
 original's; `--worst-per-map N` lists them by model with a place to look at.
 
+`--collision` counts instead where collision and drawing disagree (`propcollide.py`): solid props nothing collides
+for, and reachable hulls with nothing drawn at them. `--boxes DIR` reads the boxes `tools/prop_boxes.gd` measured
+(without it they are estimated), `--ratchet` fails a map that got worse than its coverage report and records a better
+count, `--max-bare N` and `--max-undrawn N` fail a map that is over.
+
 `--json PATH` writes every map's numbers and the flagged records; `--max-outliers N`, `--max-blobs N` and
 `--max-offscale-share F`, `--max-bounds-off N`, `--max-lifted N` and `--max-floating N` make the command exit 1 when a map is over (0 turns each check off; none is on by default).
 """
@@ -493,6 +498,38 @@ def worst_per_map(result, n):
     return list(seen.values())[:n]
 
 
+def collision(paths, ratchet=False, max_bare=-1, max_ghosts=-1, as_json=None, boxes=None):
+    """The collision counts of finished worlds (gsbsp/propcollide.py) against the game document beside them. `boxes`: a
+    directory of tools/prop_boxes.gd logs, <id>.log, which make the counts exact. With
+    `ratchet` each count is held to the one in the world's coverage report, which then takes the new, lower one.
+    Returns the exit code."""
+    from . import coverage, propcollide
+    results, fail = [], []
+    print("%-24s %6s %6s %8s %8s %8s %8s %8s" % ("map", "solid", "bodies", "no-coll", "undrawn", "of props", "clip", "oversize"))
+    for p in worlds(paths):
+        id = os.path.splitext(os.path.basename(p))[0]
+        try:
+            r = dict(propcollide.audit(p, boxes=boxes and os.path.join(boxes, id + ".log")), map=id)
+        except (OSError, ValueError) as e:
+            fail.append("%s: collision not checked: %s" % (id, e))
+            continue
+        results.append(r)
+        print("%-24s %6d %6d %8d %8d %8d %8d %8d" % (id[:24], r["solid_props"], r["bodies"], r["props_without_collision"],
+              r["undrawn_collision"], r["undrawn_props"], r["undrawn_clip"], r["oversized_props"]))
+        for key, cap, what in (("props_without_collision", max_bare, "solid props without collision"),
+                               ("undrawn_collision", max_ghosts, "reachable hulls with nothing drawn")):
+            if 0 <= cap < r[key]:
+                fail.append("%s: %d %s over %d" % (id, r[key], what, cap))
+        if ratchet:
+            fail += ["%s: %s" % (id, w) for w in coverage.hold_collision(os.path.splitext(p)[0] + ".coverage.json", r)]
+    if as_json:
+        with open(as_json, "w", encoding="utf-8") as f:
+            json.dump({"maps": results}, f, indent=1, sort_keys=True)
+    for line in fail:
+        print("FAIL " + line, file=sys.stderr)
+    return 1 if fail else 0
+
+
 def _is_world(p):
     try:
         with open(p, "rb") as f:
@@ -570,6 +607,10 @@ def cmd(args):
         return 0
     if not args.paths:
         raise SystemExit("propaudit: no world manifests given")
+    if args.collision:
+        if args.ratchet and not args.boxes:
+            raise SystemExit("propaudit: --ratchet needs --boxes, or it would hold estimates against measured counts")
+        return collision(args.paths, args.ratchet, args.max_bare, args.max_undrawn, args.json, args.boxes)
     stand = StandIns(args.library, args.props)
     dims_tbl = modeldims.load()
     kw = {"low": args.low, "high": args.high, "outlier": args.outlier, "distort": args.distort, "bounds_tol": args.bounds_tol,
@@ -634,6 +675,12 @@ def add_parser(sub):
     p.add_argument("--require-support", action="store_true", help="exit 1 when a world with props could not be support-checked (missing, stale or partial .bin); without it that is only a stderr note")
     p.add_argument("--worst-per-map", type=int, default=0, metavar="N",
                    help="also list each map's N worst filled models and where one stands, to check against a roam of the original")
+    p.add_argument("--collision", action="store_true",
+                   help="instead: solid props without collision and reachable collision with nothing drawn, with the game document's hulls (gsbsp/propcollide.py)")
+    p.add_argument("--boxes", metavar="DIR", help="with --collision: the maps' tools/prop_boxes.gd logs, <id>.log (tools/bake_collision.sh keeps them in PROP_BOXES)")
+    p.add_argument("--ratchet", action="store_true", help="with --collision: fail when a count is over the one in the world's coverage report, else write it there")
+    p.add_argument("--max-bare", type=int, default=-1, help="with --collision: exit 1 when a map has more solid props without collision (-1: off)")
+    p.add_argument("--max-undrawn", type=int, default=-1, help="with --collision: exit 1 when a map has more undrawn hulls (-1: off)")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--json", default=None)
     return p

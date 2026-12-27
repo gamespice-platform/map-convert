@@ -181,6 +181,28 @@ def ratchet(current, baseline):
     return bad
 
 
+COLLISION = ("props_without_collision", "undrawn_collision")
+
+
+def hold_collision(path, counts):
+    """Problems: the collision counts of a finished world (gsbsp/propcollide.py) over those in the coverage report at
+    `path`. With none, the report takes the new ones. A regen carries them over: they need the game's document, which
+    it does not have."""
+    rep = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            rep = json.load(f)
+    was = rep.get("collision", {})
+    bad = ["%s: %d, was %d" % (k, counts[k], was[k]) for k in COLLISION if counts[k] > was.get(k, counts[k])]
+    now = {k: counts[k] for k in COLLISION}
+    if not bad and rep and now != was:
+        rep["collision"] = now
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(rep, f, indent=1)
+            f.write("\n")
+    return bad
+
+
 def text(rep):
     """A few lines for the console."""
     c = rep["counts"]

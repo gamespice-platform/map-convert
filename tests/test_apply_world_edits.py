@@ -56,6 +56,21 @@ class Apply(unittest.TestCase):
         self.assertEqual([c["id"] for c in w["control_points"]], ["cp_a", "cp_b"])
         self.assertEqual(w["control_points"][0]["radius"], 5.0)
 
+    def test_a_props_body_is_set_and_taken_off_for_every_later_regen(self):
+        w = {"props": [{"model": "models/a.mdl", "at": [1, 0, 1]}, {"model": "models/b.mdl", "at": [2, 0, 2], "phys": {"mass": 9}}]}
+        body = {"kind": "barrel", "mass": 40.0, "explode": {"damage": 150.0, "radius": 6.0, "force": 12.0}}
+        ops = [{"op": "set", "list": "props", "match": {"model": "models/a.mdl", "at": [1.0, 0.0, 1.0]}, "set": {"phys": body}},
+               {"op": "set", "list": "props", "match": {"model": "models/b.mdl", "at": [2.0, 0.0, 2.0]}, "unset": ["phys"]}]
+        self.assertEqual(edits.apply(w, patch(ops)), (2, 0, []))
+        self.assertEqual((w["props"][0]["phys"], w["props"][0]["phys_edit"]), (body, body))
+        self.assertEqual((w["props"][1].get("phys"), w["props"][1]["phys_edit"]), (None, False))
+        self.assertEqual(edits.apply(w, patch(ops)), (0, 2, []))
+
+    def test_a_prop_is_never_removed(self):
+        w = {"props": [{"model": "models/a.mdl", "at": [1, 0, 1]}]}
+        got = edits.apply(w, patch([{"op": "remove", "list": "props", "match": {"model": "models/a.mdl", "at": [1, 0, 1]}}]))
+        self.assertEqual((got[:2], len(got[2]), len(w["props"])), ((0, 0), 1, 1))
+
     def test_a_second_apply_changes_nothing(self):
         w = world()
         edits.apply(w, patch(OPS))
@@ -88,7 +103,7 @@ class Apply(unittest.TestCase):
     def test_format_version_list_and_op_are_checked(self):
         self.assertTrue(edits.apply(world(), {"format": "other"})[2])
         self.assertTrue(edits.apply(world(), dict(patch([]), version=2))[2])
-        self.assertTrue(edits.apply(world(), patch([{"op": "add", "list": "props", "item": {}}]))[2])
+        self.assertTrue(edits.apply(world(), patch([{"op": "add", "list": "surfaces", "item": {}}]))[2])
         self.assertTrue(edits.apply(world(), patch([{"op": "move", "list": "spawns"}]))[2])
 
     def test_bools_are_not_numbers(self):

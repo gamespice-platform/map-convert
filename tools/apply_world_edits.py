@@ -6,9 +6,12 @@
 The patch (format gs-world-edits, written by GameSpice Spawn's GSSpawnWorldPatch) holds set/remove/add ops on the
 world's spawns, control_points, volumes and entities. An op finds its item by `match`, the identity a regen gives the
 item back (a spawn's `at` and `classname`, a control point's `id`, a volume's or entity's `entity` and `classname`),
+a prop's `model` and `at`;
 trying `index` first, so a regen that reorders a list does not break it. The rules are GSSpawnWorldPatch.apply's:
 applying is idempotent (a set already there, a removal already gone, an add already present count as already), and a
-set whose item is gone is an error. Numbers within EPSILON are equal. Writes the world only when something changed;
+set whose item is gone is an error. A prop can be set or added, never removed: other records and the game document
+name props by their index. Setting a prop's `phys` (or unsetting it, for a prop that stays put) also writes
+`phys_edit`, which gsbsp/phys.py obeys over its own table from then on. Numbers within EPSILON are equal. Writes the world only when something changed;
 prints `applied N already N`; exits 1 on any error (listed on stderr) without writing.
 """
 import json
@@ -16,7 +19,7 @@ import sys
 
 FORMAT = "gs-world-edits"
 VERSION = 1
-LISTS = ("spawns", "control_points", "volumes", "entities")
+LISTS = ("spawns", "control_points", "volumes", "entities", "props")
 # the converter rounds coordinates to 4 decimals
 EPSILON = 0.0005
 
@@ -52,6 +55,29 @@ def find(items, want, hint=-1):
     return -1
 
 
+def _prop_op(op):
+    """The op with the `phys_edit` its `phys` stands for (or the `phys` its `phys_edit` does)."""
+    op = dict(op, unset=list(op.get("unset", [])))
+    field = "item" if op.get("op") == "add" else "set"
+    new = dict(op.get(field, {}))
+    if "phys_edit" in new:
+        phys = new["phys_edit"]
+    elif "phys" in new:
+        phys = new["phys"]
+    elif "phys" in op["unset"]:
+        phys = False
+    else:
+        return op
+    new.pop("phys", None)
+    new["phys_edit"] = phys or False
+    if phys:
+        new["phys"] = phys
+    elif "phys" not in op["unset"] and field == "set":
+        op["unset"].append("phys")
+    op[field] = new
+    return op
+
+
 def apply(world, patch):
     """Applies patch to world in place; returns (applied, already, errors)."""
     if patch.get("format") != FORMAT:
@@ -68,6 +94,11 @@ def apply(world, patch):
         if not isinstance(world.get(name), list):
             world[name] = []
         items = world[name]
+        if name == "props":
+            if op.get("op") == "remove":
+                errors.append("remove: a prop cannot be removed, other records name props by index")
+                continue
+            op = _prop_op(op)
         hint = int(op.get("index", -1))
         kind = op.get("op")
         if kind == "set":

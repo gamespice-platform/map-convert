@@ -158,7 +158,11 @@ def sounds(bsp, scale=_units.VISUAL, y0=0.0):
 
 
 def apply_overrides(env, overrides):
-    """Merge a rule tier's environment keys (rules.ENVIRONMENT_KEYS) into the sun record; a map with no sun has nothing to tune."""
+    """Merge a rule tier's environment keys (rules.ENVIRONMENT_KEYS) into the sun record; a map with no sun has nothing to tune.
+    `climate` is the environment's own key (gsbsp.climate), sun or no sun."""
+    overrides = dict(overrides or {})
+    if "climate" in overrides:
+        env["climate"] = overrides.pop("climate")
     if overrides and isinstance(env.get("sun"), dict):
         env["sun"].update(overrides)
         for k in ("colour", "ambient"):      # a game reads the HDR value first, which would hide the override

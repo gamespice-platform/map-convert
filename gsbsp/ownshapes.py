@@ -129,16 +129,20 @@ LETTERS = {"f": [_rect(0.12, 0.0, 0.36, 1.0), _rect(0.36, 0.8, 0.92, 1.0), _rect
 
 
 def _letter(w, h, d, rgb, letter):
-    """A building letter: a raised face on a darker, slightly deeper return, reading from +x."""
+    """A building letter: a raised face on a darker, slightly deeper return, reading from +z (a Source model's
+    front, so the letters of a sign stand side by side along its wall)."""
     face, back = _mesh(), _mesh()
     for poly in LETTERS[letter]:
-        pts = [((0.5 - u) * d, v * h) for u, v in poly]
-        _prism(back, pts, -w / 2, w * 0.3)
-        _prism(face, pts, w * 0.3, w / 2)
-    lo = min(p[2] for p in back[0])
+        pts = [((u - 0.5) * w, v * h) for u, v in poly]
+        _prism(back, pts, -d / 2, d * 0.3)
+        _prism(face, pts, d * 0.3, d / 2)
+    lo = min(p[2] for p in back[0])     # (width, depth) still sit on (z, x) here
     hi = max(p[2] for p in back[0])
-    for mesh in (face, back):     # the strokes stop short of the cell's sides: stretch to the measured width
-        mesh[0][:] = [(x, y, (z - (lo + hi) / 2) * d / (hi - lo)) for x, y, z in mesh[0]]
+    for mesh in (face, back):     # turn onto +z and stretch the strokes, which stop short of the cell, to the width
+        pos, nor, _uv, idx = mesh
+        pos[:] = [((z - (lo + hi) / 2) * w / (hi - lo), y, x) for x, y, z in pos]
+        nor[:] = [(z, y, x) for x, y, z in nor]
+        idx[1::3], idx[2::3] = idx[2::3], idx[1::3]     # swapping two axes mirrors: rewind
     return [(face, rgb), (back, _shade(rgb, 0.55))]
 
 

@@ -21,7 +21,7 @@
 ^fence_trail_\d+$	^fxboardfence\w*$	0.25	1.23	4.88	box	6a5a48
 # Shaped own stand-ins (2026-12-27): these drew as bare flat blocks
 ^bewaredog$	NONE	0.1	0.8	0.8	dogsign	8a7a60
-^sign_letter_[fmu]\d{3}\w?$	NONE	0.1	0.8	0.8	letter	8a7a60
+^sign_letter_[fmu]\d{3}\w?$	NONE	0.1	0.8	0.45	letter	8a7a60
 ^concrete_pipe\d+[a-d]?$	^fxconcretepipe\w*$	2.14	1.65	1.65	cyl	8a8a84
 ^canal_bridge_railing01$	^dm_bridgerailing$	0.06	0.61	25.7	box	7a7870
 ^canal_bars001$	^dm_irongate$|^ph_large_iron_gate$	0.24	8.55	7.33	box	4a4844

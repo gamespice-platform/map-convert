@@ -59,10 +59,11 @@ class OrigTex(unittest.TestCase):
             os.makedirs(os.path.join(addon, "Materials", "Custom"))
             with open(os.path.join(addon, "Materials", "Custom", "Wall.vtf"), "wb") as f:
                 f.write(vtf_rgba())
-            doc = {"surfaces": [{"material": "custom/wall"}]}
-            rec = origtex.ship(doc, FakeBsp({}), d, cache=Cache(), content=(addon,))
-            self.assertEqual((rec["from_content"], rec["missing"]), (1, []))
-            self.assertTrue(os.path.isfile(os.path.join(d, doc["surfaces"][0]["orig"])))
+            for named in (addon, os.path.join(addon, "Materials")):    # gb_batch's found.json names the materials folder itself
+                doc = {"surfaces": [{"material": "custom/wall"}]}
+                rec = origtex.ship(doc, FakeBsp({}), d, cache=Cache(), content=(named,))
+                self.assertEqual((rec["from_content"], rec["missing"]), (1, []))
+                self.assertTrue(os.path.isfile(os.path.join(d, doc["surfaces"][0]["orig"])))
 
     def test_an_authors_own_maps_folder_in_loose_content(self):
         """`clean_material` cuts `maps/<x>/` from a surface's name, so the file there must still be found."""

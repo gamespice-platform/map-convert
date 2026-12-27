@@ -454,6 +454,18 @@ class TestCloseGaps(unittest.TestCase):
         self.assertIsNone(hf.height(-1.5, 3.0))
         self.assertIsNone(hf.height(8.5, 3.0))
 
+    def test_a_wide_hole_by_a_nav_floor_closes_and_stays_closed(self):
+        tris = grid_tris(lambda x, z: 0.0, 0, 0, 20.0, 8, 1.0)
+        hf = terrain.Heightfield.from_tris(tris, 1.0, bounds=(0, 0, 20, 8))
+        hf.h = [None if k % hf.nx > 4 else y for k, y in enumerate(hf.h)]
+        floors = [[2.0, 2.0, 10.0, 6.0, 0.0]]
+        self.assertGreater(terrain.close_walked(hf, tris, floors), 0)
+        for x in (5.0, 8.5, 11.0):
+            self.assertAlmostEqual(hf.height(x, 4.0), 0.0)
+        self.assertIsNone(hf.height(18.0, 4.0))
+        self.assertEqual(terrain.close_walked(hf, tris, floors), 0)
+        self.assertEqual(terrain.close_walked(hf, tris, [[2.0, 2.0, 19.0, 6.0, 5.0]]), 0)
+
     def test_drawn_ground_a_crop_dropped_stays_dropped(self):
         tris = grid_tris(lambda x, z: 0.0, 0, 0, 20.0, 8, 1.0)
         hf = terrain.Heightfield.from_tris(tris, 1.0, bounds=(0, 0, 20, 8)).cropped(lambda i, j: i < 2, 2)

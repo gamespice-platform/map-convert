@@ -571,8 +571,39 @@ def close_gaps(hf, tris, step=0.45, min_ny=0.7):
     missing samples of its cell's triangle, on that drawn triangle's plane: the collider reaches under a
     cell past the drawn edge at most, and no present sample moves.
     """
-    want = {}    # sample index -> (distance from the drawn point, -height, height)
-    c = hf.cell
+    return _fill(hf, _drawn(tris, step, min_ny))
+
+
+def close_walked(hf, tris, floors, step=0.45, min_ny=0.7, margin=1.5, rise=1.0):
+    """close_gaps, repeated until nothing is left, for the drawn ground within `margin` of a nav floor
+    ([x0, z0, x1, z1, y] rectangles) and `rise` of its height: the holes a body on the graph can walk into.
+
+    One close_gaps pass reaches a cell past the present samples, so a wider hole stays open and each rerun
+    grows the field again; bounded by the floors this ends, and a second call sets nothing.
+    """
+    grid = {}
+    for f in floors:
+        for gx in range(int((f[0] - margin) // 4), int((f[2] + margin) // 4) + 1):
+            for gz in range(int((f[1] - margin) // 4), int((f[3] + margin) // 4) + 1):
+                grid.setdefault((gx, gz), []).append(f)
+
+    def walked(p):
+        return any(f[0] - margin <= p[0] <= f[2] + margin and f[1] - margin <= p[2] <= f[3] + margin and abs(f[4] - p[1]) < rise
+                   for f in grid.get((int(p[0] // 4), int(p[2] // 4)), ()))
+
+    open_ = [(p, n, a) for p, n, a in _drawn(tris, step, min_ny) if hf.height(p[0], p[2]) is None and walked(p)]
+    total = 0
+    while open_:
+        got = _fill(hf, open_)
+        if not got:
+            break
+        total += got
+        open_ = [q for q in open_ if hf.height(q[0][0], q[0][2]) is None]
+    return total
+
+
+def _drawn(tris, step, min_ny):
+    """(point, unit normal, corner) of samples `step` apart over every upward triangle."""
     for t in tris:
         n = _up_normal(t)
         if n is None or n[1] < min_ny:
@@ -581,23 +612,30 @@ def close_gaps(hf, tris, step=0.45, min_ny=0.7):
         k = max(1, int(math.ceil(max(math.dist(a, b), math.dist(b, d), math.dist(a, d)) / step)))
         for u in range(k + 1):
             for v in range(k + 1 - u):
-                p = tuple(a[i] + (b[i] - a[i]) * u / k + (d[i] - a[i]) * v / k for i in range(3))
-                if hf.height(p[0], p[2]) is not None:
-                    continue
-                fx, fz = (p[0] - hf.x0) / c, (p[2] - hf.z0) / c
-                i, j = min(int(math.floor(fx)), hf.nx - 2), min(int(math.floor(fz)), hf.nz - 2)
-                if i < 0 or j < 0 or fx > hf.nx - 1 + 1e-6 or fz > hf.nz - 1 + 1e-6:
-                    continue
-                corners = ((i, j), (i + 1, j), (i + 1, j + 1)) if fx - i >= fz - j else ((i, j), (i + 1, j + 1), (i, j + 1))
-                for ci, cj in corners:
-                    if hf.at(ci, cj) is not None:
-                        continue
-                    x, z = hf.sample_pos(ci, cj)
-                    y = a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1]
-                    got = (math.hypot(x - p[0], z - p[2]), -y, y)
-                    key = cj * hf.nx + ci
-                    if key not in want or got < want[key]:
-                        want[key] = got
+                yield tuple(a[i] + (b[i] - a[i]) * u / k + (d[i] - a[i]) * v / k for i in range(3)), n, a
+
+
+def _fill(hf, points):
+    """One ring of close_gaps over _drawn `points`."""
+    want = {}    # sample index -> (distance from the drawn point, -height, height)
+    c = hf.cell
+    for p, n, a in points:
+        if hf.height(p[0], p[2]) is not None:
+            continue
+        fx, fz = (p[0] - hf.x0) / c, (p[2] - hf.z0) / c
+        i, j = min(int(math.floor(fx)), hf.nx - 2), min(int(math.floor(fz)), hf.nz - 2)
+        if i < 0 or j < 0 or fx > hf.nx - 1 + 1e-6 or fz > hf.nz - 1 + 1e-6:
+            continue
+        corners = ((i, j), (i + 1, j), (i + 1, j + 1)) if fx - i >= fz - j else ((i, j), (i + 1, j + 1), (i, j + 1))
+        for ci, cj in corners:
+            if hf.at(ci, cj) is not None:
+                continue
+            x, z = hf.sample_pos(ci, cj)
+            y = a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1]
+            got = (math.hypot(x - p[0], z - p[2]), -y, y)
+            key = cj * hf.nx + ci
+            if key not in want or got < want[key]:
+                want[key] = got
     # Only beside a sample the field already has: a fitted field is cropped to the ground the bodies reach,
     # and filling every drawn hole would bring back all of what the crop dropped.
     def beside(key):

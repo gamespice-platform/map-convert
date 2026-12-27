@@ -42,7 +42,9 @@ class BodyLinks(unittest.TestCase):
         self.assertFalse(s.body_blocked([9.5, 0.0, 4.75], [11.1, 0.0, 4.75]))
 
     def test_a_spawn_in_a_wall_moves_onto_clear_ground(self):
-        s = I.link_solids(doc())
+        d = doc()
+        d["boxes"].append({"at": [10.0, -0.5, 5.0], "size": [20.0, 1.0, 10.0], "mat": "concrete"})
+        s = I.link_solids(d)
         survivors = [{"at": [10.3, 0.1, 2.0]}, {"at": [3.0, 0.1, 3.0]}]
         hints = [[10.3, 0.0, 8.0]]
         pts = [[9.75, 0.0, 2.25], [8.75, 0.0, 2.25], [9.75, 0.0, 8.25]]
@@ -50,6 +52,17 @@ class BodyLinks(unittest.TestCase):
         self.assertEqual(survivors[0]["at"], [8.75, 0.1, 2.25])     # the nearer point, where the strict body touches the wall at x 10, is not taken
         self.assertEqual(survivors[1]["at"], [3.0, 0.1, 3.0])
         self.assertFalse(s.body_at(hints[0]))
+
+    def test_a_spawn_over_nothing_is_bad_and_moves_to_ground(self):
+        d = doc()
+        d["boxes"] = [{"at": [5.0, -0.5, 5.0], "size": [10.0, 1.0, 10.0], "mat": "concrete"}]
+        s = I.link_solids(d)
+        # 0.7 m over the floor (the top of a thin rail beside a deck), and one under a higher terrain layer.
+        survivors = [{"at": [3.0, 0.7, 3.0]}, {"at": [6.0, 0.1, 6.0]}]
+        hf = I.dterrain.Heightfield(0.0, 0.0, 10.0, 2, 2, [8.0] * 4)
+        self.assertEqual(I.bad_spawns(survivors, [], s, hf), ([0], []))
+        self.assertEqual(I.unstuck_spawns(survivors, [], [[3.0, 0.65, 3.0], [3.0, 0.0, 3.0]], s, hf), [1, 0])
+        self.assertEqual(survivors[0]["at"], [3.0, 0.1, 3.0])
 
     def test_point_in_a_wall_face_slides_clear(self):
         # A world hull (the emulated graph does not see it) 0.05 m past the x 5.5 column of points: the game's nudge

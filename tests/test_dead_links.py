@@ -8,13 +8,14 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [ROOT, os.path.join(ROOT, "adapters", "zombie-zone-maps")]
 os.environ.setdefault("GSBSP_PATH", ROOT)
 
-sys.path.append(os.path.join(os.path.dirname(ROOT), "zombie-zone-maps", "tools"))
+ZZM = os.environ.get("ZOMBIE_ZONE_MAPS_PATH") or os.path.join(os.path.dirname(ROOT), "zombie-zone-maps")
+sys.path.append(os.path.join(ZZM, "tools"))
 try:
     import import_bsp as I  # noqa: E402
 except ImportError:
     I = None
 else:
-    I.HERE = os.path.join(os.path.dirname(ROOT), "zombie-zone-maps", "tools")    # prop_sizes.json lives with the map repository
+    I.HERE = os.path.join(ZZM, "tools")    # prop_sizes.json lives with the map repository
 
 NOEND = [90.0, 0.0, 90.0, 1.5, 0.0, 1.5]
 SAME = [2.5, 0.0, 2.5, 2.7, 0.0, 2.6]

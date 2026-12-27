@@ -1000,6 +1000,7 @@ class LinkSolids:
     # line, tried every EDGE_STEP between the ends. The two rays above miss what it hits: a door jamb a diagonal link
     # passes 0.2 m from, a window sill over the lift.
     BODY_RADIUS = 0.32
+    STAND_OVER, STAND_UNDER = 0.5, 0.6
     BODY_LIFT = 0.3
     BODY_HEIGHT = 1.75
     BODY_STEP = 0.25
@@ -1036,6 +1037,17 @@ class LinkSolids:
                     if self._crosses(grown, a, b):
                         return True
         return False
+
+    def ground_under(self, p, hf=None):
+        """Whether floor point `p` has ground the game's spawn test finds (zz_map.clear_spot): a solid or the
+        heightfield `hf` under its centre, from STAND_OVER above it to STAND_UNDER below."""
+        lo_y, hi_y = p[1] - self.STAND_UNDER, p[1] + self.STAND_OVER
+        h = hf.height(p[0], p[2]) if hf else None
+        if h is not None and lo_y <= h <= hi_y:
+            return True
+        a, b = [p[0], hi_y, p[2]], [p[0], lo_y, p[2]]
+        return any(lo[0] <= p[0] <= hi[0] and lo[2] <= p[2] <= hi[2] and lo[1] <= hi_y and hi[1] >= lo_y and self._crosses(planes, a, b)
+                   for planes, lo, hi in self.cells.get((int(p[0] // self.CELL), int(p[2] // self.CELL)), ()))
 
     def body_hit(self, p, q):
         """The (lo, hi) corners of the solid the game's prune body hits on the edge p-q (its bare capsule at a sample between the ends), or None. A level change over BODY_CLIMB is left to the rays."""
@@ -1581,21 +1593,29 @@ def cut_blocked(doc, extra, fixed):
     return cut[0], cut[1], stuck
 
 
-def unstuck_spawns(survivors, hints, pts, solids):
-    """Moves each survivor spawn and zombie spawn hint whose body stands in a solid onto the nearest of `pts` (main ground) where even the strict body is clear.
+def bad_spawns(survivors, hints, solids, hf=None):
+    """The indices (survivor spawns, zombie spawn hints) a body cannot start on: inside a solid, or for a
+    survivor with nothing under it (a rail's edge, a ledge's air). Under a higher terrain layer is fine."""
+    return ([n for n, e in enumerate(survivors) if solids.body_at(e["at"]) or not solids.ground_under(e["at"], hf)],
+            [n for n, at in enumerate(hints) if solids.body_at(at)])
 
-    The game spawns on these as written and tests neither, so a source entity set into a wall or a prop is a body stuck there.
-    A survivor stays within 12 m on its own height (the team starts together); a hint may go anywhere. One with no spot is left.
-    Returns [survivors moved, hints moved]."""
+
+def unstuck_spawns(survivors, hints, pts, solids, hf=None):
+    """Moves each of bad_spawns onto the nearest of `pts` (main ground) where even the strict body is clear.
+
+    The game spawns on these as written, so a source entity set into a wall or a prop is a body stuck there.
+    A survivor stays within 12 m and near its own height (the team starts together), with ground under it; a
+    hint may go anywhere. One with no spot is left. Returns [survivors moved, hints moved]."""
     strict = LinkSolids.BODY_RADIUS + LinkSolids.BODY_MARGIN
     moved = [0, 0]
-    for k, (lst, apart, reach, climb, lift) in enumerate(((survivors, 1.4, 12.0, 0.6, 0.1), (hints, 2.0, float("inf"), float("inf"), 0.0))):
+    bad = bad_spawns(survivors, hints, solids, hf)
+    for k, (lst, apart, reach, climb, lift) in enumerate(((survivors, 1.4, 12.0, 0.8, 0.1), (hints, 2.0, float("inf"), float("inf"), 0.0))):
         ats = [e["at"] if k == 0 else e for e in lst]
-        for n, at in enumerate(ats):
-            if not solids.body_at(at):
-                continue
+        for n in bad[k]:
+            at = ats[n]
             for q in sorted(pts, key=lambda q: math.dist(q, at)):
                 if math.hypot(q[0] - at[0], q[2] - at[2]) <= reach and abs(q[1] - at[1]) <= climb and not solids.body_at(q, strict) \
+                        and (k or solids.ground_under(q, hf)) \
                         and all(math.hypot(q[0] - o[0], q[2] - o[2]) >= apart for m, o in enumerate(ats) if m != n):
                     ats[n] = [r3(q[0]), r3(q[1] + lift), r3(q[2])]
                     if k == 0:
@@ -1606,28 +1626,74 @@ def unstuck_spawns(survivors, hints, pts, solids):
                     break
     for what, count in zip(("survivor spawns", "zombie starts"), moved):
         if count:
-            print("  %s: %d inside something solid moved onto clear ground" % (what, count))
+            print("  %s: %d with no room or no ground moved onto clear ground" % (what, count))
     return moved
 
 
-def reseat_spawns(doc):
-    """Moves a survivor spawn, post or cache the finished document's graph seals off from the main ground (the physical link cut can seal a room the first pass joined) onto it, and a survivor spawn or zombie spawn hint a body cannot stand on (inside a wall, prop or hull) to the nearest spot it can."""
+def doc_heightfield(doc):
+    return dterrain.Heightfield.decode(doc["terrain"])[0] if doc.get("terrain") else None
+
+
+def spawns_only(argv):
+    """`--spawns[-check] <doc>`: move only the bad survivor spawns and zombie spawn hints of a committed
+    document (unstuck_spawns). The -check form writes nothing and returns 1 when any is bad."""
+    with open(argv[2]) as f:
+        doc = json.load(f)
+    survivors, hints = doc["spawns"]["survivors"], doc.get("zombie_spawns", [])
+    hf, solids = doc_heightfield(doc), link_solids(doc, [])
+    bad = bad_spawns(survivors, hints, solids, hf)
+    name = doc.get("id", argv[2])
+    if not any(bad):
+        print("%s: spawns ok (%d survivors, %d zombie starts)" % (name, len(survivors), len(hints)))
+        return 0
+    print("%s: bad survivor spawns %s, bad zombie starts %s" % (name, bad[0], bad[1]))
+    if argv[1].endswith("-check"):
+        return 1
+    G, pts = main_ground(doc, solids, doc_terrain_pts(doc))
+    moved = unstuck_spawns(survivors, hints, with_team_ground(G, pts, survivors, solids, hf), solids, hf)
+    if any(moved):
+        with open(argv[2], "w") as f:
+            json.dump(doc, f, indent=1)
+            f.write("\n")
+    return 0
+
+
+def main_ground(doc, solids, terrain_pts):
+    """(graph, the points of its biggest connected part) of a finished document, as the game's prune leaves it."""
     import nav_emulate
     nav = doc["nav"]
     sizes = json.load(open(os.path.join(HERE, "prop_sizes.json")))["props"]
-    G = nav_emulate.Graph(doc["boxes"], doc.get("props", []), sizes, nav["floors"], spacing=float(nav.get("spacing", 1.0)), clearance=float(nav.get("clearance", 0.35)), terrain_pts=TERRAIN_PTS, solid_props=doc.get("solid_props", []))
-    solids = link_solids(doc, [])
+    G = nav_emulate.Graph(doc["boxes"], doc.get("props", []), sizes, nav["floors"], spacing=float(nav.get("spacing", 1.0)), clearance=float(nav.get("clearance", 0.35)), terrain_pts=terrain_pts, solid_props=doc.get("solid_props", []))
     for l in nav["links"]:
         i, j = G.nearest(l[0], l[1], l[2], 2.0), G.nearest(l[3], l[4], l[5], 2.0)
         # A link the game's prune body does not fit along joins nothing in the game (cut_blocked names those).
         if i >= 0 and j >= 0 and not solids.body_blocked(l[:3], l[3:]):
             G.union(i, j)
     if not G.pts:
-        return doc
+        return G, []
     main = collections.Counter(G.find(i) for i in range(len(G.pts))).most_common(1)[0][0]
-    pts = [q for i, q in enumerate(G.pts) if G.find(i) == main]
+    return G, [q for i, q in enumerate(G.pts) if G.find(i) == main]
+
+
+def with_team_ground(G, pts, survivors, solids, hf=None):
+    """`pts` (main ground) and the parts the good survivor spawns stand on: a team that begins in its own
+    room, joined to the rest by a teleport or a lift, moves a bad spawn within that room."""
+    bad = bad_spawns(survivors, [], solids, hf)[0]
+    near = (G.nearest(e["at"][0], e["at"][1], e["at"][2], 2.0) for n, e in enumerate(survivors) if n not in bad)
+    keep = {G.find(i) for i in near if i >= 0}
+    return pts + ([q for i, q in enumerate(G.pts) if G.find(i) in keep and G.find(i) != G.find(G.nearest(pts[0][0], pts[0][1], pts[0][2], 0.5))] if pts else [])
+
+
+def reseat_spawns(doc):
+    """Moves a survivor spawn, post or cache the finished document's graph seals off from the main ground (the physical link cut can seal a room the first pass joined) onto it, and a survivor spawn or zombie spawn hint a body cannot stand on (inside a wall, prop or hull) to the nearest spot it can."""
+    solids = link_solids(doc, [])
+    G, pts = main_ground(doc, solids, TERRAIN_PTS)
+    if not G.pts:
+        return doc
+    main = G.find(G.nearest(pts[0][0], pts[0][1], pts[0][2], 0.5))
     spawns = doc["spawns"]["survivors"]
-    unstuck_spawns(spawns, doc.get("zombie_spawns", []), pts, solids)
+    hf = doc_heightfield(doc)
+    unstuck_spawns(spawns, doc.get("zombie_spawns", []), with_team_ground(G, pts, spawns, solids, hf), solids, hf)
     moved = 0
     for sp in spawns:
         at = sp["at"]
@@ -2284,7 +2350,7 @@ def reteleport(argv):
 
 def terrain_gaps(argv):
     """`--terrain-gaps[-check] <spec> <bsp or intermediate> <doc>`: set only the missing heightfield samples
-    under drawn ground in a committed document; boxes, nav, walk mask and present heights stay. The -check
+    under drawn ground by the nav floors in a committed document; boxes, nav, walk mask and present heights stay. The -check
     form writes nothing and returns 1 when a document would change."""
     spec = json.load(open(argv[2]))
     topts = spec.get("terrain") if isinstance(spec.get("terrain"), dict) else {}
@@ -2296,7 +2362,7 @@ def terrain_gaps(argv):
         return 0
     bs = load_source(argv[3], True)
     hf, walk = dterrain.Heightfield.decode(t)
-    n = dterrain.close_gaps(hf, dterrain.game_tris(bs.terrain_tris(), S, float(spec.get("y0", 0.0))))
+    n = dterrain.close_walked(hf, dterrain.game_tris(bs.terrain_tris(), S, float(spec.get("y0", 0.0))), doc.get("nav", {}).get("floors", []))
     print("%s: %d terrain samples set under drawn ground" % (spec["id"], n))
     if not n:
         return 0
@@ -2363,6 +2429,8 @@ def under_feet_docs(argv):
 def main(argv):
     if len(argv) > 2 and argv[1] in ("--under-feet", "--under-feet-check"):
         return under_feet_docs(argv)
+    if len(argv) > 2 and argv[1] in ("--spawns", "--spawns-check"):
+        return spawns_only(argv)
     if len(argv) > 4 and argv[1] in ("--terrain-gaps", "--terrain-gaps-check"):
         return terrain_gaps(argv)
     if len(argv) > 4 and argv[1] in ("--water-only", "--water-only-check"):
@@ -3716,6 +3784,8 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
         doc["areas"]["start"] = [{"min": [r3(min(p[0] for p in sp) - 2), r3(min(p[1] for p in sp) - 0.5), r3(min(p[2] for p in sp) - 2)],
                                   "max": [r3(max(p[0] for p in sp) + 2), r3(max(p[1] for p in sp) + 3), r3(max(p[2] for p in sp) + 2)]}]
     if TERRAIN:
+        if topts.get("edges", True):
+            print("terrain: %d samples set under drawn ground by the nav floors" % dterrain.close_walked(TERRAIN, terrain_tris, doc["nav"]["floors"]))
         doc["terrain"] = TERRAIN.encode(0.05, dterrain.walk_samples(TERRAIN, tseen, CELL), spec.get("terrain_mat", "dirt"))
         for x0, y0_, z0, x1, y1, z1 in FACES:
             doc["boxes"].append({"at": [r3((x0 + x1) / 2), r3((y0_ + y1) / 2), r3((z0 + z1) / 2)], "size": [r3(x1 - x0), r3(y1 - y0_), r3(z1 - z0)],

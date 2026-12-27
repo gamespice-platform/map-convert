@@ -219,6 +219,12 @@ def source_spawns(bsp):
     return out
 
 
+def nearest_source(src, p):
+    """The source_spawns() entry a manifest spawn at p came from, or None. The importer moves a spawn little in x, z and
+    up or down to its floor, so of two on the same spot, floors apart, the height tells."""
+    return min(src, key=lambda e: (round(math.dist((e[0][0], e[0][2]), (p[0], p[2]))), abs(e[0][UP] - p[UP])), default=None)
+
+
 def check(m, bsp, a):
     doc, problems = m.doc, []
     spawns = doc.get("spawns") or []
@@ -258,7 +264,7 @@ def check(m, bsp, a):
             problems.append(("untagged", "source has both sides", None))
         for i, s in enumerate(spawns):
             p = s["origin"]
-            near = min(src, key=lambda e: math.dist((e[0][0], e[0][2]), (p[0], p[2])), default=None)
+            near = nearest_source(src, p)
             if near is None or math.dist((near[0][0], near[0][2]), (p[0], p[2])) > MATCH:
                 continue
             if teams and near[1] and s.get("team") != near[1]:

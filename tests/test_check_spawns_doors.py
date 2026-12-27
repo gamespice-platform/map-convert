@@ -1,4 +1,4 @@
-"""check_spawns: a func_door's volume is passable for the sealed flood. Run: python3 -P tests/test_check_spawns_doors.py"""
+"""check_spawns: a func_door's volume is passable for the sealed flood, and stacked spawns match by floor. Run: python3 -P tests/test_check_spawns_doors.py"""
 import os
 import sys
 import types
@@ -26,6 +26,12 @@ class Door(unittest.TestCase):
     def test_other_brush_entities_are_not_doors(self):
         e = {"classname": "func_wall", "model": "*1"}
         self.assertEqual(check_spawns.door_boxes(bsp([e], {1: ((0, 0, 0), (1, 1, 1))})), [])
+
+
+class Stacked(unittest.TestCase):
+    def test_of_two_source_spawns_on_one_spot_the_one_on_the_same_floor_matches(self):
+        src = [([48.0, -500.0, 144.0], "red", False), ([48.0, -396.0, 144.0], "blue", False)]
+        self.assertEqual([check_spawns.nearest_source(src, [48.2, y, 144.0])[1] for y in (-519.0, -415.0)], ["red", "blue"])
 
 
 if __name__ == "__main__":

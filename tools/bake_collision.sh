@@ -5,6 +5,7 @@
 # and world/zz_world_<id>/<id>.json with `solid_props` rows in maps/<id>.json (they stay as solid_props.sh wrote them).
 # Per map: the drawn stand-ins' boxes (tools/prop_boxes.gd), `phys` and `phys_props` (tools/mark_phys.py), the hulls, then
 # the collision counts, which may not get worse (bsp.py propaudit --collision --ratchet). regen_worlds.sh runs it last.
+# A maps repo's tools/prop_hulls_leave_out.json names the props whose hull would close a way (bake_prop_hulls.py --leave-out).
 # Env: GODOT (default godot), GS_MAP_DIR (default ../gs-map), GS_ADDONS_DIR (a directory that already holds the addons),
 #   PROP_BOXES (keep the box logs here; a log already there is used), PROP_PROJECT (keep the Godot project here), JOBS (4),
 #   HEAVY= (empty) runs Godot unqueued.
@@ -17,6 +18,7 @@ STORES="$ROOT"; [ -d "$ROOT/.stores" ] && STORES="$ROOT/.stores"
 STORE="$(realpath "$STORES/model-library" 2>/dev/null)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 PROJ="${PROP_PROJECT:-$TMP/proj}"; BOXES="${PROP_BOXES:-$TMP/boxes}"
+LEAVE_OUT=; [ -f "$ROOT/tools/prop_hulls_leave_out.json" ] && LEAVE_OUT="$ROOT/tools/prop_hulls_leave_out.json"
 mkdir -p "$PROJ/tools" "$PROJ/worlds" "$BOXES" || exit 1
 
 if [ -d "$ROOT/world" ] && [ ! -d "$ROOT/worlds" ]; then
@@ -63,7 +65,8 @@ one() {
     boxes "$1" "$w" || return 1
     python3 -P "$HERE/mark_phys.py" "$w.json" --game "$g" --boxes "$BOXES/$1.log" || return 1
     if [ -f "${g%.json}.bin" ]; then
-        python3 -P "$HERE/bake_prop_hulls.py" --world "$w.json" --manifest "$g" --boxes "$BOXES/$1.log" --allow-none || return 1
+        python3 -P "$HERE/bake_prop_hulls.py" --world "$w.json" --manifest "$g" --boxes "$BOXES/$1.log" --allow-none \
+            ${LEAVE_OUT:+--leave-out "$LEAVE_OUT"} || return 1
     fi
     python3 -P "$BSP" propaudit --collision --ratchet --boxes "$BOXES" "$w.json"
 }

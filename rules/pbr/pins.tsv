@@ -3,9 +3,7 @@ tfcustoms/color_grey	Concrete025	flat grey block-out: light concrete, not a grid
 tfcustoms/color_orange	brick_wall_02	flat orange block-out: running-bond red brick, not a grid
 ground/blendsnow_asphault	Snow007C	snow-blended road: snow, not the gravel its colour picked
 ground/blendsnow_tracks_wvt_patch	Snow007C	snow with tyre tracks: snow, not gravel
-concrete/computerwall003d	concrete_wall_008	cp-orange-x3 walls: plain cast concrete, not grass paving on a wall
 concrete/computerwall003	Clay001	the original is flat rust orange, not grey concrete (cp-orange-x3 has its own devgrid row)	1,0.7,0.44
-concrete/computerwall005d	concrete_wall_004	cp-orange-x3 walls: even grey concrete, not the stained Concrete036
 concrete/computerwall006	Concrete009	cp-orange-x3: smooth concrete, not the coarse pebble Concrete011
 models/props_2fort/building_farm01_wall	weathered_planks	2fort farm wall is weathered timber, not blotchy blue-tan paint
 models/props_badlands/buildings_redwood_walls01	WoodSiding003	redwood wall is wood siding, not peeling plaster
@@ -112,7 +110,6 @@ concrete/concretewall013a	Concrete009	mid grey concrete, not near-white
 metal/citadel_tilefloor016a	Tiles108	near-black tiles, not light grey
 metal/citadel_tilefloor016a_cheap	Tiles108	near-black tiles, not light grey
 metal/ibeam001	Metal038	mid grey steel, not near-black
-metal/ibeam002	Metal038	mid grey steel, not near-black
 metal/prodcaution	gs_caution_yellow	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
 metal/prodcaution_red	gs_caution_red	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
 metal/prodcaution_white	gs_caution_white	diagonal hazard stripes, our own drawn set (tools/hazard_textures.py): no CC0 library has one
@@ -138,9 +135,7 @@ metal/metalwall030a	Metal015	dull brown-grey metal, not heavy rust
 de_train/train_metalceiling_01	worn_shutter	dark ribbed metal, not white speckles
 metal/citadel_metalwall063a	Metal031	smooth grey-blue panel, not a grid
 concrete/concretefloor001a	Tiles007	small square grey tiles, not smooth plaster
-concrete/offflrasnow	snow_02	snow, not concrete
 wood/woodwall006a	Planks006	grey slatted wood, not teal peeling paint
-concrete/concretewall011c	Concrete012	smooth concrete, not mossy plaster
 de_train/train_cement_floor_01	Concrete023	smooth cement floor, not mossy plaster
 nature/blendproddirtgrass	grass_path_3	light tan dirt and grass, not a plaster wall
 nature/blendcliffgrass001a	Rock026	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.87,0.83,0.78
@@ -182,7 +177,6 @@ tile/tileroof002a	RoofingTiles003	roof shingles, not floor tiles
 cs_italy/stonewall02	stone_wall_05	horizontal stone blocks, not herringbone
 de_train/train_cement_floor_03	Concrete032	plain dark concrete, not herringbone
 de_cbble/cobbleroad01	cobblestone_floor_08	cobbles, not a checker
-stone/stonewall014a	stone_wall_04	brown stacked stone, not paving
 stone/stonewall006a	stone_wall_04	dressed grey blocks, not pebbles
 stone/stonewall024a	stone_tile_wall	light grey blocks, not white rock
 stone/stonefloor006a	cobblestone_floor_08	stone floor, not loose rocks; tinted to the dark original	0.68,0.66,0.7
@@ -368,3 +362,43 @@ wood/woodfence001	worn_planks	pattern of the original kept (it drew nearly plain
 wood/woodwall004b	dark_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.5,0.47,0.46
 wood/woodwall028a	worn_planks	pattern of the original kept (it drew nearly plain): tinted to its average colour	0.78,0.78,0.88
 wood/woodshingles002a	black_painted_planks	neutral weathered shingles: the set is right but reads blue	1.00,0.94,0.80
+brick/brickwall026f	gs_brick_band_green	painted brick with a green dado
+building_template/building_template002b	gs_facade_windows	stone front with two windows
+building_template/building_template002e	gs_facade_door	stone front with a tall door
+building_template/building_template002l	gs_facade_windows_dark	stone front with two dark windows
+building_template/building_template002m	gs_facade_windows_dark	stone front with two dark windows
+building_template/building_template002o	gs_facade_windows_tall	stone front with tall windows
+building_template/building_template002p	gs_facade_window_single	stone front with one window
+building_template/building_template007d	gs_facade_small_window	plaster with a small window
+building_template/building_template007h	gs_facade_shopfront	ledge and wide window
+building_template/building_template007m	gs_facade_glazing	ledge and black glazing
+building_template/building_template022c	gs_facade_plaster_window	ochre plaster with a window
+concrete/computerwall003c	gs_wall_band_red_low	painted wall with a low red band
+concrete/computerwall003d	gs_wall_band_red_high	painted wall with a high red band
+concrete/computerwall003e	gs_wall_skirt_cream	painted wall with a dark skirting
+concrete/computerwall005c	gs_wall_band_blue_low	painted wall with a low blue band
+concrete/computerwall005d	gs_wall_band_blue_high	painted wall with a high blue band
+concrete/computerwall005e	gs_wall_skirt_tan	painted wall with a dark skirting
+concrete/computerwall011	gs_wall_skirt_grey	painted wall with a dark skirting
+concrete/concretewall008c	gs_wall_band_grey	painted wall with a grey band and skirting
+concrete/concretewall011	gs_wall_panel_concrete	cast panels with their joints
+concrete/concretewall011a	gs_wall_panel_band_dark	cast panels with a grey dado
+concrete/concretewall011b	gs_wall_panel_band_blue	cast panels with a blue dado
+concrete/concretewall011c	gs_wall_panel_band_red	cast panels with a red dado
+concrete/concretewall012c	gs_wall_dado_tile_grey	panels over a grey tile dado
+concrete/concretewall012d	gs_wall_dado_tile_red	panels over a red band and brown tiles
+concrete/concretewall012z	gs_wall_dado_tile_blue	panels over a blue band and slate tiles
+concrete/concretewall013m	gs_brick_band_render	painted blocks over bare brick
+concrete/offceilinga	gs_stone_dark_ledge	grimy dark stone under a pale ledge
+concrete/offceilingb	gs_stone_dark_streaks	dark streaked stone
+concrete/offflrasnow	gs_snow_tufts	snow with dry tufts showing
+cs_italy/wallpaper02	gs_wainscot_lattice	lattice wallpaper over a wood wainscot
+metal/ibeam002	gs_steel_ribbed	ribbed steel
+metal/metalhull010c	gs_wall_band_steel	two-tone plating
+metal/metalwall048a	gs_plate_padded	grid of dark padded plates
+plaster/cellarwall01b	gs_plaster_stone_foot	plaster over a stone foot
+plaster/plasterwall021a	PaintedPlaster016	stained plaster, not an even grey one
+stone/stonewall014	gs_rubble_courses	thin rubble courses
+stone/stonewall014a	gs_rubble_courses	thin rubble courses
+stone/stonewall014b	gs_rubble_courses	thin rubble courses
+stone/stonewall033f	gs_ashlar_cornice	large ashlar under a cornice

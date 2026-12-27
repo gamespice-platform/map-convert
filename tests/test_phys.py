@@ -88,6 +88,27 @@ class Phys(unittest.TestCase):
             phys.mark(rs, [], keep_clear=[(5.0, 1.0, 0.0)])
             self.assertEqual((rs[0].get("phys"), rs[1]["phys"]), (None, mine))
 
+    def test_an_explosive_the_map_needs_in_place_is_frozen_not_static(self):
+        rs = [prop(BOOM)]
+        phys.mark(rs, [], keep_clear=[(0.0, 1.0, 0.0)])
+        self.assertTrue(rs[0]["phys"]["frozen"])
+        rs = [prop(CRATE), prop(BOOM, (0, 1, 0)), prop("models/x/qqq.mdl", (0, 2, 0))]
+        self.assertEqual(phys.mark(rs, [])["holds a static prop"], 1)       # the crate: what stands on it no longer moves
+        self.assertEqual(("phys" in rs[0], rs[1]["phys"]["frozen"]), (False, True))
+
+    def test_a_static_model_the_map_rigged_to_explode_does(self):
+        for m, box in (("models/weapons/w_c4.mdl", (0.3, 0.2, 0.3)), ("models/props_vehicles/car003a_physics.mdl", (2, 1.5, 4))):
+            rs = [prop(m, box=box)]
+            phys.mark(rs, [entity(m, explodedamage="100")])
+            self.assertEqual((rs[0]["phys"]["explode"]["damage"], rs[0]["phys"]["health"]), (100, 25), m)
+            self.assertEqual(phys.mark(rs, [entity(m)])["static"], 1)
+
+    def test_an_edited_explosive_can_be_set_off(self):
+        mine = {"kind": "barrel", "mass": 9.0, "health": 0, "material": "metal", "explode": {"damage": 1, "radius": 2, "force": 3}}
+        rs = [prop(CRATE, phys_edit=mine)]
+        phys.mark(rs, [])
+        self.assertEqual((rs[0]["phys"]["health"], rs[0]["phys_edit"]["health"]), (25, 0))
+
     def test_a_prop_drawn_as_a_box_has_no_model_to_carry(self):
         rec = prop(CRATE)
         del rec["stand_in"]

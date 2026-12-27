@@ -11,7 +11,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from gsbsp import modelmap  # noqa: E402
+from gsbsp import modelmap, ownshapes  # noqa: E402
 
 
 def rec(ident, dims, source="Poly Haven"):
@@ -334,6 +334,31 @@ class ShapeFit(unittest.TestCase):
             with open(os.path.join(os.path.dirname(dst), "m.bin"), "ab") as f:
                 f.write(b"0")
             self.assertTrue(modelmap._outdated(src, dst))
+
+    def test_shaped_own_stand_ins_fill_their_size_and_face_out(self):
+        for kind, w, h, d in (("tank", 3.99, 4.51, 3.91), ("dogsign", 0.1, 0.8, 0.8), ("letterf", 0.45, 0.8, 0.1),
+                              ("letterm", 0.45, 0.8, 0.1), ("letteru", 0.45, 0.8, 0.1)):
+            parts = ownshapes.parts(kind, w, h, d, [138, 122, 96])
+            self.assertGreater(len(parts), 1, kind)
+            points = [p for mesh, _rgb in parts for p in mesh[0]]
+            for axis, want in enumerate(((-w / 2, w / 2), (0.0, h), (-d / 2, d / 2))):
+                got = (min(p[axis] for p in points), max(p[axis] for p in points))
+                for g, v in zip(got, want):
+                    self.assertAlmostEqual(g, v, delta=0.002, msg="%s axis %d %r" % (kind, axis, got))
+            for (pos, nor, _uv, idx), _rgb in parts:
+                for i in range(0, len(idx), 3):
+                    a, b, c = (pos[k] for k in idx[i:i + 3])
+                    e1, e2 = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+                    cross = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+                    self.assertGreaterEqual(sum(cross[k] * nor[idx[i]][k] for k in range(3)), 0.0, kind)
+        with tempfile.TemporaryDirectory() as root:
+            made = modelmap.own_model(root, "letter", (0.1, 0.8, 0.45), "8a7a60", model="models/props_rooftop/sign_letter_m001.mdl")
+            self.assertEqual(made["id"], "own_letterm_45x80x10_8a7a60")
+        # A letter is read from the model's front (glb +z): wider than deep, and the F's arms reach to the reader's right.
+        face = ownshapes.parts("letterf", 0.45, 0.8, 0.1, [138, 122, 96])[0][0]
+        front = [p for p in face[0] if p[2] > 0.049]
+        self.assertGreater(max(p[0] for p in front if p[1] > 0.7), 0.2)
+        self.assertLess(max(p[0] for p in front if p[1] < 0.2), 0.0)
 
 
 if __name__ == "__main__":

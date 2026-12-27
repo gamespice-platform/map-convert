@@ -3,7 +3,8 @@
 A record gets `phys` {kind, mass, health, material, explode?, frozen?} when its model is a movable thing in
 `phys_models.tsv` (a barrel, a crate, a pallet, a chair) or the map placed it as a free physics entity. The map's own
 keys win over the table. A prop stays static when the map needs it where it is: under a spawn, an objective or a pickup,
-holding up a prop that cannot move, riding a mover, scripted, or larger than MAX_SIDE for its kind.
+holding up a prop that cannot move, riding a mover, scripted, or larger than MAX_SIDE for its kind. One that explodes is a
+body all the same, `frozen` where the map needs it in place: a drawn explosive barrel always goes off.
 
 An editor's choice is `phys_edit` on the record (a `phys` object, or false for "keep it static"): it wins over
 everything here and is what an edits file sets, so a regen keeps it.
@@ -22,6 +23,7 @@ MATCH_M = 1.0               # a drawn prop stands this near its entity's origin 
 # Longest side in metres a body of each kind may have; larger is scenery or something to climb. 0 = no limit.
 MAX_SIDE = {"barrel": 2.0, "crate": 2.0, "furniture": 2.6, "debris": 1.8, "generic": 3.0}
 MASS = (0.2, 2000.0)        # kg, what a `massscale` may take a body to
+BOOM_HEALTH = 25.0          # health of a body that explodes and names none: at 0 no shot would set it off
 FORCE_PER_DAMAGE = 0.08     # push (m/s on a light body) for an ExplodeDamage the table has no force for
 STAND_GROW = 0.45           # a player's half width with a little room: how far past a prop's edge someone still stands on it
 STAND_BELOW, STAND_ABOVE = 0.25, 0.6   # feet this far under or over a prop's top are on it
@@ -155,7 +157,7 @@ def from_keys(phys, keys):
         phys["explode"] = {"damage": damage, "radius": round(radius, 2) or old.get("radius") or round(max(2.0, damage / 25.0), 2),
                            "force": old.get("force") or round(damage * FORCE_PER_DAMAGE, 2)}
         # what explodes when destroyed must be destructible
-        phys["health"] = phys["health"] or 25.0
+        phys["health"] = phys["health"] or BOOM_HEALTH
     elif radius > 0 and "explode" in phys:
         phys["explode"]["radius"] = round(radius, 2)
     return phys
@@ -184,15 +186,20 @@ def candidate(rec, spot, limits=MAX_SIDE):
     if not rec.get("stand_in"):
         return None, "drawn as a box"    # no model for a body to carry
     if "phys_edit" in rec:
-        return (_copy(rec["phys_edit"]), None) if rec["phys_edit"] else (None, "editor")
+        phys = _copy(rec["phys_edit"]) if rec["phys_edit"] else None
+        if phys and phys.get("explode"):
+            phys["health"] = phys.get("health") or BOOM_HEALTH
+        return phys, None if phys else "editor"
     if rec.get("sky3d") or rec.get("ramp") or "follows" in rec or "own_box" in rec.get("stand_in", "") or "part_tilt" in rec:
         return None, "structure"
     keys = spot["keys"] if spot else {}
     if keys.get("parentname"):
         return None, "attached"
     known, phys = of_model(rec["model"])
+    # the map made this one explode, whatever its model is: a car, a planted charge
+    rigged = bool(spot and spot["physics"] and _props._num(keys.get("explodedamage"), 0.0) > 0)
     if phys is None:
-        if known or not (spot and spot["physics"]):
+        if not rigged and (known or not (spot and spot["physics"])):
             return None, "static" if known else "unknown"
         phys = _guess(rec["model"], rec)
     if spot:
@@ -211,7 +218,7 @@ def candidate(rec, spot, limits=MAX_SIDE):
     limit = limits.get(phys["kind"], 0)
     if got is None:
         return None, "unmeasured"
-    if limit and max(got[0]) > limit:
+    if limit and max(got[0]) > limit and not rigged:
         return None, "large"
     return phys, None
 
@@ -229,14 +236,17 @@ def mark(records, entities, scale=UNIT, y0=0.0, keep_clear=(), limits=MAX_SIDE, 
         rec.pop("phys", None)
         phys, why = candidate(seen[i], spots.get(i), limits)
         if phys and "phys_edit" not in rec and any(_stands_on(p, boxes[i]) for p in around(rec["at"], 4.0)):
-            phys, why = None, "needed by a spawn or objective"
+            if "explode" in phys:
+                phys["frozen"] = True
+            else:
+                phys, why = None, "needed by a spawn or objective"
         if phys:
             chosen[i] = phys
         else:
             left[why] = left.get(why, 0) + 1
-    # a body under a prop that cannot move would leave it hanging: one static prop holds everything below it
+    # a body under a prop that cannot move would leave it hanging: one static or frozen prop holds everything below it
     tops = _near([(boxes[i][4][0], boxes[i][3], boxes[i][4][2], i) for i in chosen])
-    todo = [i for i in range(len(records)) if i not in chosen and boxes[i] is not None]
+    todo = [i for i in range(len(records)) if (i not in chosen or chosen[i].get("frozen")) and boxes[i] is not None]
     while todo:
         i = todo.pop()
         hx, hz, low, _high, at = boxes[i]
@@ -244,10 +254,13 @@ def mark(records, entities, scale=UNIT, y0=0.0, keep_clear=(), limits=MAX_SIDE, 
             continue
         for _x, top, _z, j in tops(at, min(max(hx, hz), 6.0) + 3.0):
             b = boxes[j]
-            if j in chosen and "phys_edit" not in records[j] and abs(low - top) < REST_GAP and \
+            if j != i and j in chosen and "phys_edit" not in records[j] and not chosen[j].get("frozen") and abs(low - top) < REST_GAP and \
                     abs(at[0] - b[4][0]) < b[0] and abs(at[2] - b[4][2]) < b[1]:
-                del chosen[j]
-                left["holds a static prop"] = left.get("holds a static prop", 0) + 1
+                if "explode" in chosen[j]:
+                    chosen[j]["frozen"] = True
+                else:
+                    del chosen[j]
+                    left["holds a static prop"] = left.get("holds a static prop", 0) + 1
                 todo.append(j)
     for i, phys in chosen.items():
         records[i]["phys"] = {k: phys[k] for k in KEYS if k in phys}

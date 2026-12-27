@@ -46,6 +46,9 @@ class Sources:
         self.pak = pak or {}
         self.loose = {}
         for root in content or ():
+            root = os.path.abspath(root)
+            while os.path.basename(root).lower() in ("materials", "models"):    # the folder itself was named, not the one holding it
+                root = os.path.dirname(root)
             for d, _subs, files in os.walk(root):
                 for f in files:
                     rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/").lower()

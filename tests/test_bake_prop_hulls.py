@@ -95,6 +95,12 @@ class BakePropHulls(unittest.TestCase):
         hulls, left = B.prop_hulls(world, m, {0: [box((0, 0.5, 0))], 1: [box((50, 0.5, 0))]})
         self.assertEqual((len(hulls), dict(left)), (1, {"over a control point": 1}))
 
+    def test_a_prop_that_closes_a_way_is_left_out(self):
+        world = {"props": [prop((0, 1, 0)), prop((40, 1, 0))]}
+        boxes = {0: [box((0, 1, 0))], 1: [box((40, 1, 0))]}
+        hulls, left = B.prop_hulls(world, manifest(), boxes, closing=[1])
+        self.assertEqual((hulls, dict(left)), ([B.corners(boxes[0][0])], {"closing a way": 1}))
+
     def test_a_free_for_all_spawn_gives_way_to_the_prop(self):
         m = manifest(ffa_spawns=[{"origin": [0, 0, 0]}, {"origin": [1000, 0, 0]}])
         self.assertEqual(B.clear_ffa(m, {0: [box((0, 0.5, 0))]}), 1)

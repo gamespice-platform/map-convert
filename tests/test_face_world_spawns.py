@@ -66,6 +66,25 @@ class Manifest(unittest.TestCase):
             self.assertNotEqual(m["spawns"][0]["yaw"], 0.0)
             self.assertEqual(m["spawns"][0]["yaw"], w["spawns"][0]["yaw"])
 
+    def test_a_manifest_yaw_a_solid_prop_blocks_takes_the_worlds(self):
+        import gzip
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            world = {"bin": {"file": "w.bin.gz"}, "hulls": [], "spawns": [{"at": [0.0, 0.0, 0.0], "yaw": 180.0}],
+                     "props": [{"solid": True, "size": 2.0, "at": [0.0, 0.0, -1.4]}]}
+            (d / "w.json").write_text(json.dumps(world))
+            (d / "w.bin.gz").write_bytes(gzip.compress(b""))
+            (d / "m.json").write_text(json.dumps({"spawns": [{"origin": [0, 0, 0], "yaw": 0.0}]}))
+            args = [str(d / "w.json"), "--manifest", str(d / "m.json"), "--near", "0"]
+            self.assertEqual(face_world_spawns.main(args + ["--check"]), 1)
+            self.assertEqual(face_world_spawns.main(args), 0)
+            self.assertEqual(json.loads((d / "m.json").read_text())["spawns"][0]["yaw"], 180.0)
+            self.assertEqual(json.loads((d / "w.json").read_text()), world)
+            self.assertEqual(face_world_spawns.main(args + ["--check"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

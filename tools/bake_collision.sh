@@ -67,6 +67,7 @@ one() {
     if [ -f "${g%.json}.bin" ]; then
         python3 -P "$HERE/bake_prop_hulls.py" --world "$w.json" --manifest "$g" --boxes "$BOXES/$1.log" --allow-none \
             ${LEAVE_OUT:+--leave-out "$LEAVE_OUT"} || return 1
+        python3 -P "$HERE/face_world_spawns.py" "$w.json" --manifest "$g" --near 0 || return 1    # a spawn may now face a solid prop
     fi
     python3 -P "$BSP" propaudit --collision --ratchet --boxes "$BOXES" "$w.json"
 }

@@ -8,7 +8,7 @@ here) drops players with their nose in a wall. This reads the world's own solid 
 spawn whose straight-ahead clearance at eye height is under --near metres (solid props count too, as their measured body or, with
 no measure, an upright column of their largest extent, and so does colliding terrain) tries 16 yaws and keeps the one with the longest
 clearance (only when it is better, and at least 1.5 times so). Rewrites the json in place; --check only reports, exit 1 if any
-spawn would turn. With --manifest the turned yaws are written to the manifest's `spawns` too (matched by position: origin * 0.01905 = the world's metres; a manifest spawn with no world twin keeps its yaw), since the game reads the manifest. Axes and units as the manifest: Godot, metres, yaw degrees about +y, 0 looks down -z.
+spawn would turn. With --manifest the turned yaws are written to the manifest's `spawns` too (matched by position: origin * 0.01905 = the world's metres; a manifest spawn with no world twin keeps its yaw), since the game reads the manifest. A manifest spawn whose own yaw is blocked within WALL metres (a prop the hull bake made solid) takes the world's when that is clear; --near 0 does only this. Axes and units as the manifest: Godot, metres, yaw degrees about +y, 0 looks down -z.
 """
 import argparse
 import gzip
@@ -21,6 +21,7 @@ from pathlib import Path
 EYE, MAXD = 1.22, 20.0
 CELL, TRI_CELL = 8.0, 2.0     # metres a side of the lookup grids for hulls and for terrain triangles
 UNIT = 0.01905  # metres per genre unit
+WALL = 32 * UNIT  # check_spawns.py's facing_wall reach
 
 
 class Solids:
@@ -182,27 +183,32 @@ def main(argv=None):
     path = Path(a.world)
     doc = json.loads(path.read_text())
     solids = Solids(doc, gzip.decompress((path.parent / doc["bin"]["file"]).read_bytes()))
-    turned = 0
+    turned = took = 0
     man = json.loads(Path(a.manifest).read_text()) if a.manifest else None
     ms = {}
     for m in (man.get("spawns", []) if man else []):
         ms.setdefault(tuple(round(v * UNIT, 2) for v in m["origin"]), []).append(m)
     for s in doc.get("spawns", []):
+        twins = ms.get(tuple(round(v, 2) for v in s["at"]), ())
         cur = solids.clearance(s["at"], s["yaw"])
-        if cur >= a.near:
-            continue
-        best = max(((solids.clearance(s["at"], y), y) for y in (k * 22.5 - 180.0 for k in range(16))))
-        if best[0] > cur and best[0] >= cur * 1.5:   # an eye inside a hull sees nothing anywhere: keep the map's own yaw
-            s["yaw"] = best[1]
-            for m in ms.get(tuple(round(v, 2) for v in s["at"]), ()):
-                m["yaw"] = best[1]
-            turned += 1
-    print("%s: %d of %d spawns turned toward open space" % (path.stem, turned, len(doc.get("spawns", []))))
-    if turned and not a.check:
-        path.write_text(json.dumps(doc, sort_keys=True, separators=(",", ":")))
+        if cur < a.near:
+            best = max(((solids.clearance(s["at"], y), y) for y in (k * 22.5 - 180.0 for k in range(16))))
+            if best[0] > cur and best[0] >= cur * 1.5:   # an eye inside a hull sees nothing anywhere: keep the map's own yaw
+                cur, s["yaw"] = best
+                for m in twins:
+                    m["yaw"] = best[1]
+                turned += 1
+        for m in twins:    # the importer may have turned it on its own, before the props were solid
+            if m.get("yaw", 0.0) != s["yaw"] and cur > WALL and solids.clearance(s["at"], m.get("yaw", 0.0)) <= WALL:
+                m["yaw"] = s["yaw"]
+                took += 1
+    print("%s: %d of %d spawns turned toward open space, %d in the manifest alone" % (path.stem, turned, len(doc.get("spawns", [])), took))
+    if (turned or took) and not a.check:
+        if turned:
+            path.write_text(json.dumps(doc, sort_keys=True, separators=(",", ":")))
         if man:
             Path(a.manifest).write_text(json.dumps(man, indent=1))  # the importer's layout: the game finds `"kind": "arena"` as text
-    return 1 if (turned and a.check) else 0
+    return 1 if ((turned or took) and a.check) else 0
 
 
 if __name__ == "__main__":

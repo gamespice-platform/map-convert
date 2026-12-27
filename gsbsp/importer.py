@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-from . import barriers, environment, intermediate, licence, mesh, models, movers, props, reader, scripts, standins, units
+from . import barriers, climate, environment, intermediate, licence, mesh, models, movers, props, reader, scripts, standins, units
 
 DEFAULT_ROOT = os.path.expanduser(os.environ.get("GSBSP_RAW_ROOT", "~/mapsrc"))
 
@@ -119,6 +119,7 @@ def ship(bsp, name, prefix, credit=None, prop_table=None, scale=units.VISUAL, y0
     problems = licence.check(doc)
     if report["unknown"] and not allow_unknown:
         problems.append("undecided entity classes: %s" % ", ".join(sorted(report["unknown"])))
+    doc["environment"]["climate"] = climate.detect(doc, name)
     with open(prefix + ".json", "w") as f:
         json.dump(doc, f, indent=1, sort_keys=True)
         f.write("\n")

@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-from . import barriers, classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
+from . import barriers, classes, climate, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
 
 
 def _json(path):
@@ -146,6 +146,7 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
     mapcfg.write_suggestion(os.path.join(outdir, "gs_map", "map"), name.lower(), store.commands(bsp.entities))
     rep = coverage.build(rs, bsp, doc, links, name, sha, cat)
     rep["prop_fit"] = dict(standins.FIT_STATS)
+    doc["environment"]["climate"] = climate.detect(doc, name)
     mesh.dump_manifest(doc, out + ".json")
     store.ship_document(bsp.d, out, os.path.join(os.path.dirname(path), "doc.json"))
     with open(os.path.join(outdir, "CREDITS.md"), "w") as f:

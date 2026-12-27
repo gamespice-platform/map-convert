@@ -19,6 +19,9 @@
 ^banana_palm$	^ph_pachira_aquatica_01$|^sf_real_bush_62618c$|^sf_stylized_bush_9d9ce7$	3.2	2.3	3.3	cyl	4a6a34
 ^rocks_(xlarge|medium|small)\d+(_veg)?$	^dm_rockcluster[123]$|^ph_boulder_01$|^ph_namaqualand_boulder_0[2-5]$	3.9	2.7	7.3	box	707068
 ^fence_trail_\d+$	^fxboardfence\w*$	0.25	1.23	4.88	box	6a5a48
+# Shaped own stand-ins (2026-12-27): these drew as bare flat blocks
+^bewaredog$	NONE	0.1	0.8	0.8	dogsign	8a7a60
+^sign_letter_[fmu]\d{3}\w?$	NONE	0.1	0.8	0.8	letter	8a7a60
 ^concrete_pipe\d+[a-d]?$	^fxconcretepipe\w*$	2.14	1.65	1.65	cyl	8a8a84
 ^canal_bridge_railing01$	^dm_bridgerailing$	0.06	0.61	25.7	box	7a7870
 ^canal_bars001$	^dm_irongate$|^ph_large_iron_gate$	0.24	8.55	7.33	box	4a4844
@@ -147,7 +150,7 @@
 ^train_boxcar\w*$	dm_traincar	2.9	3.0	8.4	box	6a4a3a
 ^(atm\d*|booth\d+\w*)$	NONE	0.8	1.8	0.8	box	6a7078
 ^(boxcar\d*)$	dm_traincar	2.9	3.0	8.4	box	6a4a3a
-^coolingtank(01)?$	NONE	4.0	4.5	4.0	cyl	8a8a80
+^coolingtank(01)?$	NONE	4.0	4.5	4.0	tank	8a8a80
 ^(trashbin\d+[a-z]?)$	dm_indoorbin|trash_can|trashcan	0.5	0.8	0.5	cyl	3a5a3a
 # Converter left-overs (2026-12-05, fc-footage-fix-converter #15316/#15317): the shape-only pick put a stool on a flood light, a duck on a basketball, toilet paper on tubes and a plant on pipes; these are plain fixtures drawn as own CC0 boxes or cylinders at the model's measured size (the default size applies only when no bounds are known)
 ^(cara_82hatchback\w*|moskovitch|niva|uaz)$	dm_carhatch	1.7	1.4	4.0	box	7a6a58

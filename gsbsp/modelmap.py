@@ -17,7 +17,7 @@ import struct
 import sys
 import zlib
 
-from . import modeldims, modelfix, ownset, propfit, standins
+from . import modeldims, modelfix, ownset, ownshapes, propfit, standins
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = modeldims.RULES
@@ -239,11 +239,12 @@ def _cyl_mesh(w, h, d, sections=24):
 
 def mesh_glb(mesh, rgb, textures=None, name="box"):
     """A one-mesh glb written with the standard library alone, so a generated stand-in is the same on any machine. The
-    accessors are indices, positions, normals, UVs, in that order. `textures` is a PBR store; with it the material
+    accessors are indices, positions, normals, UVs, per part; `mesh` may be a list of
+    (mesh, rgb) parts (`ownshapes`), one primitive and material each. `textures` is a PBR store; with it the material
     embeds the set `own_set` picks (albedo, normal, roughness: EXT_texture_webp), without it the colour is flat."""
     import struct
-    pos, nor, uv, idx = mesh
-    chunks, views = [], []
+    parts = mesh if isinstance(mesh, list) else [(mesh, rgb)]
+    chunks, views, accessors, primitives, materials, images, texlist, cache = [], [], [], [], [], [], [], {}
 
     def view(data, target=None):
         off = sum(len(c) for c in chunks)
@@ -254,43 +255,49 @@ def mesh_glb(mesh, rgb, textures=None, name="box"):
         views.append(v)
         return len(views) - 1
 
-    vi = view(struct.pack("<%dI" % len(idx), *idx), 34963)
-    vp = view(b"".join(struct.pack("<3f", *p) for p in pos), 34962)
-    vn = view(b"".join(struct.pack("<3f", *n) for n in nor), 34962)
-    vt = view(b"".join(struct.pack("<2f", *t) for t in uv), 34962)
-    lo = [min(p[i] for p in pos) for i in range(3)]
-    hi = [max(p[i] for p in pos) for i in range(3)]
-    doc = {"scene": 0, "scenes": [{"nodes": [0]}], "asset": {"version": "2.0", "generator": OWN_GEN},
-           "accessors": [{"componentType": 5125, "type": "SCALAR", "bufferView": vi, "count": len(idx), "max": [max(idx)], "min": [0]},
-                         {"componentType": 5126, "type": "VEC3", "bufferView": vp, "count": len(pos), "max": hi, "min": lo},
-                         {"componentType": 5126, "type": "VEC3", "bufferView": vn, "count": len(nor)},
-                         {"componentType": 5126, "type": "VEC2", "bufferView": vt, "count": len(uv)}],
-           "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 1, "NORMAL": 2, "TEXCOORD_0": 3}, "indices": 0, "mode": 4, "material": 0}]}],
-           "nodes": [{"name": name, "mesh": 0}]}
-    mat = {"pbrMetallicRoughness": {"baseColorFactor": [_linear(v / 255) for v in rgb] + [1.0], "roughnessFactor": 0.8, "metallicFactor": 0.0}}
-    sid, factor = own_set(rgb)
-    folder = os.path.join(textures, sid, "1k") if textures else None
-    if folder and os.path.isfile(os.path.join(folder, "albedo.webp")):
-        doc.update({"extensionsUsed": ["EXT_texture_webp"], "extensionsRequired": ["EXT_texture_webp"], "images": [], "textures": [],
-                    "samplers": [{"wrapS": 10497, "wrapT": 10497, "magFilter": 9729, "minFilter": 9987}]})
-
-        def tex(slot):
-            path = os.path.join(folder, slot + ".webp")
-            if not os.path.isfile(path):
-                return None
+    def tex(folder, slot):
+        path = os.path.join(folder, slot + ".webp")
+        if not os.path.isfile(path):
+            return None
+        if path not in cache:       # parts of one set share its images
             with open(path, "rb") as f:
-                doc["images"].append({"bufferView": view(f.read()), "mimeType": "image/webp"})
-            doc["textures"].append({"sampler": 0, "extensions": {"EXT_texture_webp": {"source": len(doc["images"]) - 1}}})
-            return {"index": len(doc["textures"]) - 1}
+                images.append({"bufferView": view(f.read()), "mimeType": "image/webp"})
+            texlist.append({"sampler": 0, "extensions": {"EXT_texture_webp": {"source": len(images) - 1}}})
+            cache[path] = len(texlist) - 1
+        return {"index": cache[path]}
 
-        mat["pbrMetallicRoughness"].update({"baseColorFactor": factor + [1.0], "baseColorTexture": tex("albedo"), "roughnessFactor": 1.0})
-        rough, normal = tex("roughness"), tex("normal")
-        if rough:
-            mat["pbrMetallicRoughness"]["metallicRoughnessTexture"] = rough
-        if normal:
-            mat["normalTexture"] = normal
-        mat["name"] = sid
-    doc["materials"] = [mat]
+    for (pos, nor, uv, idx), colour in parts:
+        vi = view(struct.pack("<%dI" % len(idx), *idx), 34963)
+        vp = view(b"".join(struct.pack("<3f", *p) for p in pos), 34962)
+        vn = view(b"".join(struct.pack("<3f", *n) for n in nor), 34962)
+        vt = view(b"".join(struct.pack("<2f", *t) for t in uv), 34962)
+        lo = [min(p[i] for p in pos) for i in range(3)]
+        hi = [max(p[i] for p in pos) for i in range(3)]
+        a = len(accessors)
+        accessors += [{"componentType": 5125, "type": "SCALAR", "bufferView": vi, "count": len(idx), "max": [max(idx)], "min": [0]},
+                      {"componentType": 5126, "type": "VEC3", "bufferView": vp, "count": len(pos), "max": hi, "min": lo},
+                      {"componentType": 5126, "type": "VEC3", "bufferView": vn, "count": len(nor)},
+                      {"componentType": 5126, "type": "VEC2", "bufferView": vt, "count": len(uv)}]
+        primitives.append({"attributes": {"POSITION": a + 1, "NORMAL": a + 2, "TEXCOORD_0": a + 3}, "indices": a, "mode": 4,
+                           "material": len(materials)})
+        mat = {"pbrMetallicRoughness": {"baseColorFactor": [_linear(v / 255) for v in colour] + [1.0], "roughnessFactor": 0.8, "metallicFactor": 0.0}}
+        sid, factor = own_set(colour)
+        folder = os.path.join(textures, sid, "1k") if textures else None
+        if folder and os.path.isfile(os.path.join(folder, "albedo.webp")):
+            mat["pbrMetallicRoughness"].update({"baseColorFactor": factor + [1.0], "baseColorTexture": tex(folder, "albedo"), "roughnessFactor": 1.0})
+            rough, normal = tex(folder, "roughness"), tex(folder, "normal")
+            if rough:
+                mat["pbrMetallicRoughness"]["metallicRoughnessTexture"] = rough
+            if normal:
+                mat["normalTexture"] = normal
+            mat["name"] = sid
+        materials.append(mat)
+    doc = {"scene": 0, "scenes": [{"nodes": [0]}], "asset": {"version": "2.0", "generator": OWN_GEN}, "accessors": accessors,
+           "meshes": [{"name": name, "primitives": primitives}], "nodes": [{"name": name, "mesh": 0}]}
+    if images:
+        doc.update({"extensionsUsed": ["EXT_texture_webp"], "extensionsRequired": ["EXT_texture_webp"], "images": images,
+                    "textures": texlist, "samplers": [{"wrapS": 10497, "wrapT": 10497, "magFilter": 9729, "minFilter": 9987}]})
+    doc["materials"] = materials
     blob = b"".join(chunks)
     doc["buffers"] = [{"byteLength": len(blob)}]
     doc["bufferViews"] = views
@@ -350,7 +357,8 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
     rgb = [int(colour[i:i + 2], 16) for i in (0, 2, 4)]
     path = os.path.join(folder, ident + ".glb")
     mesh = (_set_mesh(w, h, d, ownset.load()[ident][1]) if kind == "set" else _cyl_mesh(w, h, d) if kind == "cyl"
-            else _hog_mesh(w, h, d) if kind == "hog" else _box_mesh(w, h, d))
+            else _hog_mesh(w, h, d) if kind == "hog"
+            else ownshapes.parts(kind, w, h, d, rgb) if kind in ownshapes.KINDS else _box_mesh(w, h, d))
     tmp = "%s.%d" % (path, os.getpid())
     with open(tmp, "wb") as f:
         f.write(mesh_glb(mesh, rgb, textures, kind))
@@ -394,6 +402,8 @@ def own_model(root, kind, size, colour, textures=None, model=None):
     round, every generated box stood a quarter turn off (606 of 838 picks.tsv rows, #15430)."""
     x, h, z = (max(round(v, 2), 0.02) for v in size)
     w, d = z, x
+    if kind == "letter":        # which letter is in the model's name (`sign_letter_f001b`)
+        kind = "letter" + re.search(r"letter_([a-z])", model.lower()).group(1)
     kind = "box" if kind == "set" else kind     # a set whose original was measured again has no blocks at its new size
     ident = "own_%s_%dx%dx%d_%s" % (kind, w * 100, h * 100, d * 100, colour)
     measured = model and ownset.current(set_id(model, size, colour))
@@ -406,7 +416,7 @@ def own_model(root, kind, size, colour, textures=None, model=None):
             "dims": (w, h, d), "file": "own/%s/%s.glb" % (ident, ident), "own": True}
 
 
-OWN_ID = re.compile(r"^own_(box|cyl|set|hog)_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
+OWN_ID = re.compile(r"^own_(box|cyl|set|hog|tank|dogsign|letter[fmu])_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
 
 
 def ensure_own(root, ident, textures=None):
@@ -663,7 +673,7 @@ def cmd(args):
             sub = "generic" if cat is GENERIC else "plain" if cat["lib"] is None else "nofit"
             instances[sub] = instances.get(sub, 0) + n
             report.append((sub, n, model, "x".join("%.2f" % v for v in size)))
-            m = own_model(root, "cyl" if cat["shape"] == "cyl" else "box", size, cat["colour"], model=model)
+            m = own_model(root, cat["shape"] if cat["shape"] in ("cyl", "tank", "dogsign", "letter") else "box", size, cat["colour"], model=model)
             s, turns = 1.0, 0
             if cat["shape"] == "none":
                 stat["none"] += 1

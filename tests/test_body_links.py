@@ -41,6 +41,16 @@ class BodyLinks(unittest.TestCase):
         self.assertTrue(s.body_blocked(GRAZE[:3], GRAZE[3:]))
         self.assertFalse(s.body_blocked([9.5, 0.0, 4.75], [11.1, 0.0, 4.75]))
 
+    def test_a_spawn_in_a_wall_moves_onto_clear_ground(self):
+        s = I.link_solids(doc())
+        survivors = [{"at": [10.3, 0.1, 2.0]}, {"at": [3.0, 0.1, 3.0]}]
+        hints = [[10.3, 0.0, 8.0]]
+        pts = [[9.75, 0.0, 2.25], [8.75, 0.0, 2.25], [9.75, 0.0, 8.25]]
+        self.assertEqual(I.unstuck_spawns(survivors, hints, pts, s), [1, 1])
+        self.assertEqual(survivors[0]["at"], [8.75, 0.1, 2.25])     # the nearer point, where the strict body touches the wall at x 10, is not taken
+        self.assertEqual(survivors[1]["at"], [3.0, 0.1, 3.0])
+        self.assertFalse(s.body_at(hints[0]))
+
     def test_point_in_a_wall_face_slides_clear(self):
         # A world hull (the emulated graph does not see it) 0.05 m past the x 5.5 column of points: the game's nudge
         # (0.3 m) leaves the strict body in it, so its prune would drop the column; clear_points puts a floor point at the

@@ -433,6 +433,28 @@ class TestEdgeSlabs(unittest.TestCase):
         self.assertEqual(terrain.edge_slabs(tris, hf, thick=1.0), [])
 
 
+class TestCloseGaps(unittest.TestCase):
+    def test_a_slit_between_two_patches_is_closed(self):
+        f = lambda x, z: 0.2 * x  # noqa: E731
+        tris = grid_tris(f, 0, 0, 4.0, 8, 1.0) + grid_tris(f, 5.3, 0, 9.3, 8, 1.0)
+        hf = terrain.Heightfield.from_tris(tris, 1.0)
+        self.assertIsNone(hf.height(5.2, 4.0))
+        before = list(hf.h)
+        self.assertGreater(terrain.close_gaps(hf, tris), 0)
+        for x in (4.0, 5.3, 5.4, 6.0):
+            self.assertAlmostEqual(hf.height(x, 4.0), f(x, 4.0), delta=1e-6)
+        self.assertTrue(all(a is None or a == b for a, b in zip(before, hf.h)))
+
+    def test_the_field_reaches_under_a_cell_past_the_rim(self):
+        tris = grid_tris(lambda x, z: 1.0, 0.5, 0.5, 6.5, 6.5, 1.0)
+        hf = terrain.Heightfield.from_tris(tris, 1.0, bounds=(-4, -4, 11, 11))
+        terrain.close_gaps(hf, tris)
+        for p in ((0.6, 0.6), (6.4, 3.3), (3.0, 6.4)):
+            self.assertAlmostEqual(hf.height(*p), 1.0)
+        self.assertIsNone(hf.height(-1.5, 3.0))
+        self.assertIsNone(hf.height(8.5, 3.0))
+
+
 class TestFixture(unittest.TestCase):
     def test_fixture_current(self):
         with open(FIXTURE) as f:

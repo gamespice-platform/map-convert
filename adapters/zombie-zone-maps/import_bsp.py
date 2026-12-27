@@ -1581,8 +1581,37 @@ def cut_blocked(doc, extra, fixed):
     return cut[0], cut[1], stuck
 
 
+def unstuck_spawns(survivors, hints, pts, solids):
+    """Moves each survivor spawn and zombie spawn hint whose body stands in a solid onto the nearest of `pts` (main ground) where even the strict body is clear.
+
+    The game spawns on these as written and tests neither, so a source entity set into a wall or a prop is a body stuck there.
+    A survivor stays within 12 m on its own height (the team starts together); a hint may go anywhere. One with no spot is left.
+    Returns [survivors moved, hints moved]."""
+    strict = LinkSolids.BODY_RADIUS + LinkSolids.BODY_MARGIN
+    moved = [0, 0]
+    for k, (lst, apart, reach, climb, lift) in enumerate(((survivors, 1.4, 12.0, 0.6, 0.1), (hints, 2.0, float("inf"), float("inf"), 0.0))):
+        ats = [e["at"] if k == 0 else e for e in lst]
+        for n, at in enumerate(ats):
+            if not solids.body_at(at):
+                continue
+            for q in sorted(pts, key=lambda q: math.dist(q, at)):
+                if math.hypot(q[0] - at[0], q[2] - at[2]) <= reach and abs(q[1] - at[1]) <= climb and not solids.body_at(q, strict) \
+                        and all(math.hypot(q[0] - o[0], q[2] - o[2]) >= apart for m, o in enumerate(ats) if m != n):
+                    ats[n] = [r3(q[0]), r3(q[1] + lift), r3(q[2])]
+                    if k == 0:
+                        lst[n]["at"] = ats[n]
+                    else:
+                        lst[n] = ats[n]
+                    moved[k] += 1
+                    break
+    for what, count in zip(("survivor spawns", "zombie starts"), moved):
+        if count:
+            print("  %s: %d inside something solid moved onto clear ground" % (what, count))
+    return moved
+
+
 def reseat_spawns(doc):
-    """Moves a survivor spawn, post or cache the finished document's graph seals off from the main ground (the physical link cut can seal a room the first pass joined) onto it."""
+    """Moves a survivor spawn, post or cache the finished document's graph seals off from the main ground (the physical link cut can seal a room the first pass joined) onto it, and a survivor spawn or zombie spawn hint a body cannot stand on (inside a wall, prop or hull) to the nearest spot it can."""
     import nav_emulate
     nav = doc["nav"]
     sizes = json.load(open(os.path.join(HERE, "prop_sizes.json")))["props"]
@@ -1597,8 +1626,9 @@ def reseat_spawns(doc):
         return doc
     main = collections.Counter(G.find(i) for i in range(len(G.pts))).most_common(1)[0][0]
     pts = [q for i, q in enumerate(G.pts) if G.find(i) == main]
-    moved = 0
     spawns = doc["spawns"]["survivors"]
+    unstuck_spawns(spawns, doc.get("zombie_spawns", []), pts, solids)
+    moved = 0
     for sp in spawns:
         at = sp["at"]
         k = G.nearest(at[0], at[1], at[2], 1.5)
@@ -2529,6 +2559,9 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
             sys.exit("import_bsp: spec asks for terrain but the intermediate has no displacements; rebuild it with `bsp.py convert --displacements`")
         terrain_tris = dterrain.game_tris(bs.terrain_tris(), S, y0)
         TERRAIN = dterrain.Heightfield.from_tris(terrain_tris, 1.0)
+        # Drawn ground beside a patch edge must hold somebody ("edges": false leaves the holes).
+        if topts.get("edges", True):
+            print("terrain: %d samples set under drawn ground the field had a hole beneath" % dterrain.close_gaps(TERRAIN, terrain_tris))
         terrain_area = TERRAIN.count()
         print("terrain: %dx%d heightfield at 1 m from %d displacement triangles" % (TERRAIN.nx, TERRAIN.nz, len(terrain_tris)))
 

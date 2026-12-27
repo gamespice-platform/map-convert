@@ -562,6 +562,47 @@ def _up_normal(t):
     return n if n[1] >= 0 else (-n[0], -n[1], -n[2])
 
 
+def close_gaps(hf, tris, step=0.45, min_ny=0.7):
+    """Fills the holes of `hf` that lie under drawn walkable ground, in place; returns how many samples it set.
+
+    A cell's triangle stands only when its three samples lie on the drawn terrain, so every strip along a
+    displacement's edge narrower than a cell (the slit between two patches, a bank against a road) is drawn
+    and holds nobody. Each point of an upward triangle (normal y >= `min_ny`) that finds no ground gets the
+    missing samples of its cell's triangle, on that drawn triangle's plane: the collider reaches under a
+    cell past the drawn edge at most, and no present sample moves.
+    """
+    want = {}    # sample index -> (distance from the drawn point, -height, height)
+    c = hf.cell
+    for t in tris:
+        n = _up_normal(t)
+        if n is None or n[1] < min_ny:
+            continue
+        a, b, d = t
+        k = max(1, int(math.ceil(max(math.dist(a, b), math.dist(b, d), math.dist(a, d)) / step)))
+        for u in range(k + 1):
+            for v in range(k + 1 - u):
+                p = tuple(a[i] + (b[i] - a[i]) * u / k + (d[i] - a[i]) * v / k for i in range(3))
+                if hf.height(p[0], p[2]) is not None:
+                    continue
+                fx, fz = (p[0] - hf.x0) / c, (p[2] - hf.z0) / c
+                i, j = min(int(math.floor(fx)), hf.nx - 2), min(int(math.floor(fz)), hf.nz - 2)
+                if i < 0 or j < 0 or fx > hf.nx - 1 + 1e-6 or fz > hf.nz - 1 + 1e-6:
+                    continue
+                corners = ((i, j), (i + 1, j), (i + 1, j + 1)) if fx - i >= fz - j else ((i, j), (i + 1, j + 1), (i, j + 1))
+                for ci, cj in corners:
+                    if hf.at(ci, cj) is not None:
+                        continue
+                    x, z = hf.sample_pos(ci, cj)
+                    y = a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1]
+                    got = (math.hypot(x - p[0], z - p[2]), -y, y)
+                    key = cj * hf.nx + ci
+                    if key not in want or got < want[key]:
+                        want[key] = got
+    for key, got in want.items():
+        hf.h[key] = got[2]
+    return len(want)
+
+
 def edge_slabs(tris, hf, thick=1.0, max_slope=1.5, cliff_columns=False, min_ny=0.7, tol=0.3):
     """Slabs for the walkable ground tilted_tiles(hf, ...) does not reach, so no drawn floor is left without one.
 

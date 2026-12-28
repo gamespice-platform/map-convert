@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -79,7 +80,10 @@ class FitPass(unittest.TestCase):
         rec = {"stand_in": "tree", "model": "t.mdl", "at": [0, 0, 0], "yaw": 0, "scale": 1.0, "size": 9.0}
         self.assertEqual(self.fit(rec, measure(12.0, 9.0, 12.0))["size"], 9.0)
         rec = {"stand_in": "lib/tree_pine", "model": "sky_cluster.mdl", "at": [0, 0, 0], "yaw": 0, "scale": 1.0, "size": 23.5}
-        standins._STANDIN_DIMS = dict(standins._STANDIN_DIMS or {}, **{"lib/tree_pine": (4.0, 12.0, 4.0)})
+        standins.standin_dims("tree")    # loads the table the patch adds to
+        patch = mock.patch.dict(standins._STANDIN_DIMS, {"lib/tree_pine": (4.0, 12.0, 4.0)})
+        patch.start()
+        self.addCleanup(patch.stop)
         self.assertAlmostEqual(self.fit(rec, measure(0.5, 0.83, 0.5))["size"], 0.83)
 
     def test_off_and_fail_policies(self):

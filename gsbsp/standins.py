@@ -478,7 +478,8 @@ FIT_LOW, FIT_HIGH, FIT_DISTORT, FIT_SLACK, FIT_OUTLIER = 0.8, 1.25, 2.5, 0.5, 10
 FIT_MIN_SIDE = 0.05
 FIT_PANEL, FIT_SMALL = 0.3, 2.0
 FIT_STATS = {}
-_STANDIN_DIMS = None
+_STANDIN_DIMS = None    # gs-map props, from standin_dims.tsv
+_LIBRARY_DIMS = {}      # library root -> {lib/<id>: sides}
 
 
 def _fit_env(name, default):
@@ -500,13 +501,16 @@ def standin_dims(ident):
     if _STANDIN_DIMS is None:
         from . import propaudit
         _STANDIN_DIMS = dict(propaudit.load_standin_dims())
+    if ident in _STANDIN_DIMS or not str(ident).startswith("lib/"):
+        return _STANDIN_DIMS.get(ident)
+    from . import modelmap
+    root = modelmap.library_root()
+    if root not in _LIBRARY_DIMS:    # by root: `GS_MODEL_LIBRARY` can change within one process
         try:
-            from . import modelmap
-            for row in modelmap.manifest():
-                _STANDIN_DIMS["lib/" + row["id"]] = tuple(row["dims"])
+            _LIBRARY_DIMS[root] = {"lib/" + row["id"]: tuple(row["dims"]) for row in modelmap.manifest(root)}
         except (OSError, KeyError, ValueError):
-            pass
-    return _STANDIN_DIMS.get(ident)
+            _LIBRARY_DIMS[root] = {}
+    return _LIBRARY_DIMS[root].get(ident)
 
 
 def _count(key):

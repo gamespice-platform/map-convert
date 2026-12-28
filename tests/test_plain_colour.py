@@ -21,6 +21,10 @@ def rows():
 
 
 class Plain(unittest.TestCase):
+    def setUp(self):    # a regen test before this one leaves the art library on
+        self.addCleanup(setattr, pbrmap, "ENABLED", pbrmap.ENABLED)
+        pbrmap.ENABLED = False
+
     def test_only_whole_plain_names(self):
         for n in ("cs_italy/black", "BLACK", "custom/fg_black", "proxychains/shaders/toolsblack_unlit", "nothing/blacknofog"):
             self.assertEqual(pbrmap.plain(n), pbrmap.PLAIN_BLACK, n)

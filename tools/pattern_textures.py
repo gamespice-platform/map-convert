@@ -1,7 +1,8 @@
 """Draw our own patterned wall and ground sets (CC0) for the PBR library: what a plain library photo cannot carry.
 
 A wall painted in two tones with a lower band, a tile or wood dado, a stone face with windows, ashlar, thin rubble courses,
-ribbed steel, a grid of dark padded plates, snow with dry tufts and grimy dark or stone-footed faces. Each set is described here as data and drawn by code;
+ribbed steel, a grid of dark padded plates, snow with dry tufts and grimy dark or stone-footed faces, brick or plaster
+under a cornice, crates, clapboard, corrugated sheet with a rusty cap. Each set is described here as data and drawn by code;
 nothing is read from an image. One repeat covers 2.438 m (128 units), the originals' own, and its lower edge sits on a
 multiple of that height, so a band is at the foot of a wall that starts there.
 
@@ -41,6 +42,20 @@ _BLIND, _SOOT = (112, 116, 118), (24, 24, 26)
 
 def _pair(glass, frame=_FRAME):
     return [(x, x + 0.32, 0.18, 0.75, 2, glass, frame) for x in (0.09, 0.59)]
+
+
+_BRICK = ("blocks", 0.0, 1.0, (150, 104, 84), 24, 7, 0.12)
+
+
+def _crates(brace):
+    """Four crate faces, a side of 1.22 m each: a plank face in a frame, with an optional brace from corner to corner."""
+    wood, items = (58, 57, 55), []
+    for x in (0.0, 0.5):
+        for y in (0.0, 0.5):
+            items += [("brace", x, y, 0.5, 0.032, wood)] if brace else []
+            items += [("rect", x, x + 0.045, y, y + 0.5, wood), ("rect", x + 0.455, x + 0.5, y, y + 0.5, wood),
+                      ("rect", x, x + 0.5, y, y + 0.045, wood), ("rect", x, x + 0.5, y + 0.455, y + 0.5, wood)]
+    return items
 
 
 _GRID4 = ((0.0, 0.25, 0.75), (0.02, 0.5))
@@ -94,6 +109,59 @@ SPECS = {
     "gs_stone_dark_streaks": ((58, 58, 56), [("mottle", 0.0, 1.0, 1.6, True)], ((), ())),
     "gs_plaster_stone_foot": ((158, 154, 144), [("mottle", 0.0, 0.83, 0.5, False), ("blocks", 0.83, 1.0, (86, 80, 70), 3, 9, 0.3)],
                               ((), ())),
+    "gs_brick_cornice": ((150, 118, 100), [_BRICK, ("flat", 0.0, 0.2, (74, 64, 56)), ("ledge", 0.0, 0.2, 3), ("stain", 0.2, 0.5, 0.5, (70, 54, 46))], ((), ())),
+    "gs_brick_stone_foot": ((150, 118, 100), [_BRICK, ("blocks", 0.64, 1.0, (128, 114, 86), 2, 4, 0.12), ("mottle", 0.64, 1.0, 0.7, False)],
+                            ((), ())),
+    "gs_ashlar_plinth": ((186, 182, 173), [("blocks", 0.0, 0.84, (188, 184, 175), 7, 4, 0.05), ("flat", 0.84, 1.0, (160, 154, 143)),
+                                           ("stain", 1.0, 0.8, 0.45, (96, 90, 80))], ((), ())),
+    "gs_block_top_stain": ((170, 168, 160), [("blocks", 0.0, 1.0, (172, 170, 162), 9, 5, 0.05), ("stain", 0.0, 0.42, 0.75, (92, 66, 54)),
+                                             ("flat", 0.0, 0.04, (76, 60, 54))], ((), ())),
+    "gs_wall_clapboard": ((188, 184, 175), [("slats", 0.0, 0.84, 13, 0.42), ("stain", 1.0, 0.8, 0.45, (120, 112, 100))], ((), ())),
+    "gs_wall_boards_cornice": ((150, 146, 138), [("slats", 0.12, 1.0, 7, 0.5), ("flat", 0.0, 0.12, (116, 112, 106)), ("ledge", 0.0, 0.12, 1)],
+                               ((), ())),
+    "gs_wall_cornice": ((170, 172, 170), [("mottle", 0.1, 1.0, 0.35, False), ("flat", 0.0, 0.1, (112, 98, 90)), ("ledge", 0.0, 0.1, 2),
+                                          ("stain", 0.1, 0.4, 0.4, (112, 98, 84))], ((), (0.45, 0.72))),
+    "gs_wall_two_tone": ((190, 186, 160), [("flat", 0.32, 1.0, (134, 134, 126)), ("mottle", 0.0, 1.0, 0.3, False)], ((), ())),
+    "gs_plaster_top_stain": ((204, 204, 196), [("stain", 0.0, 0.42, 0.85, (134, 116, 100))], ((), ())),
+    "gs_plaster_over_brick": ((190, 188, 184), [("ragged", 0.62, 0.06, (120, 94, 82), 9, 6, 0.3)], ((), ())),
+    "gs_plaster_peeled_top": ((208, 203, 193), [("ragged", 0.66, 0.16, (182, 154, 112), 1, 1, 0.0), ("flip",)], ((), ())),
+    "gs_wall_curb_grime": ((178, 176, 172), [("ragged", 0.5, 0.12, (92, 92, 84), 1, 1, 0.0), ("mottle", 0.0, 1.0, 0.8, True)], ((), ())),
+    "gs_wash_fade": ((178, 178, 178), [("stain", 1.0, 0.35, 0.8, (236, 236, 236)), ("mottle", 0.0, 1.0, 0.25, False)], ((), ())),
+    "gs_metal_ribbed_cap": ((182, 176, 160), [("corrugated", 22, 0.16), ("stain", 0.0, 0.3, 0.7, (124, 84, 58)), ("flat", 0.0, 0.04, (84, 66, 56))],
+                            ((), ())),
+    "gs_metal_ribbed_foot": ((182, 176, 160), [("corrugated", 22, 0.16), ("ragged", 0.68, 0.05, (112, 108, 78), 1, 1, 0.0),
+                                               ("stain", 1.0, 0.8, 0.8, (58, 52, 40)), ("again", 22, 0.12)], ((), ())),
+    "gs_concrete_steel_grid": ((122, 118, 112), [("mottle", 0.0, 1.0, 0.5, False),
+                                                 *[("rect", x, x + 0.045, 0.0, 1.0, (78, 56, 50)) for x in (0.11, 0.29, 0.61, 0.79)],
+                                                 ("rect", 0.0, 1.0, 0.33, 0.36, (78, 56, 50)), ("rect", 0.0, 1.0, 0.375, 0.4, (78, 56, 50))],
+                               ((0.45,), (0.02, 0.7))),
+    "gs_panel_grid_dark": ((50, 58, 58), [*[("rect", x - 0.012, x + 0.012, 0.0, 1.0, (150, 154, 152)) for x in (0.13, 0.38, 0.63, 0.88)],
+                                          *[("rect", 0.0, 1.0, y - 0.011, y + 0.011, (150, 154, 152)) for y in (0.18, 0.8)]], ((), ())),
+    "gs_panel_grid_green": ((52, 60, 60), [*[("rect", x + 0.03, x + 0.22, 0.22, 0.77, (134, 160, 138)) for x in (0.0, 0.25, 0.5, 0.75)],
+                                           *[("rect", x - 0.012, x + 0.012, 0.0, 1.0, (156, 160, 158)) for x in (0.0, 0.25, 0.5, 0.75, 1.0)],
+                                           *[("rect", 0.0, 1.0, y - 0.011, y + 0.011, (156, 160, 158)) for y in (0.19, 0.8)]], ((), ())),
+    "gs_planks_chevron": ((166, 154, 130), [("rising", 0.0, 0.5, 7, 1), ("rising", 0.5, 1.0, 7, -1), ("rect", 0.0, 0.07, 0.0, 1.0, (52, 46, 42)),
+                                            ("rect", 0.93, 1.0, 0.0, 1.0, (52, 46, 42)), ("rect", 0.0, 1.0, 0.49, 0.51, (60, 54, 48))], ((), ())),
+    "gs_crate_frame": ((112, 98, 82), [("planks", 12, 0.22), *_crates(False)], ((), ())),
+    "gs_crate_brace": ((112, 98, 82), [("planks", 12, 0.22), *_crates(True)], ((), ())),
+    "gs_slats_batten": ((128, 122, 114), [("slats", 0.0, 1.0, 26, 0.6), *[("rect", x, x + 0.045, 0.0, 1.0, (112, 104, 94))
+                                                                         for x in (0.0, 0.25, 0.5, 0.75)]], ((), ())),
+    "gs_beam_courses": ((150, 146, 134), [("stain", 0.0, 0.5, 0.3, (120, 112, 96)), ("flat", 0.5, 0.56, (70, 62, 52)), ("flat", 0.56, 0.72, (142, 132, 112)),
+                                          ("flat", 0.72, 0.76, (66, 58, 48)), ("flat", 0.76, 0.86, (156, 148, 130)), ("flat", 0.86, 0.91, (62, 54, 46)),
+                                          ("mottle", 0.0, 1.0, 0.5, True)], ((), ())),
+    "gs_planks_beams": ((92, 82, 72), [("planks", 11, 0.5), ("rect", 0.0, 1.0, 0.0, 0.2, (92, 76, 66)), ("rect", 0.0, 1.0, 0.2, 0.225, (30, 26, 22)),
+                                       ("rect", 0.0, 1.0, 0.8, 1.0, (84, 68, 60))], ((), ())),
+    "gs_slats_wide": ((104, 78, 68), [*[("rect", 0.0, 1.0, y / 10 + 0.065, y / 10 + 0.1, (44, 34, 30)) for y in range(10)],
+                                      ("rect", 0.47, 0.53, 0.0, 1.0, (96, 70, 58))], ((), ())),
+    "gs_stone_ivy_top": ((170, 158, 122), [("blocks", 0.0, 1.0, (172, 160, 124), 10, 6, 0.16), ("stain", 0.0, 0.26, 1.0, (62, 74, 34)),
+                                           ("stain", 0.0, 0.2, 1.0, (52, 64, 28))], ((), ())),
+    "gs_snow_patchy": ((186, 189, 192), [("patches", 13, 0.42, (112, 114, 112)), ("patches", 34, 0.3, (222, 225, 228)), ("patches", 48, 0.2, (92, 92, 88))],
+                       ((), ())),
+    "gs_sky_clouds": ((92, 128, 158), [("patches", 4, 0.45, (196, 206, 204)), ("mottle", 0.0, 1.0, 0.3, False)], ((), ())),
+    "gs_debris_timber": ((74, 72, 68), [("strokes", 900)], ((), ())),
+    "gs_facade_many_windows": _facade((178, 182, 180), [(x, x + 0.085, y, y + 0.13, 2, _SOOT if (x * 100 + y * 100) % 3 < 1.5 else (84, 100, 104), (112, 116, 114))
+                                                        for x in (0.06, 0.16, 0.36, 0.46, 0.62, 0.72, 0.87) for y in (0.07, 0.26, 0.45, 0.64)],
+                                      courses=0, plinth=0.86),
 }
 # The mean colour each set is normalised to (near the originals' it stands for).
 MEANS = {
@@ -109,6 +177,15 @@ MEANS = {
     "gs_ashlar_cornice": (167, 166, 161), "gs_rubble_courses": (121, 111, 98), "gs_steel_ribbed": (89, 82, 82),
     "gs_plate_padded": (62, 60, 58), "gs_snow_tufts": (152, 155, 156),
     "gs_stone_dark_ledge": (56, 58, 56), "gs_stone_dark_streaks": (56, 57, 55), "gs_plaster_stone_foot": (130, 125, 112),
+    "gs_brick_cornice": (134, 106, 92), "gs_brick_stone_foot": (134, 106, 86), "gs_ashlar_plinth": (190, 188, 180),
+    "gs_block_top_stain": (164, 160, 152), "gs_wall_clapboard": (185, 181, 172), "gs_wall_boards_cornice": (150, 146, 138),
+    "gs_wall_cornice": (168, 170, 170), "gs_wall_two_tone": (160, 158, 146), "gs_plaster_top_stain": (205, 208, 202),
+    "gs_plaster_over_brick": (172, 170, 166), "gs_plaster_peeled_top": (204, 197, 185), "gs_wall_curb_grime": (134, 134, 130),
+    "gs_wash_fade": (200, 200, 200), "gs_metal_ribbed_cap": (184, 178, 170), "gs_metal_ribbed_foot": (180, 174, 160),
+    "gs_concrete_steel_grid": (106, 101, 96), "gs_panel_grid_dark": (60, 68, 68), "gs_panel_grid_green": (96, 110, 102),
+    "gs_planks_chevron": (139, 129, 110), "gs_crate_frame": (118, 104, 86), "gs_crate_brace": (100, 90, 78), "gs_slats_batten": (118, 110, 102),
+    "gs_beam_courses": (146, 142, 128), "gs_planks_beams": (75, 65, 55), "gs_slats_wide": (89, 66, 55), "gs_stone_ivy_top": (154, 144, 111), "gs_snow_patchy": (166, 168, 168),
+    "gs_sky_clouds": (118, 148, 166), "gs_debris_timber": (92, 90, 86), "gs_facade_many_windows": (138, 144, 142),
 }
 
 
@@ -178,6 +255,76 @@ def draw(sid, seed=11):
                 near = np.maximum(1 - np.hypot(dx, dy) / r, 0)
                 blade = np.clip(near * 2.2 * (0.4 + rnd.random((PX, PX))), 0, 0.85)[..., None]
                 rgb = rgb * (1 - blade) + np.array((66, 62, 54)) * blade
+        elif kind == "ledge":
+            # The mouldings of a cornice: each lit on top, dark below, with its shadow on the wall.
+            _, y0, y1, n = item
+            v = (ys - y0) / (y1 - y0) * n % 1
+            rgb = np.where(rows(y0, y1)[..., None], rgb * (1.3 - 0.75 * v)[..., None], rgb)
+            rgb[rows(y1, y1 + 0.025)] *= 0.5
+        elif kind == "slats":
+            # Boards laid across: a lit upper edge, a dark joint below.
+            _, y0, y1, n, depth = item
+            v = (ys - y0) / (y1 - y0) * n
+            tone = 1 + 0.1 * (rnd.random(n + 1)[np.clip(v.astype(int), 0, n)] - 0.5) - depth * np.clip((v % 1 - 0.8) * 8, 0, 1)
+            rgb = np.where(rows(y0, y1)[..., None], rgb * tone[..., None], rgb)
+        elif kind == "planks":
+            _, n, vary = item
+            u = xs * n
+            tone = 1 + vary * (rnd.random(n)[np.clip(u.astype(int), 0, n - 1)] - 0.5) + 0.3 * (_noise(np, rnd, 120, 4) - 0.5)
+            rgb = rgb * np.where(u % 1 < 0.07, 0.4, tone)[..., None]
+        elif kind == "rising":
+            _, y0, y1, n, way = item
+            u = (xs + way * ys) * n % 1
+            rgb = np.where(rows(y0, y1)[..., None], rgb * np.where(u < 0.1, 0.45, 1.0)[..., None], rgb)
+        elif kind == "rect":
+            # A beam, bar or board with a lit and a shaded edge.
+            _, x0, x1, y0, y1, colour = item
+            u, v = (xs - x0) / (x1 - x0), (ys - y0) / (y1 - y0)
+            across = u if x1 - x0 < y1 - y0 else v
+            inside = (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
+            rgb = np.where(inside[..., None], np.array(colour, float) * (1.15 - 0.45 * (across > 0.82))[..., None], rgb)
+        elif kind == "brace":
+            _, x0, y0, side, half, colour = item
+            inside = (xs >= x0) & (xs < x0 + side) & rows(y0, y0 + side) & (np.abs((xs - x0) - (ys - y0)) < half * 1.41)
+            rgb[inside] = colour
+        elif kind in ("corrugated", "again"):
+            wave = np.sin(xs * item[1] * 2 * np.pi)
+            rgb = rgb * (1 + item[2] * wave - item[2] * 1.5 * (wave < -0.85))[..., None]
+        elif kind == "stain":
+            # Dirt, rust or growth that fades from `y0` to `y1`, in runs of uneven length.
+            _, y0, y1, strength, colour = item
+            reach = 0.55 + 0.9 * (0.6 * _noise(np, rnd, 24, 2) + 0.4 * _noise(np, rnd, 70, 8))
+            a = np.clip(1 - (ys - y0) / (y1 - y0) / reach, 0, 1) * strength * (((ys - y0) * (y1 - y0)) >= 0)
+            rgb = rgb * (1 - a[..., None]) + np.array(colour, float) * a[..., None]
+        elif kind == "ragged":
+            # Below an uneven edge the face is another one: courses of brick, or one plain colour with `courses` 1.
+            _, y0, swing, colour, courses, across, vary = item
+            edge = y0 + swing * (_noise(np, rnd, 9, 1) + 0.5 * _noise(np, rnd, 31, 1) - 0.75)
+            under = np.ones((PX, PX, 3)) * np.array(colour, float)
+            if courses > 1:
+                v = ys * courses / (1 - y0)
+                u = xs * across + (v.astype(int) % 2) * 0.5
+                shade = 1 + (rnd.random((PX, across)) - 0.5) * vary * 2
+                under = under * shade[v.astype(int), u.astype(int) % across][..., None]
+                under[(v % 1 < 0.12) | (u % 1 < 0.05)] = (150, 144, 136)
+            rgb = np.where((ys > edge)[..., None], under, rgb)
+            rgb[(ys > edge) & (ys < edge + 0.012)] *= 0.6
+        elif kind == "flip":
+            rgb = rgb[::-1]
+        elif kind == "patches":
+            _, cells, share, colour = item
+            n = 0.6 * _noise(np, rnd, cells, cells) + 0.4 * _noise(np, rnd, cells * 2, cells * 2)
+            a = np.clip((n - np.quantile(n, 1 - share)) * 4, 0, 1)[..., None]
+            rgb = rgb * (1 - a) + np.array(colour, float) * a
+        elif kind == "strokes":
+            # Broken timber and stone heaped up: each piece over the ones before, lit along one edge.
+            for _ in range(item[1]):
+                (cx, cy), turn = rnd.random(2), rnd.random() * np.pi
+                long, wide, tone = 0.03 + 0.13 * rnd.random() ** 2, 0.006 + 0.012 * rnd.random(), 60 + 100 * rnd.random()
+                dx, dy = (xs - cx + 0.5) % 1 - 0.5, (ys - cy + 0.5) % 1 - 0.5
+                u, v = dx * np.cos(turn) + dy * np.sin(turn), dy * np.cos(turn) - dx * np.sin(turn)
+                rgb[(np.abs(u) < long) & (np.abs(v - wide) < wide * 1.3)] *= 0.45
+                rgb[(np.abs(u) < long) & (np.abs(v) < wide)] = (tone, tone * 0.98, tone * 0.93)
     for x in joint_x:
         rgb[np.abs((xs - x + 0.5) % 1 - 0.5) < 2.5 / PX] *= 0.78
     for y in joint_y:

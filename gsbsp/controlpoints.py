@@ -197,12 +197,13 @@ def snap_to_floor(bsp, found):
 
 
 def points(bsp, spawns=None, scale=units.VISUAL, y0=0.0, snap=None):
-    """The map's control points, ordered from red's end: [{id, index, name, owner, position, origin, radius, order}], metres in
-    Godot axes (`radius` too: at least MIN_CAPTURE_RADIUS map units). `spawns` is `team_spawns` by default."""
+    """The map's control points, ordered from red's end: [{id, index, name, owner, position, origin, radius, order, entity}], metres in
+    Godot axes (`radius` too: at least MIN_CAPTURE_RADIUS map units). `entity` is the point's number in the entity list, for its outputs. `spawns` is `team_spawns` by default."""
     areas = _area_boxes(bsp)
     found = []
+    sources = []   # the entity each of `found` is, by its place in the map's entity list
     dod = False
-    for e in bsp.entities:
+    for number, e in enumerate(bsp.entities):
         c = e.get("classname")
         if c not in POINT_CLASSES or "origin" not in e:
             continue
@@ -218,6 +219,7 @@ def points(bsp, spawns=None, scale=units.VISUAL, y0=0.0, snap=None):
                 index = len(found)
             name = e.get("point_printname", "")
         found.append((e.get("targetname", ""), index, name, owner, reader.entity_vec(e)))
+        sources.append(number)
     # a capture area that names no point entity is the point (area order)
     if snap is None:
         snap = hasattr(bsp, "brushes")
@@ -233,11 +235,13 @@ def points(bsp, spawns=None, scale=units.VISUAL, y0=0.0, snap=None):
             listed = e["cpr_cp_names"].split()
             break
     out = []
-    for target, index, name, owner, pos in found:
+    for n, (target, index, name, owner, pos) in enumerate(found):
         at = _at(pos, scale, y0)
         radius = max(areas.get(target, (DEFAULT_CAPTURE_RADIUS,))[0], MIN_CAPTURE_RADIUS)
         out.append({"id": index, "index": index, "name": name, "owner": owner, "position": at, "origin": list(at),
                     "radius": round(radius * scale, 4), "order": listed.index(target) if target in listed else index})
+        if n < len(sources):   # a point that is only a capture area has no point entity to name
+            out[-1]["entity"] = sources[n]
     if len({p["id"] for p in out}) < len(out):   # an index two entities share: entity order instead
         for n, p in enumerate(out):
             p["id"] = p["index"] = p["order"] = n

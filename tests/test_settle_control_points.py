@@ -23,6 +23,12 @@ class Settle(unittest.TestCase):
         self.assertEqual([(p["id"], p["owner"], p["order"]) for p in doc["control_points"]], [(2, "red", 0), (1, "blue", 1)])
         self.assertEqual(sc.match_sides(doc, world), [])
 
+    def test_one_defender_on_the_whole_line_keeps_the_manifest(self):
+        doc = {"control_points": [{"id": 7, "index": 7, "owner": "red", "order": 0}, {"id": 1, "index": 1, "owner": "", "order": 1}]}
+        world = {"control_points": [{"id": 1, "owner": "red", "order": 0}, {"id": 7, "owner": "", "order": 1}]}
+        self.assertEqual(sc.match_sides(doc, world), [])
+        self.assertEqual([p["id"] for p in doc["control_points"]], [7, 1])
+
     def test_sides_stay_when_the_points_differ(self):
         doc = {"control_points": [{"id": 1, "owner": "red", "order": 0}]}
         self.assertEqual(sc.match_sides(doc, {"control_points": [{"id": 9, "owner": "blue", "order": 0}]}), [])

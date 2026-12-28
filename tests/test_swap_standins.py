@@ -128,7 +128,7 @@ class Kinds(unittest.TestCase):
         box = {"at": [1.0, 0.25, 1.0], "box": [4.0, 0.5, 0.5], "yaw": 0.0}
         rec = {"model": "models/x/piperun.mdl", "stand_in": "lib/bench", "at": [1.0, 0.0, 1.0], "yaw": 0.0, "size": 4.0, "misfit": 1, "bounds": box}
         side = kinds.choose(rec["model"], table, box["box"])
-        d = {"props": [copy.deepcopy(rec), dict(copy.deepcopy(rec), tile=1), dict(copy.deepcopy(rec), stand_in="tree"),
+        d = {"props": [copy.deepcopy(rec), dict(copy.deepcopy(rec), tile=[0, 2, 0], tilt=[30.0, 0.0]), dict(copy.deepcopy(rec), stand_in="tree"),
                        dict(copy.deepcopy(rec), tilt=[30.0, 0.0], yaw=90.0 * (side[2] + 1))],
              "licence": {"models": [], "model_stand_ins": [row(bench, 3), dict(row(bench, 1), stand_in="tree")]}}
         kept = copy.deepcopy(d["props"][1:])
@@ -136,9 +136,21 @@ class Kinds(unittest.TestCase):
         got = d["props"][0]
         self.assertEqual((got["stand_in"], got["at"], got["size"], got["yaw"]), ("lib/run", rec["at"], 4.0, 90.0 * side[2]))
         self.assertNotIn("misfit", got)
-        self.assertEqual(d["props"][1:], kept)      # a tiled run, a name table shape, a leaning one that would need another turn
+        self.assertEqual(d["props"][1:], kept)      # a leaning row, a name table shape, a leaning one that would need another turn
         self.assertEqual({r["stand_in"]: r["count"] for r in d["licence"]["model_stand_ins"]}, {"lib/bench": 2, "lib/run": 1, "tree": 1})
         self.assertEqual(sw.refit(d, table, {}), {})
+
+    def test_one_of_a_row_draws_the_model_that_fills_its_share(self):
+        whole, piece, bench = work("whole", "CC0-1.0", (4.0, 2.0, 0.1)), work("piece", "CC0-1.0", (0.5, 2.0, 0.1)), work("bench", "CC0-1.0")
+        table = [(re.compile("fence"), [whole, piece], None)]
+        rec = {"model": "models/x/fence.mdl", "stand_in": "lib/bench", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "size": 2.0, "stretch": 2.5}
+        d = {"props": [dict(rec, tile=[0, 8, 0], bounds={"at": [0.0, 1.0, 0.0], "box": [0.5, 2.0, 0.1], "yaw": 0.0}),
+                       dict(rec, bounds={"at": [0.0, 1.0, 0.0], "box": [4.0, 2.0, 0.1], "yaw": 0.0})],
+             "licence": {"models": [], "model_stand_ins": [row(bench, 2)]}}
+        sw.refit(d, table, {})
+        self.assertEqual([r["stand_in"] for r in d["props"]], ["lib/piece", "lib/whole"])
+        self.assertEqual(d["props"][0]["tile"], [0, 8, 0])
+        self.assertNotIn("stretch", d["props"][0])
 
     def test_the_name_table_reads_words_not_folders(self):
         from gsbsp import standins

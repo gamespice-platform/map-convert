@@ -6,3 +6,9 @@ cs_havana/bookcase_large\.	fxbookcase
 (^|/)table_meeting(_idb)?\.	fxmeetingtable
 props_pipes/pipeset32d_\d+_001a\.	fxpiperunshort,fxpiperun,fxpiperunlong
 exterior_fence002[ab]\.	fxbarbfence,fxbarbfencewide
+props_wasteland/wood_fence01[a-c]\.	fxyardfence,fxyardfenceslice
+interior_fence00[23][a-e]\.	fxcagepanel,fxcagepanelmid,fxcagepanelslim,fxcageslice
+lights_industrialcluster01a\.	fxlightmast
+gravestone_cross001[ab]\.	fxgravecross,fxgravecrossslim
+du_antenna_b\.	fxroofantenna
+electrical_box01\.	fxelectricalbox

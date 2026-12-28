@@ -1160,6 +1160,28 @@ def pipe_run(length):
     return (length, 0.96, 0.74)
 
 
+def chain_link(lo, hi, z0, z1, wire):
+    """Diamond wire mesh in the plane x = 0, from y `lo` to `hi` and `z0` to `z1`."""
+    step = 0.104
+    verts, faces = [], []
+    for way in (1, -1):
+        c = -(z1 - z0)
+        while c < hi - lo:
+            # y - lo = c + (z - z0), clipped to the panel; mirrored for the other set of wires
+            a, b = max(0.0, c), min(hi - lo, c + z1 - z0)
+            if b - a > 0.02:
+                p, q = (a, z0 + a - c), (b, z0 + b - c)
+                (ya, za), (yb, zb) = ((lo + p[0], p[1]), (lo + q[0], q[1])) if way > 0 else ((hi - p[0], p[1]), (hi - q[0], q[1]))
+                s = 0.0032
+                for off in ((s, 0, 0), (0, s, s * -way)):
+                    n = len(verts)
+                    verts += [(-off[0], ya - off[1], za - off[2]), (off[0], ya + off[1], za + off[2]),
+                              (off[0], yb + off[1], zb + off[2]), (-off[0], yb - off[1], zb - off[2])]
+                    faces.append([n, n + 1, n + 2, n + 3])
+            c += step
+    _quads("mesh", verts, faces, wire)
+
+
 def barb_fence(length):
     """Chain-link panel along Y between two posts, with barbed wire on arms to both sides (2.91 high, 0.5 over the arms)."""
     post, wire = mat("fence_post", (120, 124, 124), 0.5, 0.6), mat("fence_wire", (150, 154, 154), 0.5, 0.6)
@@ -1178,25 +1200,98 @@ def barb_fence(length):
                 y = -half + 0.08 + i * 0.155
                 if y < half - 0.02:
                     rod_z((a[0] - 0.018, y - 0.012, a[1] - 0.018), (a[0] + 0.018, y + 0.012, a[1] + 0.018), 0.003, wire)
-    z0, z1, step, lo, hi = 0.08, top - 0.03, 0.104, -half + 0.05, half - 0.05
-    verts, faces = [], []
-    for way in (1, -1):
-        c = -(z1 - z0)
-        while c < hi - lo:
-            # y - lo = c + (z - z0), clipped to the panel; mirrored for the other set of wires
-            a, b = max(0.0, c), min(hi - lo, c + z1 - z0)
-            if b - a > 0.02:
-                p, q = (a, z0 + a - c), (b, z0 + b - c)
-                (ya, za), (yb, zb) = ((lo + p[0], p[1]), (lo + q[0], q[1])) if way > 0 else ((hi - p[0], p[1]), (hi - q[0], q[1]))
-                s = 0.0032
-                for off in ((s, 0, 0), (0, s, s * -way)):
-                    n = len(verts)
-                    verts += [(-off[0], ya - off[1], za - off[2]), (off[0], ya + off[1], za + off[2]),
-                              (off[0], yb + off[1], zb + off[2]), (-off[0], yb - off[1], zb - off[2])]
-                    faces.append([n, n + 1, n + 2, n + 3])
-            c += step
-    _quads("mesh", verts, faces, wire)
+    chain_link(-half + 0.05, half - 0.05, 0.08, top - 0.03, wire)
     return (0.51, 2.91, length)
+
+
+def cage_panel(length, height, posts=True):
+    """Indoor chain-link panel along Y in a pipe frame. Without posts it is a slice of a longer one, to stand in a row."""
+    post, wire = mat("fence_post", (120, 124, 124), 0.5, 0.6), mat("fence_wire", (150, 154, 154), 0.5, 0.6)
+    half, r = length / 2, 0.045
+    for z in (r, height - r):
+        cyl("rail", r, length, (0, 0, z), post, verts=12).rotation_euler = (math.pi / 2, 0, 0)
+    if posts:
+        for y in (-half + r, half - r):
+            cyl("post", r, height, (0, y, height / 2), post, verts=12)
+    inset = 0.08 if posts else 0.0
+    chain_link(-half + inset, half - inset, 0.08, height - 0.08, wire)
+    return (2 * r, height, length)
+
+
+def tall_board_fence(boards):
+    """A yard fence of upright boards 0.153 wide on three rails (2.6 high, 0.085 deep), along X; two boards make a slice of one."""
+    rnd = random.Random(boards)
+    woods = [mat("fence_wood%d" % k, c, 0.95) for k, c in enumerate(((124, 100, 74), (108, 86, 62), (136, 112, 84)))]
+    length = boards * 0.153
+    for z in (0.4, 1.3, 2.2):
+        box("rail", (length, 0.05, 0.10), (0, 0.0175, z), woods[1])
+    for i in range(boards):
+        top = 2.6 if i == 0 else rnd.uniform(2.54, 2.6)
+        box("board", (0.145, 0.035, top), (-length / 2 + 0.153 * (i + 0.5), -0.025, top / 2), woods[i % 3])
+    return (length, 2.6, 0.085)
+
+
+def build_light_mast():
+    """A 14.6 m yard mast with a ring of floodlights at the top."""
+    steel, dark, lens = mat("mast_steel", (132, 136, 136), 0.5, 0.6), mat("mast_lamp", (62, 64, 66), 0.5, 0.4), mat("mast_lens", (236, 232, 214), 0.2)
+    box("foot", (0.55, 0.55, 0.06), (0, 0, 0.03), steel)
+    cyl("mast", 0.16, 14.0, (0, 0, 7.0), steel, r2=0.09, verts=16)
+    for x in (-1, 1):
+        box("arm", (0.06, 1.3, 0.06), (x * 0.3, 0, 14.05), steel)
+    for y in (-0.55, 0.0, 0.55):
+        box("bar", (0.75, 0.06, 0.06), (0, y, 14.05), steel)
+        for x in (-1, 1):
+            box("lamp", (0.26, 0.42, 0.5), (x * 0.5, y * 1.08, 14.36), dark, 0.02)
+            box("lens", (0.02, 0.36, 0.42), (x * 0.64, y * 1.08, 14.36), lens)
+            box("hood", (0.12, 0.42, 0.03), (x * 0.6, y * 1.08, 14.62), dark)
+    return (1.33, 14.64, 1.63)
+
+
+def grave_cross(height, across, deep):
+    """A stone cross on a stepped plinth; the arms run along X."""
+    stone, dark = mat("cross_stone", (138, 136, 128), 0.95), mat("cross_plinth", (118, 116, 108), 0.95)
+    w = across * 0.27
+    box("step", (across * 0.98, deep, height * 0.08), (0, 0, height * 0.04), dark, 0.02)
+    box("step", (across * 0.74, deep * 0.74, height * 0.09), (0, 0, height * 0.125), dark, 0.02)
+    box("shaft", (w, w * 0.8, height * 0.83), (0, 0, height * 0.585), stone, 0.02)
+    box("arms", (across, w * 0.8, w), (0, 0, height * 0.77), stone, 0.02)
+    return (across, height, deep)
+
+
+def build_roof_antenna():
+    """A roof aerial: a mast on crossed feet with two yagis at right angles."""
+    alu, dark = mat("aerial_alu", (158, 160, 160), 0.45, 0.7), mat("aerial_mast", (96, 98, 98), 0.6, 0.5)
+    for d in ((0.55, 0, 0), (0, 0.55, 0)):
+        rod_z((-d[0], -d[1], 0.03), (d[0], d[1], 0.03), 0.025, dark)
+        for s in (-1, 1):
+            rod_z((s * d[0], s * d[1], 0.03), (0, 0, 0.75), 0.012, dark)
+    rod_z((0, 0, 0), (0, 0, 2.66), 0.025, dark)
+    for z, along in ((2.5, 0), (1.95, 1)):
+        def at(u, v):
+            return (u, v, z) if along == 0 else (v, u, z)
+        rod_z(at(-0.94, 0), at(0.94, 0), 0.014, alu)
+        for i in range(9):
+            u, half = -0.9 + i * 0.225, 0.46 - i * 0.03
+            rod_z(at(u, -half), at(u, half), 0.007, alu)
+    return (1.88, 2.66, 1.88)
+
+
+def build_electrical_box():
+    """A wall switch cabinet with a meter box over it and the conduits running up from both (3.94 high)."""
+    grey, dark, pipe = mat("ebox_grey", (134, 138, 132), 0.55, 0.3), mat("ebox_trim", (74, 78, 76), 0.6, 0.3), mat("ebox_pipe", (150, 152, 150), 0.45, 0.6)
+    warn = mat("ebox_sign", (222, 184, 44), 0.6)
+    box("cabinet", (1.16, 0.19, 1.45), (0, 0.01, 0.725), grey, 0.01)
+    for x in (-1, 1):
+        box("door", (0.54, 0.02, 1.33), (x * 0.285, -0.09, 0.725), grey, 0.006)
+        box("handle", (0.03, 0.02, 0.16), (x * 0.05, -0.095, 0.75), dark)
+    box("sign", (0.16, 0.004, 0.14), (0.285, -0.102, 1.1), warn)
+    box("meter", (0.5, 0.16, 0.62), (-0.24, 0.02, 1.95), grey, 0.01)
+    box("glass", (0.24, 0.01, 0.2), (-0.24, -0.063, 2.05), dark)
+    for x, z in ((-0.38, 2.25), (-0.24, 2.25), (-0.10, 2.25), (0.25, 1.44), (0.42, 1.44)):
+        rod_z((x, 0.05, z), (x, 0.05, 3.94), 0.035, pipe)
+    for z in (2.7, 3.5):
+        box("strap", (0.95, 0.03, 0.04), (0.02, 0.085, z), dark)
+    return (1.17, 3.94, 0.21)
 
 
 BUILDERS = {
@@ -1243,6 +1338,12 @@ BUILDERS.update({
     "fxbookcase": build_bookcase, "fxmeetingtable": build_meeting_table,
     "fxpiperunshort": lambda: pipe_run(2.44), "fxpiperun": lambda: pipe_run(4.89), "fxpiperunlong": lambda: pipe_run(9.78),
     "fxbarbfence": lambda: barb_fence(0.62), "fxbarbfencewide": lambda: barb_fence(1.24),
+    "fxcagepanel": lambda: cage_panel(2.46, 2.3), "fxcagepanelmid": lambda: cage_panel(1.25, 2.4),
+    "fxcagepanelslim": lambda: cage_panel(0.637, 2.4), "fxcageslice": lambda: cage_panel(0.312, 2.4, False),
+    "fxyardfence": lambda: tall_board_fence(16), "fxyardfenceslice": lambda: tall_board_fence(2),
+    "fxlightmast": build_light_mast, "fxgravecross": lambda: grave_cross(3.05, 0.95, 0.76),
+    "fxgravecrossslim": lambda: grave_cross(2.23, 0.71, 0.71), "fxroofantenna": build_roof_antenna,
+    "fxelectricalbox": build_electrical_box,
 })
 
 
@@ -1500,7 +1601,8 @@ BUILDERS.update({k: joined(BUILDERS[k]) for k in (
     "fxcontainer", "fxcontainershort", "fxcontainerlong", "fxdoorpanel", "fxdoormetal", "fxfilecabinet", "fxlocker",
     "fxlockerbank", "fxradiator", "fxbicycle", "fxshoppingcart", "fxfridge", "fxdrinksmachine", "fxstoragetank",
     "fxbottle", "fxwallaircon", "fxbookcase", "fxmeetingtable", "fxpiperunshort", "fxpiperun", "fxpiperunlong", "fxbarbfence",
-    "fxbarbfencewide")})
+    "fxbarbfencewide", "fxcagepanel", "fxcagepanelmid", "fxcagepanelslim", "fxcageslice", "fxyardfence", "fxyardfenceslice",
+    "fxlightmast", "fxgravecross", "fxgravecrossslim", "fxroofantenna", "fxelectricalbox")})
 BUILDERS.update({k: joined(fn) for k, fn in GREENERY.items()})
 
 

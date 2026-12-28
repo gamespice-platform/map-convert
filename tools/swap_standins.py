@@ -185,14 +185,14 @@ def right_kinds(doc, table, store=None):
 def refit(doc, table, picks, store=None):
     """Swaps in place the library stand-ins `table` (refit_standins.tsv) has a better shaped model for; returns
     {original model: (old stand-in, new stand-in, props)}. A leaning prop is left alone when the new model needs another quarter
-    turn than the old one: its yaw is not the axis to turn it about."""
+    turn than the old one: its yaw is not the axis to turn it about. One of a row (`tile`) draws the model that fills its share."""
     done, touched, rows = {}, [], {}
     for rec in doc.get("props", []):
         old = rec.get("stand_in") or ""
-        if not old.startswith("lib/") or "tile" in rec or "box" in rec or rec.get("sky3d"):
+        if not old.startswith("lib/") or "box" in rec or rec.get("sky3d") or "tile" in rec and any(rec.get("tilt") or ()):
             continue
         model, b = rec["model"], rec.get("collide", rec.get("bounds"))
-        measured = standins._listed_measure(model)
+        measured = None if "tile" in rec else standins._listed_measure(model)     # one of a row fills its share, which is its box
         size = measured["size"] if measured else [v / rec.get("scale", 1.0) for v in b["box"]] if isinstance(b, dict) and "box" in b else None
         got = size and kinds.choose(model, table, size)
         if not got or "lib/" + got[0]["id"] == old:

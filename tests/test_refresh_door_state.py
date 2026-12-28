@@ -26,6 +26,14 @@ class RefreshDoorState(unittest.TestCase):
         self.assertTrue(world["movers"][0]["start_open"])
         self.assertEqual(world["movers"][1], {"entity": 1, "classname": "func_tracktrain"})
 
+    def test_a_lip_larger_than_the_door_sends_it_the_other_way(self):
+        door = {"entity": 0, "classname": "func_door", "distance": 0.0, "speed": 11.43, "travel_time": 0.0, "direction": [0.0, -1.0, 0.0],
+                "mins": [0.0, 0.0, 0.0], "maxs": [0.1524, 2.4384, 2.4384]}
+        world = {"units": {"metres_per_unit": 0.01905}, "movers": [door]}
+        tool.refresh(world, doc(("func_door", {"movedir": "90 0 0", "lip": "256"})))
+        self.assertAlmostEqual(door["distance"], (256 - 126) * 0.01905, 3)
+        self.assertEqual([round(v) for v in door["direction"]], [0, 1, 0])
+
     def test_a_document_of_another_map_is_refused(self):
         with self.assertRaises(ValueError):
             tool.refresh({"movers": [{"entity": 0, "classname": "func_door"}]}, doc(("func_button", {})))

@@ -3856,7 +3856,9 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
     z.floors = floors if floors is not None else z.solids
 
     spawns = []
-    for e in bsp.entities:
+    # The arena game follows the map's stages, so it gets the spawns of the later ones too (gsbsp.controlpoints.spawn_sides).
+    staged = _controlpoints.spawn_sides(bsp.entities) if doc.get("kind") == "arena" else {}
+    for number, e in enumerate(bsp.entities):
         cls = e.get("classname", "")
         if cls in ("info_player_terrorist", "info_player_counterterrorist", "info_player_axis", "info_player_allies",
                    "info_player_start", "info_player_teamspawn",
@@ -3867,7 +3869,7 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
             # kind nobody notices until a player spawns facing a wall.
             spot = {"origin_src": src, "origin": list(to_godot(src)),
                     "yaw": yaw_to_godot(entity_yaw(e)), "yaw_src": entity_yaw(e)}
-            side = SPAWN_TEAMS.get((cls, str(e.get("TeamNum", "")).strip()))
+            side, later = staged.get(number, (SPAWN_TEAMS.get((cls, str(e.get("TeamNum", "")).strip())), False))
             if not side and cls == "info_player_teamspawn":
                 # a map that leaves TeamNum 0 and names its spawns (Team_red_player_spawn) still has sides
                 name = str(e.get("targetname", "")).lower()
@@ -3877,7 +3879,9 @@ def classify_zones(bsp, min_thickness=MIN_ZONE_THICKNESS, doc=None, solids=None,
             # Only a spawn the mapper gave a side carries one; the rest stay a shared pool.
             if side:
                 spot["team"] = side
-            if spawn_disabled(bsp, e):
+            if later:
+                spot["later"] = True
+            elif spawn_disabled(bsp, e):
                 spot["disabled"] = True
             spawns.append(spot)
 

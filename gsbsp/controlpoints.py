@@ -143,6 +143,23 @@ def start_spawns(entities):
     return {i: t for i, t in out.items() if t in TEAMSPAWN_TEAMS}
 
 
+def spawn_sides(entities):
+    """{entity: (side, later)} of every `info_player_teamspawn` some side ever uses. `later` marks one that is off when a round starts: a
+    game that follows the map's stages keeps it for then, any other drops it. A spawn without a `TeamNum` takes its side from the stage that
+    names it."""
+    started = start_spawns(entities)
+    out = {}
+    for i, e in enumerate(entities):
+        if e.get("classname") != "info_player_teamspawn":
+            continue
+        side = TEAMSPAWN_TEAMS.get(started.get(i) or _team(e))
+        if side is None:
+            side = "red" if e.get("round_redspawn") else "blue" if e.get("round_bluespawn") else None
+        if side is not None:
+            out[i] = (side, i not in started)
+    return out
+
+
 def _team(e):
     return str(e.get("TeamNum", "")).strip()
 

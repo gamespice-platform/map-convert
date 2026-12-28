@@ -1,9 +1,9 @@
 #!/usr/bin/env python3 -P
-"""Write each door's and button's start state and flags again from the map's own entity document, without a regen.
+"""Write each door's and button's start state, flags and travel again from the map's own entity document, without a regen.
 
     tools/refresh_door_state.py [--check] <worlds/<id>/<id>.json>...
 
-`gsbsp.movers.door_state` reads the entity's keys alone, and every world ships them in `<id>.doc.json`, so a change to its
+`gsbsp.movers.door_state` and `slide` read the entity's keys and its box, and every world ships both in `<id>.doc.json`, so a change to its
 rules needs no source .bsp and touches no geometry. Prints one line per changed mover. --check writes nothing and exits 1
 when any world is out of date.
 """
@@ -15,6 +15,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from gsbsp import movers  # noqa: E402
 
 CLASSES = ("func_door", "func_door_rotating", "func_button", "func_rot_button", "momentary_rot_button")
+
+
+def _travel(m, keys, world):
+    """The slide of a func_door or func_button when it differs by more than the rounding of its box: {key: (old, new)}."""
+    if keys["classname"] not in ("func_door", "func_button") or not m.get("mins"):
+        return {}
+    scale = float(world["units"]["metres_per_unit"])
+    x, y, z = ((m["maxs"][k] - m["mins"][k]) / scale for k in range(3))
+    now = movers.slide(keys, (x, z, y), scale)
+    if abs(now["distance"] - m["distance"]) < 0.005:
+        return {}
+    now["travel_time"] = round(now["distance"] / m["speed"], 4) if m.get("speed") else 0.0
+    return {k: (m.get(k), v) for k, v in now.items() if m.get(k) != v}
 
 
 def refresh(world, doc):
@@ -30,6 +43,7 @@ def refresh(world, doc):
             raise ValueError("entity %s is a %s in the document and a %s in the world" % (m["entity"], keys["classname"], m["classname"]))
         now = movers.door_state(keys)
         diff = {k: (m.get(k), v) for k, v in now.items() if bool(m.get(k, k == "solid")) != v}
+        diff.update(_travel(m, keys, world))
         if diff:
             m.update({k: v for k, (_old, v) in diff.items()})
             changed.append((m["entity"], m["classname"], m.get("targetname", ""), diff))

@@ -182,8 +182,20 @@ def _model_size(bsp, mi):
 
 def _travel(size, d, lip):
     """How far a door or button moves along unit `d` (map units): its size that way, less lip.
-    The engine's formula, `|dx|(sx-2) + |dy|(sy-2) + |dz|(sz-2) - lip`."""
-    return max(0.0, sum(abs(d[k]) * (size[k] - 2.0) for k in range(3)) - lip)
+    The engine's formula, `|dx|(sx-2) + |dy|(sy-2) + |dz|(sz-2) - lip`; a lip larger than the size gives a negative
+    travel, and the door then moves the other way (ctf_powerhouse's spawn doors, lifts with a lip of 512)."""
+    return sum(abs(d[k]) * (size[k] - 2.0) for k in range(3)) - lip
+
+
+def slide(e, size, scale):
+    """The `direction` (Godot axes) and `distance` (metres, never negative) of a func_door or func_button of `size` map units."""
+    d = _movedir(e)
+    dist = _travel(size, d, _f(e, "lip")) if size else 0.0
+    if e.get("classname") == "func_button" and (_i(e, "spawnflags") & SF_BUTTON_DONT_MOVE or abs(dist) < 1.0):
+        dist = 0.0
+    if dist < 0.0:
+        d, dist = [-v for v in d], -dist
+    return {"direction": gdir(d), "distance": round(dist * scale, 4)}
 
 
 def _movedir(e):
@@ -279,12 +291,7 @@ def movers(bsp, scale=_units.VISUAL, y0=0.0, owners=None):
             a, b = g([lo[k] + origin[k] for k in range(3)]), g([hi[k] + origin[k] for k in range(3)])
             rec["mins"], rec["maxs"] = [min(a[k], b[k]) for k in range(3)], [max(a[k], b[k]) for k in range(3)]
         if cls in ("func_door", "func_button"):
-            d = _movedir(e)
-            dist = _travel(size, d, _f(e, "lip")) if size else 0.0
-            if cls == "func_button" and flags & SF_BUTTON_DONT_MOVE:
-                dist = 0.0
-            rec.update(direction=gdir(d), distance=round(dist * scale, 4), wait=_f(e, "wait", 4 if cls == "func_door" else 1),
-                       **door_state(e))
+            rec.update(wait=_f(e, "wait", 4 if cls == "func_door" else 1), **slide(e, size, scale), **door_state(e))
         elif cls in ("func_door_rotating", "func_rot_button", "momentary_rot_button", "prop_door_rotating"):
             axis = _rot_axis(e, flags, SF_ROT_X, SF_ROT_Y)
             dist = _f(e, "distance", 90.0)

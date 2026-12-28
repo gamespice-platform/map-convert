@@ -9,7 +9,7 @@ runs on the written worlds instead: rules/models/free_standins.tsv names the fre
 that fills the original's box best is drawn, and an original with no row takes the nearest free model of its category. Rewrites the manifest, credits.json
 and CREDITS.md; a world with nothing to swap is not touched. A prop the name table drew as the wrong kind of thing (a closed door in an
 open door frame, a tree for a street lamp) is redrawn too, from rules/models/kind_standins.tsv: a converted world does not have to be
-converted again for a new row there. --check only lists the stand-ins that are not free (exit 1 when any is).
+converted again for a new row there. So is a library model that leaves its original's box half empty, from rules/models/refit_standins.tsv. --check only lists the stand-ins that are not free (exit 1 when any is).
 """
 import argparse
 import collections
@@ -182,6 +182,38 @@ def right_kinds(doc, table, store=None):
     return done
 
 
+def refit(doc, table, picks, store=None):
+    """Swaps in place the library stand-ins `table` (refit_standins.tsv) has a better shaped model for; returns
+    {original model: (old stand-in, new stand-in, props)}. A leaning prop is left alone when the new model needs another quarter
+    turn than the old one: its yaw is not the axis to turn it about."""
+    done, touched, rows = {}, [], {}
+    for rec in doc.get("props", []):
+        old = rec.get("stand_in") or ""
+        if not old.startswith("lib/") or "tile" in rec or "box" in rec or rec.get("sky3d"):
+            continue
+        model, b = rec["model"], rec.get("collide", rec.get("bounds"))
+        measured = standins._listed_measure(model)
+        size = measured["size"] if measured else [v / rec.get("scale", 1.0) for v in b["box"]] if isinstance(b, dict) and "box" in b else None
+        got = size and kinds.choose(model, table, size)
+        if not got or "lib/" + got[0]["id"] == old:
+            continue
+        m, side, turns = got
+        turn = (turns - old_turns(rec, picks)) % 4
+        if turn and any(rec.get("tilt") or ()):
+            continue
+        new = "lib/" + m["id"]
+        done[model] = (old, new, done.get(model, (0, 0, 0))[2] + 1)
+        rows[new] = m
+        rec.update(stand_in=new, size=side, yaw=round((rec.get("yaw", 0.0) + 90.0 * turn) % 360.0, 2))
+        for k in ("misfit", "stretch"):
+            rec.pop(k, None)
+        touched.append(rec)
+    propfit.mark_stretch(touched, standins.standin_dims)
+    if touched:
+        _credit(doc, touched, done, rows, {v[0] for v in done.values()}, store)
+    return done
+
+
 def write(doc, path):
     """The manifest and the two credit files beside it, as regen writes them."""
     mesh.dump_manifest(doc, path)
@@ -216,12 +248,13 @@ def main(argv=None):
             continue
         if setup is None:
             lib = {m["id"]: m for m in modelmap.manifest(modelmap.library_root())}
-            right = kinds.rows(lib)
+            right, better = kinds.rows(lib), kinds.rows(lib, kinds.REFITS)
             setup = (kinds.rows(lib, RULES), lib, modelmap.categories(), modeldims.load(), standins.picks())
         store = args.model_store or os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(path)), doc["licence"].get("model_store", "../model-library")))
         if not os.path.isdir(store):
             sys.exit("swap_standins: %s has no model store at %s" % (path, store))
-        done = [*swap(doc, *setup, store=store).values(), *right_kinds(doc, right, store).values()]
+        done = [*swap(doc, *setup, store=store).values(), *right_kinds(doc, right, store).values(),
+                *refit(doc, better, setup[4], store).values()]
         if not done:
             continue
         still = not_free(doc)

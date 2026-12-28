@@ -83,6 +83,7 @@ class Rules(unittest.TestCase):
         lib = {m["id"]: m for m in modelmap.manifest(modelmap.library_root())}
         kinds.rows(lib, sw.RULES)
         kinds.rows(lib)
+        kinds.rows(lib, kinds.REFITS)
 
 
 FRAME, LAMP = work("frame", "CC0-1.0", (0.5, 1.0, 0.1)), work("lamp", "MIT", (0.5, 4.0, 0.5))
@@ -120,6 +121,24 @@ class Kinds(unittest.TestCase):
         self.assertEqual({r["stand_in"]: r["count"] for r in d["licence"]["model_stand_ins"]},
                          {"factory/door": 2, "tree": 1, "lib/frame": 1, "lib/lamp": 1})
         self.assertEqual(sw.right_kinds(d, TABLE), {})
+
+    def test_a_model_that_leaves_the_box_empty_is_refitted_where_it_stands(self):
+        run, bench = work("run", "CC0-1.0", (0.5, 0.5, 4.0)), work("bench", "CC0-1.0")
+        table = [(re.compile("piperun"), [run], None)]
+        box = {"at": [1.0, 0.25, 1.0], "box": [4.0, 0.5, 0.5], "yaw": 0.0}
+        rec = {"model": "models/x/piperun.mdl", "stand_in": "lib/bench", "at": [1.0, 0.0, 1.0], "yaw": 0.0, "size": 4.0, "misfit": 1, "bounds": box}
+        side = kinds.choose(rec["model"], table, box["box"])
+        d = {"props": [copy.deepcopy(rec), dict(copy.deepcopy(rec), tile=1), dict(copy.deepcopy(rec), stand_in="tree"),
+                       dict(copy.deepcopy(rec), tilt=[30.0, 0.0], yaw=90.0 * (side[2] + 1))],
+             "licence": {"models": [], "model_stand_ins": [row(bench, 3), dict(row(bench, 1), stand_in="tree")]}}
+        kept = copy.deepcopy(d["props"][1:])
+        self.assertEqual(sw.refit(d, table, {}), {rec["model"]: ("lib/bench", "lib/run", 1)})
+        got = d["props"][0]
+        self.assertEqual((got["stand_in"], got["at"], got["size"], got["yaw"]), ("lib/run", rec["at"], 4.0, 90.0 * side[2]))
+        self.assertNotIn("misfit", got)
+        self.assertEqual(d["props"][1:], kept)      # a tiled run, a name table shape, a leaning one that would need another turn
+        self.assertEqual({r["stand_in"]: r["count"] for r in d["licence"]["model_stand_ins"]}, {"lib/bench": 2, "lib/run": 1, "tree": 1})
+        self.assertEqual(sw.refit(d, table, {}), {})
 
     def test_the_name_table_reads_words_not_folders(self):
         from gsbsp import standins

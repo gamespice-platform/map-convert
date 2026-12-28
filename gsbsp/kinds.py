@@ -7,6 +7,7 @@ from . import modeldims, modelmap, propfit
 
 FREE = {"CC0-1.0", "MIT", "public-domain"}
 RULES = os.path.join(modelmap.RULES, "kind_standins.tsv")
+REFITS = os.path.join(modelmap.RULES, "refit_standins.tsv")     # originals whose picks.tsv model leaves their box half empty
 
 
 def rows(lib, path=RULES):
@@ -47,17 +48,17 @@ def choose(model, table, size=None):
 
 
 @functools.lru_cache(maxsize=None)
-def _shared():
+def _shared(path=RULES):
     """The table against the art library, or [] on a machine without one (the name table then draws these)."""
     root = modelmap.library_root()
     if not os.path.isfile(os.path.join(root, "manifest.tsv")):
         return []
-    return rows({m["id"]: m for m in modelmap.manifest(root)})
+    return rows({m["id"]: m for m in modelmap.manifest(root)}, path)
 
 
-def pick(model, measured):
+def pick(model, measured, path=RULES):
     """A picks.tsv-shaped entry for `model` ({"size", "centre"} or None), or None when the table has nothing for it."""
-    got = choose(model, _shared(), measured and measured["size"])
+    got = choose(model, _shared(path), measured and measured["size"])
     if got is None:
         return None
     m, side, turns = got

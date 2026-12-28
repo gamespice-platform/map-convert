@@ -1078,6 +1078,127 @@ def build_wall_aircon():
     return (1.0, 0.34, 0.25)
 
 
+def build_bookcase():
+    """Low library shelving, 2.82 m long and stocked from both sides: a thin board down the middle, so either face reads right against a wall."""
+    wood, edge = mat("case_wood", (120, 82, 50), 0.55), mat("case_edge_wood", (98, 64, 38), 0.55)
+    w, d, h, t = 2.82, 0.305, 1.295, 0.03
+    box("top", (w, d, t), (0, 0, h - t / 2), edge, 0.004)
+    box("plinth", (w - 0.04, d - 0.04, 0.07), (0, 0, 0.035), edge)
+    box("back", (w - 2 * t, 0.012, h - 0.1), (0, 0, 0.07 + (h - 0.1) / 2), wood)
+    xs = [-w / 2 + t / 2 + i * (w - t) / 3 for i in range(4)]
+    for x in xs:
+        box("side", (t, d, h - 0.07 - t), (x, 0, 0.07 + (h - 0.07 - t) / 2), wood)
+    shelves = [0.085, 0.485, 0.885]
+    for z in shelves:
+        box("shelf", (w - 2 * t, d - 0.01, 0.024), (0, 0, z), wood)
+    covers = [mat("book_%d" % i, c, 0.8) for i, c in enumerate(((112, 44, 38), (46, 62, 92), (58, 80, 54), (168, 146, 104), (72, 52, 44), (150, 146, 138)))]
+    paper = mat("book_paper", (222, 214, 192), 0.95)
+    rnd = random.Random(5)
+    for side in (-1, 1):
+        for bay in range(3):
+            for z in shelves:
+                x, end = xs[bay] + t / 2 + 0.01, xs[bay + 1] - t / 2 - rnd.uniform(0.02, 0.3)
+                while x < end - 0.06:
+                    # a run of one set: the same cover and height
+                    n, bw, bh, cover = rnd.randint(1, 4), rnd.uniform(0.03, 0.055), rnd.uniform(0.21, 0.33), rnd.choice(covers)
+                    for _ in range(n):
+                        if x + bw > end:
+                            break
+                        y = side * (0.073 + rnd.uniform(-0.006, 0.006))
+                        box("book", (bw - 0.004, 0.115, bh), (x + bw / 2, y, z + 0.012 + bh / 2), cover)
+                        box("leaves", (bw - 0.014, 0.105, 0.004), (x + bw / 2, y - side * 0.002, z + 0.012 + bh), paper)
+                        x += bw
+    return (w, h, d)
+
+
+def build_meeting_table():
+    """Boat-shaped conference table on two slab legs with a cable box down the middle."""
+    top, leg = mat("table_wood", (112, 70, 42), 0.35), mat("table_leg_wood", (70, 46, 32), 0.5)
+    dark = mat("table_inlay", (38, 38, 42), 0.5)
+    length, width, h, t = 5.82, 2.46, 0.572, 0.055
+    ring = []
+    for i in range(64):
+        a = math.tau * i / 64
+        c, s = math.cos(a), math.sin(a)
+        # a superellipse: long bowed sides and rounded ends
+        ring.append((math.copysign(abs(c) ** 0.45, c) * length / 2, math.copysign(abs(s) ** 0.7, s) * width / 2))
+    for name, k, z0, z1, m in (("top", 1.0, h - t, h, top), ("under", 0.96, h - t - 0.05, h - t, leg)):
+        n = len(ring)
+        verts = [(x * k, y * k, z) for z in (z0, z1) for x, y in ring]
+        faces = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [list(range(n))[::-1], list(range(n, 2 * n))]
+        _quads(name, verts, faces, m)
+    for x in (-1.75, 1.75):
+        box("leg", (0.16, 1.45, h - t - 0.05), (x, 0, (h - t - 0.05) / 2), leg, 0.01)
+        box("foot", (0.34, 1.6, 0.05), (x, 0, 0.025), leg, 0.01)
+    box("beam", (3.4, 0.08, 0.22), (0, 0, 0.32), leg)
+    box("inlay", (2.6, 0.22, 0.006), (0, 0, h + 0.001), dark)
+    return (length, h + 0.004, width)
+
+
+def pipe_run(length):
+    """One big flanged main and a small line beside it on shared brackets (0.95 high, 0.74 deep), along X."""
+    main, small = mat("pipe_main", (112, 110, 104), 0.6, 0.3), mat("pipe_small", (134, 92, 66), 0.65, 0.3)
+    iron = mat("pipe_bracket", (72, 72, 74), 0.6, 0.5)
+    r, zc = 0.31, 0.37
+    half = length / 2
+
+    def along(r_, x0, x1, y, z, m):
+        cyl("run", r_, x1 - x0, ((x0 + x1) / 2, y, z), m, verts=24).rotation_euler = (0, math.pi / 2, 0)
+
+    along(r, -half, half, 0, zc, main)
+    joints = max(1, round(length / 2.44))
+    for i in range(joints + 1):
+        x = -half + length * i / joints
+        x = min(max(x, -half + 0.04), half - 0.04)
+        along(0.37, x - 0.04, x + 0.04, 0, zc, main)
+    along(0.075, -half, half, 0.12, 0.87, small)
+    for i in range(joints):
+        x = -half + length * (i + 0.5) / joints
+        along(0.335, x - 0.03, x + 0.03, 0, zc, iron)
+        box("post", (0.05, 0.05, 0.2), (x, 0.12, 0.74), iron)
+        along(0.09, x - 0.03, x + 0.03, 0.12, 0.87, iron)
+    return (length, 0.96, 0.74)
+
+
+def barb_fence(length):
+    """Chain-link panel along Y between two posts, with barbed wire on arms to both sides (2.91 high, 0.5 over the arms)."""
+    post, wire = mat("fence_post", (120, 124, 124), 0.5, 0.6), mat("fence_wire", (150, 154, 154), 0.5, 0.6)
+    top, half = 2.45, length / 2
+    for y in (-half + 0.03, half - 0.03):
+        rod_z((0, y, 0), (0, y, top), 0.03, post)
+        for x in (-1, 1):
+            rod_z((0, y, top - 0.02), (x * 0.24, y, 2.9), 0.014, post)
+    for z in (0.08, top - 0.03):
+        rod_z((0, -half, z), (0, half, z), 0.018, post)
+    for k in (0.35, 0.65, 0.95):
+        for x in (-1, 1):
+            a = (x * 0.24 * k, top + 0.45 * k)
+            rod_z((a[0], -half, a[1]), (a[0], half, a[1]), 0.005, wire)
+            for i in range(max(2, round(length / 0.155))):
+                y = -half + 0.08 + i * 0.155
+                if y < half - 0.02:
+                    rod_z((a[0] - 0.018, y - 0.012, a[1] - 0.018), (a[0] + 0.018, y + 0.012, a[1] + 0.018), 0.003, wire)
+    z0, z1, step, lo, hi = 0.08, top - 0.03, 0.104, -half + 0.05, half - 0.05
+    verts, faces = [], []
+    for way in (1, -1):
+        c = -(z1 - z0)
+        while c < hi - lo:
+            # y - lo = c + (z - z0), clipped to the panel; mirrored for the other set of wires
+            a, b = max(0.0, c), min(hi - lo, c + z1 - z0)
+            if b - a > 0.02:
+                p, q = (a, z0 + a - c), (b, z0 + b - c)
+                (ya, za), (yb, zb) = ((lo + p[0], p[1]), (lo + q[0], q[1])) if way > 0 else ((hi - p[0], p[1]), (hi - q[0], q[1]))
+                s = 0.0032
+                for off in ((s, 0, 0), (0, s, s * -way)):
+                    n = len(verts)
+                    verts += [(-off[0], ya - off[1], za - off[2]), (off[0], ya + off[1], za + off[2]),
+                              (off[0], yb + off[1], zb + off[2]), (-off[0], yb - off[1], zb - off[2])]
+                    faces.append([n, n + 1, n + 2, n + 3])
+            c += step
+    _quads("mesh", verts, faces, wire)
+    return (0.51, 2.91, length)
+
+
 BUILDERS = {
     "fxsignarrowl": build_sign_arrow_left, "fxsignarrowr": build_sign_arrow_right,
     "fxsignarrowlsm": build_sign_arrow_left_small, "fxsignarrowrsm": build_sign_arrow_right_small,
@@ -1119,6 +1240,9 @@ BUILDERS.update({
     "fxbicycle": build_bicycle, "fxshoppingcart": build_shopping_cart, "fxfridge": build_fridge,
     "fxdrinksmachine": build_drinks_machine, "fxstoragetank": build_storage_tank, "fxbottle": build_bottle,
     "fxwallaircon": build_wall_aircon,
+    "fxbookcase": build_bookcase, "fxmeetingtable": build_meeting_table,
+    "fxpiperunshort": lambda: pipe_run(2.44), "fxpiperun": lambda: pipe_run(4.89), "fxpiperunlong": lambda: pipe_run(9.78),
+    "fxbarbfence": lambda: barb_fence(0.62), "fxbarbfencewide": lambda: barb_fence(1.24),
 })
 
 
@@ -1375,7 +1499,8 @@ def joined(fn):
 BUILDERS.update({k: joined(BUILDERS[k]) for k in (
     "fxcontainer", "fxcontainershort", "fxcontainerlong", "fxdoorpanel", "fxdoormetal", "fxfilecabinet", "fxlocker",
     "fxlockerbank", "fxradiator", "fxbicycle", "fxshoppingcart", "fxfridge", "fxdrinksmachine", "fxstoragetank",
-    "fxbottle", "fxwallaircon")})
+    "fxbottle", "fxwallaircon", "fxbookcase", "fxmeetingtable", "fxpiperunshort", "fxpiperun", "fxpiperunlong", "fxbarbfence",
+    "fxbarbfencewide")})
 BUILDERS.update({k: joined(fn) for k, fn in GREENERY.items()})
 
 

@@ -300,7 +300,7 @@ def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None,
         # a sky model the name table draws anyway takes its library pick; one nothing draws stays out
         sky = is_skybox(m) and table.get(m.replace("models/", "", 1)) is None
         if m in library and not sky and not is_detail(m) and (game_table is None or game_table.get(m) is None):
-            out[m] = library[m]
+            out[m] = (kinds.pick(m, rec or _listed_measure(m), kinds.REFITS) if PICKS_ON else None) or library[m]
             continue
         if is_skybox(m) or is_detail(m) or (game_table is not None and game_table.get(m) is not None):
             continue

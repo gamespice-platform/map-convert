@@ -1,0 +1,8 @@
+# Free library models for originals whose picks.tsv model leaves their box half empty, however far the game stretches it: a picnic table
+# for a 5.8 m conference table, steel racking for bookcases, a short pipe elbow cluster for a ten metre run. Same columns as
+# kind_standins.tsv: `regex<TAB>id[,id...]`, first match wins and the id that fills the original best is drawn.
+# Read by gsbsp/kinds.py, for a conversion (standins.shape_matches) and for worlds already written (tools/swap_standins.py).
+cs_havana/bookcase_large\.	fxbookcase
+(^|/)table_meeting(_idb)?\.	fxmeetingtable
+props_pipes/pipeset32d_\d+_001a\.	fxpiperunshort,fxpiperun,fxpiperunlong
+exterior_fence002[ab]\.	fxbarbfence,fxbarbfencewide

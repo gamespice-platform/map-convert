@@ -43,6 +43,16 @@ class Pieces(unittest.TestCase):
         self.assertEqual(flat, [([1.5, 1.0, 0.0], [3.0, 2.0, 0.05])])
         self.assertEqual(len(modelparts.keep(boxes, min_side=0)), 3)   # 0 keeps lines; only the inner piece goes
 
+    def test_a_fence_yard_is_walls_and_a_crate_is_not(self):
+        def quad(p, q):     # a wall 2 high from p to q, in source units (z up)
+            return ("m", [(p[0], p[1], 0.0), (q[0], q[1], 0.0), (q[0], q[1], 2.0), (p[0], p[1], 2.0)], [0, 1, 2, 0, 2, 3])
+        yard = [quad(a, b) for a, b in (((0, 0), (10, 0)), ((10, 0), (10, 8)), ((10, 8), (0, 8)), ((0, 8), (0, 0)))]
+        got = modelparts.walls(yard, scale=1.0)
+        self.assertEqual(len(got), 4)
+        self.assertTrue(all(min(s[0], s[2]) <= 0.25 and s[1] == 2.0 for _c, s in got))
+        lid = ("m", [(0, 0, 2.0), (1, 0, 2.0), (1, 1, 2.0), (0, 1, 2.0)], [0, 1, 2, 0, 2, 3])
+        self.assertEqual(modelparts.walls([lid], scale=1.0), [])
+
     def test_a_frame_keeps_its_doorway_open(self):
         def quad(x0, x1, z0, z1):   # source units, seen from the front (x across, z up), 4 deep
             vs = [(x, y, z) for y in (0.0, 4.0) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]

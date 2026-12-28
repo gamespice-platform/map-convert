@@ -529,6 +529,7 @@ def main(argv):
     mp.add_argument("--weld", type=float, default=0.1, help="source units within which vertices count as one (0: exact)")
     mp.add_argument("--min-side", type=float, default=0.05, help="metres: a piece with two sides under this is a line and left out (0: keep all)")
     mp.add_argument("--frames", action="store_true", help="door frames and arches: blocks round the opening (jambs and lintel) instead of one per connected piece")
+    mp.add_argument("--walls", action="store_true", help="hollow models (a fence yard welded into one mesh): blocks along what they draw instead of one block over the yard")
     mp.add_argument("--game-vpk", action="append", help="a game's <name>_dir.vpk to measure stock models from, before the store's pakfiles; repeatable")
     mp.add_argument("--max-parts", type=int, default=0, help="fail when a model splits into more pieces than this (0: unlimited)")
     mp.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules", "models"))

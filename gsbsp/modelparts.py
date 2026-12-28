@@ -158,6 +158,62 @@ def frame(meshes, scale=units.VISUAL, cell=FRAME_CELL):
     return out
 
 
+WALL_CELL = 0.25     # metres of the grid a hollow model's walls are drawn on
+WALL_LOW = 0.3       # metres above the model's foot under which a triangle is its ground, not a wall
+WALL_HOLLOW = 0.5    # the share of its footprint a model may cover before it is solid
+
+
+def walls(meshes, scale=units.VISUAL, cell=WALL_CELL):
+    """[(centre, size)] of the walls of a hollow model (a fence yard welded into one mesh, which `pieces` boxes solid),
+    or [] when what it draws above its foot covers its footprint. Each triangle is seen from above; the covered cells are
+    merged into rectangles of the same height."""
+    pts, tris = [], []
+    for _mat, vs, ix in meshes:
+        n = len(pts)
+        pts += [(v[0] * scale, v[2] * scale, -v[1] * scale) for v in vs]
+        tris += [(n + ix[t], n + ix[t + 1], n + ix[t + 2]) for t in range(0, len(ix) - 2, 3)]
+    if not tris:
+        return []
+    used = [pts[i] for t in tris for i in t]
+    lo, hi = [min(p[k] for p in used) for k in range(3)], [max(p[k] for p in used) for k in range(3)]
+    nx, nz = (max(1, int(math.ceil((hi[k] - lo[k]) / cell - 1e-6))) for k in (0, 2))
+    if nx * nz > 250000:
+        return []
+    top = {}
+    for t in tris:
+        a, b, c = (pts[i] for i in t)
+        high = max(a[1], b[1], c[1])
+        if high - lo[1] < WALL_LOW:
+            continue
+        # sampled, so a wall seen edge on from above still marks its line
+        longest = max(math.hypot(p[0] - q[0], p[2] - q[2]) for p, q in ((a, b), (b, c), (c, a)))
+        n = max(1, int(math.ceil(longest / (cell * 0.5))))
+        for i in range(n + 1):
+            for j in range(n + 1 - i):
+                u, v = i / n, j / n
+                x = a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v
+                z = a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v
+                key = (min(nx - 1, int((x - lo[0]) / cell)), min(nz - 1, int((z - lo[2]) / cell)))
+                top[key] = max(top.get(key, lo[1]), high)
+    if not top or len(top) >= WALL_HOLLOW * nx * nz:
+        return []
+    height = {k: max(1, round((v - lo[1]) / cell)) for k, v in top.items()}
+    out, done = [], set()
+    for x, z in sorted(height, key=lambda k: (k[1], k[0])):
+        if (x, z) in done:
+            continue
+        h, x1, z1 = height[(x, z)], x + 1, z + 1
+        while height.get((x1, z)) == h and (x1, z) not in done:
+            x1 += 1
+        while all(height.get((i, z1)) == h and (i, z1) not in done for i in range(x, x1)):
+            z1 += 1
+        done.update((i, j) for i in range(x, x1) for j in range(z, z1))
+        a = [lo[0] + x * cell, lo[1], lo[2] + z * cell]
+        b = [min(hi[0], lo[0] + x1 * cell), min(hi[1], lo[1] + h * cell), min(hi[2], lo[2] + z1 * cell)]
+        out.append(([round((p + q) / 2.0, 3) for p, q in zip(a, b)], [round(max(q - p, 0.05), 3) for p, q in zip(a, b)]))
+    return out
+
+
 def read_meshes(pak, key):
     """The meshes (mdl.Model.meshes) of the packed or loose model `key`, or raises `mdl.ModelError`."""
     stem = key[:-4]
@@ -167,7 +223,7 @@ def read_meshes(pak, key):
     return mdl.parse(pak.get(key), pak.get(stem + ".vvd"), vtx).meshes
 
 
-def measure(pak, key, weld=0.1, min_side=0.05, frames=False):
+def measure(pak, key, weld=0.1, min_side=0.05, frames=False, hollow=False):
     """[(centre, size)] of the packed or loose model `key`, or raises `mdl.ModelError`. `frames`: only the blocks round
     its opening (`frame`), and an error when it has none."""
     meshes = read_meshes(pak, key)
@@ -175,6 +231,11 @@ def measure(pak, key, weld=0.1, min_side=0.05, frames=False):
         got = frame(meshes)
         if not got:
             raise mdl.ModelError("no opening to frame")
+        return got
+    if hollow:
+        got = walls(meshes)
+        if not got:
+            raise mdl.ModelError("not hollow")
         return got
     return keep(pieces(meshes, weld), min_side)
 
@@ -238,7 +299,8 @@ def walk(wanted, args, fn):
 
 def cmd(args):
     frames = getattr(args, "frames", False)
-    rows, missing = walk(modeldims._listed(args.models), args, lambda src, m: measure(src, m, args.weld, args.min_side, frames))
+    rows, missing = walk(modeldims._listed(args.models), args, lambda src, m: measure(src, m, args.weld, args.min_side, frames,
+                                                                               getattr(args, "walls", False)))
     if args.max_parts:
         big = {m: len(p) for m, p in rows.items() if len(p) > args.max_parts}
         if big:

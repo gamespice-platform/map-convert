@@ -1,6 +1,6 @@
 # Entity classes, and what the importer makes of each
 
-Every entity class found in 200 community maps (measured 2026-10-23 over the 105 readable maps in the lossless store, 296 classes counting `prop_static`), what it is in the original engine, and what `gsbsp` makes of it. The table is written from `gsbsp/classes.py` by `python3 -P bsp.py classes --markdown <maps...>`, so a change goes there and this file is regenerated, never edited by hand. `bsp.py mesh` prints what became of every entity of the map it converts and fails on a class with no row and no prefix rule.
+Every entity class found in 200 community maps (measured 2026-10-23 over the 105 readable maps in the lossless store, 296 classes counting `prop_static`), what it is in the original engine, and what `gsbsp` makes of it. The table is written from `gsbsp/classes.py` by `python3 -P bsp.py classes --markdown <maps...>`, so a change goes there and this file is regenerated, never edited by hand. `bsp.py mesh` prints what became of every entity of the map it converts and fails on a class with no row and no prefix rule. Rows without a count were added after that survey; [entity-io-inventory.md](entity-io-inventory.md) counts them, with their inputs and outputs, over the 313 converted maps.
 
 What a class becomes:
 
@@ -286,3 +286,38 @@ What a class becomes:
 | `team_control_point` | 0 | a Team Fortress 2 capture point -- the importer reads its index, name and owner into the objective markers | `point` |  |
 | `team_control_point_master` | 0 | the Team Fortress 2 control point round rules -- the converted game runs its own mode | `data` |  |
 | `func_regenerate` | 0 | a Team Fortress 2 resupply cabinet -- the importer reads its brush box into the resupply volumes | `volume` |  |
+| `dispenser_touch_trigger` |  | the reach of a map's dispenser | `data` |  |
+| `dod_bomb_dispenser` |  | where a Day of Defeat: Source player takes a charge | `data` |  |
+| `dod_bomb_target` |  | a Day of Defeat: Source object blown up by a planted charge | `data` |  |
+| `dod_capture_area` |  | the brush a Day of Defeat: Source flag is captured in | `data`: the importer reads its point and time |  |
+| `dod_control_point` |  | a Day of Defeat: Source flag | `point`: the importer reads its name, order and owner into the objective markers |  |
+| `dod_control_point_master` |  | the Day of Defeat: Source round rules | `data`: the converted game runs its own mode |  |
+| `dod_location` |  | a place name for the original game's messages | `point` |  |
+| `dod_scoring` |  | the original game's own tick scoring rule | `data` |  |
+| `func_capturezone` |  | the zone a flag is captured in | `data`: the importer reads its place and team into the flag homes; the game raises its OnCapture outputs |  |
+| `func_flag_alert` |  | a volume that announces the flag carrier | `data` |  |
+| `func_nobuild` |  | a volume where engineers may not build | `data`: the converted game has no buildings |  |
+| `func_respawnflag` |  | a volume that returns a flag dropped inside it | `data` |  |
+| `func_respawnroom` |  | a Team Fortress 2 spawn room: which team it belongs to and whose visualizers it feeds | `data`: nothing is changed for a player inside |  |
+| `func_respawnroomvisualizer` |  | the team barrier drawn over a spawn room's door, solid to the other team only | `data`: left out of the world, so it never blocks the owning team; the other team is not stopped |  |
+| `func_team_wall` |  | a Day of Defeat: Source wall solid to one team only | `data`: left out of the world, so it stops nobody |  |
+| `func_teamblocker` |  | a Day of Defeat: Source wall solid to one team only | `data`: left out of the world, so it stops nobody |  |
+| `game_end` |  | ends the match on input | `data` |  |
+| `game_intro_viewpoint` |  | a camera of the original game's class menu | `point` |  |
+| `game_ragdoll_manager` |  | a limit on bodies left lying | `data` |  |
+| `game_round_win` |  | ends the round for one team on input | `data` |  |
+| `game_text_tf` |  | a line of text on the screen, Team Fortress 2 style | `data` |  |
+| `game_zone_player` |  | counts the players in a volume | `data` |  |
+| `headless_hatman` |  | a boss of the original game | `data` |  |
+| `info_doddetect` |  | marks a map as a Day of Defeat: Source one | `data`: no gameplay |  |
+| `info_null` |  | a target for a light; removes itself when the map starts | `point` |  |
+| `info_projecteddecal` |  | a decal projected on what is near | `point` |  |
+| `item_teamflag` |  | the flag of a capture-the-flag map | `point`: the importer reads its place and team into the flag homes; the game raises its OnPickup, OnDrop, OnReturn and OnCapture outputs |  |
+| `mapobj_cart_dispenser` |  | the dispenser on a payload cart | `data` |  |
+| `path_corner` |  | a node of a func_train path | `data` |  |
+| `prop_scalable` |  | a prop drawn at a scale | `point` |  |
+| `team_control_point_round` |  | one stage of a multi-stage control point map | `data`: its outputs run; the game plays every point in one round |  |
+| `team_round_timer` |  | a Team Fortress 2 round clock with its setup phase | `data` |  |
+| `team_train_watcher` |  | drives a payload cart from the players beside it | `data` |  |
+| `tf_gamerules` |  | the original game's goal texts and respawn times | `data` |  |
+| `trigger_capture_area` |  | the brush a control point is captured in | `data`: the importer reads its point and time; the game's own capture rule runs it and raises its outputs |  |

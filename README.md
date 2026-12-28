@@ -175,6 +175,7 @@ Converted maps keep their authors' credit and licence; each map's `CREDITS.md` l
 ## Documentation
 
 - [`docs/entity-classes.md`](docs/entity-classes.md): Entity classes, and what the importer makes of each.
+- [`docs/entity-io-inventory.md`](docs/entity-io-inventory.md): Entities, inputs and outputs of the converted maps, and what works.
 - [`docs/standin-ranking.md`](docs/standin-ranking.md): Stand-in ranking.
 - [`docs/valve-asset-map-gm_fork.md`](docs/valve-asset-map-gm_fork.md): gm_fork: Valve texture and model replacements.
 - [`docs/vpk.md`](docs/vpk.md): Base-game archives (internal only).

@@ -249,3 +249,41 @@ info_observer_point	point	a spectator camera spot of the original game -- the co
 team_control_point	point	a Team Fortress 2 capture point -- the importer reads its index, name and owner into the objective markers	
 team_control_point_master	data	the Team Fortress 2 control point round rules -- the converted game runs its own mode	
 func_regenerate	volume	a Team Fortress 2 resupply cabinet -- the importer reads its brush box into the resupply volumes	
+func_respawnroom	data	a Team Fortress 2 spawn room: which team it belongs to and whose visualizers it feeds -- nothing is changed for a player inside	
+func_respawnroomvisualizer	data	the team barrier drawn over a spawn room's door, solid to the other team only -- left out of the world, so it never blocks the owning team; the other team is not stopped	
+func_nobuild	data	a volume where engineers may not build -- the converted game has no buildings	
+func_capturezone	data	the zone a flag is captured in -- the importer reads its place and team into the flag homes; the game raises its OnCapture outputs	
+item_teamflag	point	the flag of a capture-the-flag map -- the importer reads its place and team into the flag homes; the game raises its OnPickup, OnDrop, OnReturn and OnCapture outputs	
+trigger_capture_area	data	the brush a control point is captured in -- the importer reads its point and time; the game's own capture rule runs it and raises its outputs	
+team_control_point_round	data	one stage of a multi-stage control point map -- its outputs run; the game plays every point in one round	
+func_respawnflag	data	a volume that returns a flag dropped inside it	
+func_flag_alert	data	a volume that announces the flag carrier	
+func_team_wall	data	a Day of Defeat: Source wall solid to one team only -- left out of the world, so it stops nobody	
+func_teamblocker	data	a Day of Defeat: Source wall solid to one team only -- left out of the world, so it stops nobody	
+dod_control_point	point	a Day of Defeat: Source flag -- the importer reads its name, order and owner into the objective markers	
+dod_control_point_master	data	the Day of Defeat: Source round rules -- the converted game runs its own mode	
+dod_capture_area	data	the brush a Day of Defeat: Source flag is captured in -- the importer reads its point and time	
+dod_bomb_target	data	a Day of Defeat: Source object blown up by a planted charge	
+dod_bomb_dispenser	data	where a Day of Defeat: Source player takes a charge	
+dod_location	point	a place name for the original game's messages	
+dod_scoring	data	the original game's own tick scoring rule	
+info_doddetect	data	marks a map as a Day of Defeat: Source one -- no gameplay	
+tf_gamerules	data	the original game's goal texts and respawn times	
+tf_logic_*	data	a Team Fortress 2 mode switch or timer	
+team_train_watcher	data	drives a payload cart from the players beside it	
+mapobj_cart_dispenser	data	the dispenser on a payload cart	
+dispenser_touch_trigger	data	the reach of a map's dispenser	
+game_text_tf	data	a line of text on the screen, Team Fortress 2 style	
+game_end	data	ends the match on input	
+game_intro_viewpoint	point	a camera of the original game's class menu	
+info_null	point	a target for a light; removes itself when the map starts	
+team_round_timer	data	a Team Fortress 2 round clock with its setup phase	
+game_round_win	data	ends the round for one team on input	
+path_corner	data	a node of a func_train path	
+game_ragdoll_manager	data	a limit on bodies left lying	
+entity_spawn_*	data	spawns an item or enemy at one of its points	
+headless_hatman	data	a boss of the original game	
+obj_*	data	a building of the original game placed by the map	
+game_zone_player	data	counts the players in a volume	
+info_projecteddecal	point	a decal projected on what is near	
+prop_scalable	point	a prop drawn at a scale	

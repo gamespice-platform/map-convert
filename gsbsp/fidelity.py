@@ -110,7 +110,7 @@ VOLUME_KEYS_READ = {
 def volume_keys_read(cls):
     """Keys the runtime reads for one volume class: the shared set plus the class's own."""
     return VOLUME_KEYS_READ["*"] | VOLUME_KEYS_READ.get(cls.lower(), set())
-FILTERS_IMPLEMENTED = ("filter_activator_name", "filter_activator_class", "filter_activator_team", "filter_damage_type",
+FILTERS_IMPLEMENTED = ("filter_activator_name", "filter_activator_class", "filter_activator_team", "filter_activator_tfteam", "filter_damage_type",
                        "filter_multi")
 SPECIAL = ("!activator", "!player", "!caller", "!self", "!picker", "!pvsplayer", "!speechtarget")
 GAMEPLAY_PREFIXES = ("trigger_", "func_door", "func_button", "func_rot_button", "momentary_", "func_movelinear",

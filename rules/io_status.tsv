@@ -1,0 +1,46 @@
+# class or prefix*	state (works|partial|dropped|not needed)	what happens today	proof
+# Only classes whose state the runtime's component tables do not already say. Read by tools/io_inventory.py.
+func_respawnroom	partial	Its brush is not made; spawns come from the spawn points, with their team. A door trigger inside it works as any trigger.	-
+func_respawnroomvisualizer	partial	Never blocks its own team, and does not stop the enemy either. It is not drawn.	-
+func_regenerate	partial	The importer reads the brush and its side as a volume and the game's pickups stand in for the cabinet.	-
+func_nobuild	not needed	Only matters to a class that builds.	-
+func_capturezone	partial	The importer turns it into the flag's capture place; the game raises OnCapture. A zone moved or switched during a round is not followed.	gs-map examples/io_round_demo
+item_teamflag	partial	The importer turns it into the flag home; the game raises OnPickup, OnDrop, OnReturn and OnCapture. Its inputs do nothing.	gs-map examples/io_round_demo
+trigger_capture_area	partial	The importer reads point and time; the game captures by radius and raises OnStartCap, OnBreakCap, OnCapTeam1, OnCapTeam2 and OnEndCap. Player counts and the brush's exact shape are not used.	gs-map examples/io_round_demo
+team_control_point	works	Owner, lock and capture outputs.	gs-map examples/io_round_demo
+team_control_point_round	partial	Its win output runs; the stages are played as one round.	gs-map examples/io_round_demo
+dod_control_point	works	Marker, name, order and owner are imported; the game raises the capture outputs.	tests/test_control_points.py, gs-map examples/io_round_demo
+dod_control_point_master	partial	The game runs its own round and raises OnAxisWin and OnAlliesWin.	gs-map examples/io_round_demo
+dod_capture_area	partial	The importer reads point and time; the game captures by radius and raises the outputs. Player counts and the brush's exact shape are not used.	tests/test_control_points.py, gs-map examples/io_round_demo
+dod_bomb_target	dropped	A wall that a planted charge opens stays closed.	-
+dod_bomb_dispenser	dropped	No charge to take.	-
+dod_scoring	dropped	The game has its own scoring.	-
+dod_location	not needed	A name for the radio messages.	-
+info_doddetect	not needed	A marker for the original game.	-
+func_team_wall	partial	Never blocks its own team, and does not stop the enemy either.	-
+func_teamblocker	partial	Never blocks its own team, and does not stop the enemy either.	-
+tf_gamerules	partial	Goal texts and respawn wave times are ignored.	-
+tf_logic_*	dropped	The mode it switches on is not played.	-
+team_train_watcher	dropped	A payload cart is not pushed by players.	-
+mapobj_cart_dispenser	dropped	The cart heals nobody.	-
+dispenser_touch_trigger	dropped	The cart heals nobody.	-
+func_respawnflag	dropped	A flag dropped there returns after its usual time.	-
+func_flag_alert	dropped	No warning is given.	-
+game_text_tf	dropped	The text is not shown.	-
+game_end	dropped	The match ends by its own rules.	-
+path_track	partial	Trains follow the path and OnPass runs; alternate paths and switched-off nodes are ignored.	gs-map examples/io_demo
+func_bomb_target	partial	Only the site's position is used.	-
+func_buyzone	not needed	The game buys from anywhere its own rules allow.	-
+func_hostage_rescue	dropped	There are no hostages.	-
+hostage_entity	dropped	There are no hostages.	-
+func_areaportal	not needed	The renderer does its own culling.	-
+func_areaportalwindow	not needed	The renderer does its own culling.	-
+func_occluder	not needed	The renderer does its own culling.	-
+info_teleport_destination	works	Where trigger_teleport sends a body.	gs-map examples/io_demo
+info_landmark	works	Relative teleports.	gs-map examples/io_demo
+func_conveyor	partial	The surface is drawn; whether it carries a player was not tested here.	-
+func_useableladder	works	A ladder volume.	-
+func_water_analog	works	A water volume.	-
+trigger_gravity	works	A volume that changes gravity.	gs-map examples/io_demo
+momentary_rot_button	partial	Turns when used; its lock and position inputs are ignored.	-
+func_water	works	A water volume.	-

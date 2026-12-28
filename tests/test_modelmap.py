@@ -321,6 +321,23 @@ class ShapeFit(unittest.TestCase):
                 modelmap.ensure_own(t, "own_box_42x14x43_303030")
                 self.assertFalse(modelmap._stale(path, None))
 
+    def test_an_own_glb_written_flat_is_textured_once_a_store_is_there(self):
+        with tempfile.TemporaryDirectory() as t:
+            store = os.path.join(t, "pbr-library")
+            path = modelmap.ensure_own(t, "own_box_42x14x43_303030")
+            os.makedirs(store)
+            self.assertFalse(modelmap._stale(path, store))      # a store without the sets cannot texture it
+            for sid in modelmap.OWN_SETS:
+                os.makedirs(os.path.join(store, sid, "1k"))
+                with open(os.path.join(store, sid, "1k", "albedo.webp"), "wb") as f:
+                    f.write(b"RIFFwebp")
+            self.assertTrue(modelmap._stale(path, store))
+            modelmap.ensure_own(t, "own_box_42x14x43_303030", store)
+            with open(path, "rb") as f:
+                self.assertIn(b"baseColorTexture", f.read())
+            self.assertFalse(modelmap._stale(path, store))
+            self.assertFalse(modelmap._stale(path, None))
+
     def test_a_store_gltf_of_another_version_is_outdated(self):
         with tempfile.TemporaryDirectory() as t:
             src, dst = os.path.join(t, "lib", "m.gltf"), os.path.join(t, "store", "m.gltf")

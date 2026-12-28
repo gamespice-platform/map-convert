@@ -374,7 +374,7 @@ def _write_own(folder, ident, kind, w, h, d, colour, textures=None):
 
 def _stale(path, textures):
     """True when the glb at `path` is missing or cannot be read (cut short, or no bufferViews: a generator of
-    2026-12-14 left some), or is older than OWN_GEN while a PBR store is there to texture it."""
+    2026-12-14 left some), or is older than OWN_GEN or untextured while a PBR store is there to texture it."""
     if not os.path.isfile(path):
         return True
     with open(path, "rb") as f:
@@ -384,7 +384,11 @@ def _stale(path, textures):
         js = f.read(struct.unpack_from("<I", head, 12)[0])
     if b'"bufferViews"' not in js:
         return True
-    return bool(textures) and OWN_GEN.encode() not in js
+    if not textures:
+        return False
+    # one written where no PBR store was at hand is of this generation, and flat
+    flat = b'"baseColorTexture"' not in js and all(os.path.isfile(os.path.join(textures, s, "1k", "albedo.webp")) for s in OWN_SETS)
+    return flat or OWN_GEN.encode() not in js
 
 
 def set_id(model, size, colour):

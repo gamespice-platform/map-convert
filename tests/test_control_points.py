@@ -7,7 +7,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from gsbsp import controlpoints, units  # noqa: E402
+from gsbsp import controlpoints, movers, units  # noqa: E402
 
 S = units.VISUAL
 
@@ -39,6 +39,34 @@ class ControlPoints(unittest.TestCase):
         # a team with an enabled spawn keeps ignoring its disabled ones
         spawns = controlpoints.team_spawns(bsp([red, spawn("2", "5 0 0"), spawn("3", "1 0 0")]))
         self.assertEqual(len([x for x in spawns if x["team"] == "red"]), 1)
+
+    def test_spawns_of_a_later_point_wait_for_it(self):
+        # a point line held 2 . 3: each side starts at its own end, the spawns at the others are for later
+        ents = [cp(1, "0 0 0", owner="3", target="blue_end"), cp(2, "500 0 0", owner="0", target="mid"), cp(3, "1000 0 0", owner="2", target="Red_End"),
+                dict(spawn("2", "1100 0 0"), controlpoint="red_end"), dict(spawn("2", "100 0 0"), controlpoint="mid"),
+                dict(spawn("3", "-100 0 0"), controlpoint="blue_end"), dict(spawn("3", "900 0 0"), controlpoint="mid"), spawn("3", "-50 0 0")]
+        self.assertEqual(controlpoints.start_spawns(ents), {3: "2", 5: "3", 7: "3"})
+        self.assertEqual([p["owner"] for p in controlpoints.points(bsp(ents))], ["red", "", "blue"])
+
+    def test_the_farthest_point_held_is_where_a_side_starts(self):
+        # a side that holds every point has its own end at the highest number, so it starts at the first one to be attacked
+        ents = [cp(0, "0 0 0", owner="2", target="a"), cp(1, "500 0 0", owner="2", target="b"),
+                dict(spawn("2", "0 0 0"), controlpoint="a"), dict(spawn("2", "500 0 0"), controlpoint="b"), spawn("3", "900 0 0")]
+        self.assertEqual(controlpoints.start_spawns(ents), {2: "2", 4: "3"})
+
+    def test_a_map_in_stages_starts_with_the_first(self):
+        stage = lambda name, points, priority: {"classname": "team_control_point_round", "targetname": name, "cpr_cp_names": points,
+                                                "cpr_priority": priority, "cpr_restrict_team_cap_win": "2"}
+        ents = [cp(0, "0 0 0", owner="2", target="a"), cp(1, "500 0 0", owner="2", target="b"), stage("late", "b", "1"), stage("early", "a", "5"),
+                dict(spawn("3", "1 0 0"), round_bluespawn="early"), dict(spawn("2", "2 0 0"), round_redspawn="early"),
+                dict(spawn("3", "3 0 0"), round_bluespawn="late"), dict(spawn("0", "4 0 0"), controlpoint="a"), spawn("2", "5 0 0")]
+        self.assertEqual(controlpoints.start_spawns(ents), {4: "3", 5: "2", 7: "2"})
+
+    def test_spawns_and_points_reach_the_runtime(self):
+        ents = [cp(1, "0 0 0", target="a"), dict(spawn("2", "0 0 0"), controlpoint="a", StartDisabled="1"), {"classname": "info_player_start", "origin": "0 0 0"}]
+        got = movers.generic(bsp(ents), owners={})
+        self.assertEqual([r["entity"] for r in got], [0, 1])
+        self.assertEqual(got[1]["keys"], {"TeamNum": "2", "controlpoint": "a", "StartDisabled": "1"})
 
     def test_fields_and_metres(self):
         pts = controlpoints.points(bsp([cp(1, "100 200 300", "A", "2"), cp(2, "0 0 0", "B", "3")]))

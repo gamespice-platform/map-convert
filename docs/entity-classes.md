@@ -54,6 +54,7 @@ What a class becomes:
 | `func_illusionary` | 53 | a brush that is drawn and never solid (foliage, light shafts, fake walls); one painted with water is water | `drawn` |  |
 | `logic_auto` | 53 | fires outputs when the map starts | `data`: logic | `GSMapAuto` |
 | `func_door_rotating` | 52 | a hinged door: turns `distance` degrees about its origin's axis at `speed` | `mover` |  |
+| `info_player_teamspawn` | 52 | a spawn of one team | `point`: in use only while its point or stage is, as the map says | `GSMapTeamSpawn` |
 | `trigger_multiple` | 52 | fires outputs each time a body enters, then waits `wait` seconds | `volume` | `GSMapTrigger` |
 | `trigger_push` | 50 | pushes a body inside along `pushdir` at `speed` | `volume` |  |
 | `func_physbox` | 48 | a brush simulated as a physics object; drawn and solid where it rests, not simulated | `world` |  |

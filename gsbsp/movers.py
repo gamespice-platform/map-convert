@@ -637,8 +637,12 @@ def links(bsp):
     return out
 
 
+# Point classes the runtime also reads as entities: which spawns a side uses follows the points it holds.
+LIVE_POINTS = ("info_player_teamspawn", "team_control_point", "dod_control_point")
+
+
 def generic(bsp, owners=None):
-    """Entities kept as data: treatment `data` or undecided. {entity, classname, targetname,
+    """Entities kept as data: treatment `data` or undecided, and LIVE_POINTS. {entity, classname, targetname,
     target, origin, model, treatment, keys}; `keys` is every key but the outputs and origin."""
     from . import classes, mesh
     owners = owners if owners is not None else mesh.model_entities(bsp)
@@ -648,7 +652,7 @@ def generic(bsp, owners=None):
     for i, e in enumerate(bsp.entities):
         cls = e.get("classname", "")
         t = classes.treatment(cls)[0]
-        if t not in (None, "data"):
+        if t not in (None, "data") and cls not in LIVE_POINTS:
             continue
         p = reader.entity_vec(e)
         out.append({"entity": i, "classname": cls, "targetname": e.get("targetname", ""),

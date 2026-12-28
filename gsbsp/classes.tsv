@@ -66,6 +66,7 @@ func_detail_blocker	dropped	stops detail sprites (grass) in a volume; no detail 
 env_embers	dropped	a particle volume of embers -- effects	
 env_bubbles	dropped	a particle volume of bubbles -- effects	
 color_correction_volume	data	a colour grade inside a volume; its lookup file is the source's own and never shipped	
+info_player_teamspawn	point	a spawn of one team -- in use only while its point or stage is, as the map says	GSMapTeamSpawn
 info_player_terrorist	point	a spawn of one team	
 info_player_counterterrorist	point	a spawn of the other team	
 info_player_start	point	a spawn	

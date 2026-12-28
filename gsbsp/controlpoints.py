@@ -109,21 +109,103 @@ def fit_owners(points):
         line[-1]["owner"] = ""
 
 
+def start_spawns(entities):
+    """The numbers of the `info_player_teamspawn` entities in use when a round starts, with the side (`TeamNum`) each serves then: {entity: "2" | "3"}.
+    The rule is the source game's: a spawn that names a point (`controlpoint`) is for later, when its side has taken that point, and only the
+    ones of the farthest point a side holds from its own end of the line are in use. A map played in stages (`team_control_point_round`)
+    uses the spawns that name the first stage or one of its points, and no others. gs-map's `GSMapSpawnStages` does the same at run time."""
+    points = {str(e.get("targetname", "")).lower(): e for e in entities if e.get("classname") == "team_control_point"}
+    rounds = [e for e in entities if e.get("classname") == "team_control_point_round"]
+    spawns = [(i, e) for i, e in enumerate(entities) if e.get("classname") == "info_player_teamspawn"]
+    held = lambda p: str(p.get("point_default_owner", "")).strip()
+    point_of = lambda e: points.get(str(e.get("controlpoint", "")).strip().lower())
+    out = {}
+    if rounds:
+        rounds.sort(key=lambda r: -_num(r, "cpr_priority"))
+        first = next((r for r in rounds if not _won(r, points, held)), rounds[-1])
+        name, here = str(first.get("targetname", "")).strip().lower(), _round_points(first, points)
+        for i, e in spawns:
+            named = lambda key: name and str(e.get(key, "")).strip().lower() == name
+            p = point_of(e)
+            if p is not None and any(p is q for q in here):
+                out[i] = held(p)
+            elif named("round_bluespawn"):
+                out[i] = "3"
+            elif named("round_redspawn"):
+                out[i] = "2"
+    else:
+        line = sorted(points.values(), key=lambda p: _num(p, "point_index"))
+        farthest = {t: _farthest(t, line, held, [point_of(e) for _i, e in spawns if _team(e) == t]) for t in TEAMSPAWN_TEAMS}
+        for i, e in spawns:
+            p = point_of(e)
+            if (p is None and str(e.get("StartDisabled", "0")).strip() != "1") or (p is not None and p is farthest.get(_team(e))):
+                out[i] = _team(e)
+    return {i: t for i, t in out.items() if t in TEAMSPAWN_TEAMS}
+
+
+def _team(e):
+    return str(e.get("TeamNum", "")).strip()
+
+
+def _num(e, key):
+    try:
+        return float(e.get(key, 0) or 0)
+    except ValueError:
+        return 0.0
+
+
+def _farthest(team, line, held, at):
+    """The last point before one `team` does not hold that is in `at`, walking `line` from the end the team owns; None when it owns neither."""
+    if not line:
+        return None
+    if held(line[-1]) == team:
+        line = line[::-1]
+    elif held(line[0]) != team:
+        return None
+    best = line[0]
+    for p in line:
+        if held(p) != team:
+            break
+        if any(p is q for q in at):
+            best = p
+    return best
+
+
+def _round_points(r, points):
+    return [points[n] for n in str(r.get("cpr_cp_names", "")).lower().split() if n in points]
+
+
+def _won(r, points, held):
+    """A stage with every point in the hands of a side that may win it is over; restriction 1 lets neither side win by capturing."""
+    here, cannot = _round_points(r, points), str(r.get("cpr_restrict_team_cap_win", "0")).strip()
+    if not here:
+        return True
+    owners = {held(p) for p in here}
+    return cannot != "1" and len(owners) == 1 and owners <= set(TEAMSPAWN_TEAMS) and cannot not in owners
+
+
 def team_spawns(bsp, scale=units.VISUAL, y0=0.0):
     """The map's two-sided player spawns, {origin (Godot axes, metres), team}: `info_player_teamspawn` by
-    TeamNum and the terrorist/counter-terrorist and axis/allies classes. A spawn the map starts disabled is left out,
+    TeamNum and the terrorist/counter-terrorist and axis/allies classes. Only the spawns in use when the round starts (`start_spawns`),
     unless that would leave a team with none (attack/defend maps such as Gold Rush enable one side's spawns by
-    stage logic; the disabled ones still say where that side starts)."""
-    on, off = [], []
-    for e in bsp.entities:
+    stage logic): then the team's others stand in, those the map starts enabled first."""
+    started = start_spawns(bsp.entities)
+    ranks = ([], [], [])
+    for i, e in enumerate(bsp.entities):
         c = e.get("classname", "")
-        side = TEAMSPAWN_TEAMS.get(str(e.get("TeamNum", "")).strip()) if c == "info_player_teamspawn" else SPAWN_SIDES.get(c)
-        if side is None:
-            continue
-        spawn = {"origin": _at(reader.entity_vec(e), scale, y0), "team": side}
-        (off if str(e.get("StartDisabled", "0")).strip() == "1" else on).append(spawn)
-    have = {s["team"] for s in on}
-    return on + [s for s in off if s["team"] not in have]
+        off = str(e.get("StartDisabled", "0")).strip() == "1"
+        if c == "info_player_teamspawn":
+            side = TEAMSPAWN_TEAMS.get(started.get(i, _team(e)))
+            rank = 0 if i in started else (2 if off else 1)
+        else:
+            side, rank = SPAWN_SIDES.get(c), 2 if off else 0
+        if side is not None:
+            ranks[rank].append({"origin": _at(reader.entity_vec(e), scale, y0), "team": side})
+    out = []
+    for group in ranks:
+        have = {s["team"] for s in out}
+        out += [s for s in group if s["team"] not in have]
+    return out
 
 
 def _at(p, scale, y0):

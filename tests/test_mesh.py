@@ -255,6 +255,14 @@ class RoundTrip(unittest.TestCase):
         self.assertNotIn('": ', text)
         self.assertEqual(json.loads(text), doc)
 
+    def test_sky3d_is_a_room_or_absent(self):
+        # a null passes a reader's `get("sky3d", {})` and breaks what it does next: Zombie Zone lost every map effect to one
+        m = mesh.build(load())
+        self.assertIsNone(m.sky)
+        self.assertNotIn("sky3d", mesh.manifest(m))
+        m.sky = {"room": [[0, 0, 0], [1, 1, 1]]}
+        self.assertEqual(mesh.manifest(m)["sky3d"], m.sky)
+
 
 class Fixture(unittest.TestCase):
     def test_the_godot_fixture_is_current(self):

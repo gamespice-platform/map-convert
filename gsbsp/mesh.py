@@ -1101,11 +1101,13 @@ def _stretched(tri, ti, tw, th):
 # --- writing ------------------------------------------------------------------------------
 
 def manifest(mesh, credit=None, name=None):
+    # A map without a 3D skybox room has no `sky3d` key: a null got past readers' `get("sky3d", {})` and broke them.
+    sky = {} if mesh.sky is None else {"sky3d": mesh.sky}
     return {"format": FORMAT, "version": VERSION if mesh.atlas is not None or mesh.ambient else 1, "name": name,
             "units": {"length": "metres", "metres_per_unit": mesh.scale, "y0": mesh.y0,
                       "axes": "Godot (x, z, -y) of the map's", "vertex": LAYOUT,
                       "uv": "source texture coordinate / source texture size"},
-            "source": mesh.source, "credit": credit or {}, "counts": mesh.counts(), "sky3d": mesh.sky,
+            "source": mesh.source, "credit": credit or {}, "counts": mesh.counts(), **sky,
             "skipped": dict(sorted(mesh.skipped.items())), "notes": mesh.notes}
 
 

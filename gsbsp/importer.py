@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-from . import environment, intermediate, licence, mesh, models, movers, props, reader, scripts, standins, units
+from . import barriers, environment, intermediate, licence, mesh, models, movers, props, reader, scripts, standins, units
 
 DEFAULT_ROOT = os.path.expanduser(os.environ.get("GSBSP_RAW_ROOT", "~/mapsrc"))
 
@@ -64,7 +64,7 @@ def store_raw(bsp, name, game, credit=None, root=None, pak=False, scale=units.VI
     extra = {"movers": movers.movers(bsp, scale, y0), "volumes": movers.volumes(bsp, scale, y0),
              "destinations": movers.destinations(bsp, scale, y0), "spawns": movers.spawns(bsp, scale, y0), "links": movers.links(bsp),
              "entities": movers.generic(bsp), "environment": environment.environment(bsp, scale, y0),
-             "sounds": environment.sounds(bsp, scale, y0)}
+             "sounds": environment.sounds(bsp, scale, y0), "barriers": barriers.barriers(bsp, scale, y0)}
     mesh.write(m, os.path.join(d, "mesh"), credit=credit, name=name, extra=extra)
     doc = intermediate.build(bsp, credit=credit or {}, faces=True, displacements=True, name=name, scale=scale)
     with open(os.path.join(d, "intermediate.json"), "w") as f:
@@ -109,7 +109,7 @@ def ship(bsp, name, prefix, credit=None, prop_table=None, scale=units.VISUAL, y0
              "destinations": movers.destinations(bsp, scale, y0), "spawns": movers.spawns(bsp, scale, y0), "entity_report": report,
              "links": movers.links(bsp), "entities": movers.generic(bsp),
              "environment": environment.environment(bsp, scale, y0), "sounds": environment.sounds(bsp, scale, y0),
-             "settings": mapcfg.defaults(store.commands(bsp.entities)),
+             "barriers": barriers.barriers(bsp, scale, y0), "settings": mapcfg.defaults(store.commands(bsp.entities)),
              "scripts": scripts.analyse(bsp.entities)}
     doc = mesh.write(m, prefix, credit=credit, name=name, extra=extra)
     outdir = os.path.dirname(os.path.abspath(prefix))

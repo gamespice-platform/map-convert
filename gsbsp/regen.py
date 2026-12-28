@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-from . import classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
+from . import barriers, classes, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
 
 
 def _json(path):
@@ -79,6 +79,9 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
     cps = controlpoints.points(bsp, scale=scale, y0=y0)
     if cps:
         extra["control_points"] = cps
+    bars = barriers.barriers(bsp, scale, y0)
+    if bars:
+        extra["barriers"] = bars
     keep = mesh.crop_keep(crop)
     if keep is not None:
         extra = _cropped(extra, keep)

@@ -298,10 +298,10 @@ What a class becomes:
 | `func_flag_alert` |  | a volume that announces the flag carrier | `data` |  |
 | `func_nobuild` |  | a volume where engineers may not build | `data`: the converted game has no buildings |  |
 | `func_respawnflag` |  | a volume that returns a flag dropped inside it | `data` |  |
-| `func_respawnroom` |  | a Team Fortress 2 spawn room: which team it belongs to and whose visualizers it feeds | `data`: nothing is changed for a player inside |  |
-| `func_respawnroomvisualizer` |  | the team barrier drawn over a spawn room's door, solid to the other team only | `data`: left out of the world, so it never blocks the owning team; the other team is not stopped |  |
-| `func_team_wall` |  | a Day of Defeat: Source wall solid to one team only | `data`: left out of the world, so it stops nobody |  |
-| `func_teamblocker` |  | a Day of Defeat: Source wall solid to one team only | `data`: left out of the world, so it stops nobody |  |
+| `func_respawnroom` |  | a Team Fortress 2 spawn room: which team it belongs to and whose visualizers it feeds | `data`: its SetTeam input re-aims those barriers; nothing is changed for a player inside |  |
+| `func_respawnroomvisualizer` |  | the team barrier over a spawn room's door, solid to the other team only | `data`: left out of the world and recorded in `barriers`; the runtime stops the other team there in games that give it a team layer |  |
+| `func_team_wall` |  | a Day of Defeat: Source wall solid to one team only | `data`: left out of the world and recorded in `barriers`; the runtime stops that team in games that give it a team layer |  |
+| `func_teamblocker` |  | a Day of Defeat: Source wall solid to one team only | `data`: left out of the world and recorded in `barriers`; the runtime stops that team in games that give it a team layer |  |
 | `game_end` |  | ends the match on input | `data` |  |
 | `game_intro_viewpoint` |  | a camera of the original game's class menu | `point` |  |
 | `game_ragdoll_manager` |  | a limit on bodies left lying | `data` |  |

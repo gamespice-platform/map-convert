@@ -1,7 +1,7 @@
 # class or prefix*	state (works|partial|dropped|not needed)	what happens today	proof
 # Only classes whose state the runtime's component tables do not already say. Read by tools/io_inventory.py.
-func_respawnroom	partial	Its brush is not made; spawns come from the spawn points, with their team. A door trigger inside it works as any trigger.	-
-func_respawnroomvisualizer	partial	Never blocks its own team, and does not stop the enemy either. It is not drawn.	-
+func_respawnroom	partial	Gives its team to its door barriers, and SetTeam re-aims them. Spawns come from the spawn points. Resupply and weapon rules inside it are not carried.	gs-map io_round_demo
+func_respawnroomvisualizer	works	Solid to the other team only, in games that use team layers. It is not drawn.	gs-map io_round_demo
 func_regenerate	partial	The importer reads the brush and its side as a volume and the game's pickups stand in for the cabinet.	-
 func_nobuild	not needed	Only matters to a class that builds.	-
 func_capturezone	partial	The importer turns it into the flag's capture place; the game raises OnCapture. A zone moved or switched during a round is not followed.	gs-map examples/io_round_demo
@@ -17,8 +17,8 @@ dod_bomb_dispenser	dropped	No charge to take.	-
 dod_scoring	dropped	The game has its own scoring.	-
 dod_location	not needed	A name for the radio messages.	-
 info_doddetect	not needed	A marker for the original game.	-
-func_team_wall	partial	Never blocks its own team, and does not stop the enemy either.	-
-func_teamblocker	partial	Never blocks its own team, and does not stop the enemy either.	-
+func_team_wall	works	Solid to the team it names only, in games that use team layers.	gs-map io_round_demo
+func_teamblocker	works	Solid to the team it names only, in games that use team layers; rides the mover it is parented to.	gs-map io_round_demo
 tf_gamerules	partial	Goal texts and respawn wave times are ignored.	-
 tf_logic_*	dropped	The mode it switches on is not played.	-
 team_train_watcher	dropped	A payload cart is not pushed by players.	-

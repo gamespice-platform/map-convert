@@ -6,8 +6,8 @@ The state is read from code: `works` means the converter or the runtime handles 
 
 | State | Classes |
 |---|---:|
-| works | 175 |
-| partial | 56 |
+| works | 178 |
+| partial | 53 |
 | dropped | 95 |
 | not needed | 7 |
 
@@ -28,9 +28,9 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `water_lod_control` | 35 | 16 | 163 | 12 | works | Converted as a point of data. | `classes.tsv` |
 | `trigger_multiple` | 46 | 5 | 133 | 8 | partial | Runs in the map's logic, but ignores touchtest. | `GSMapTrigger` |
 | `func_regenerate` | 50 |  |  |  | partial | The importer reads the brush and its side as a volume and the game's pickups stand in for the cabinet. | - |
-| `func_respawnroom` | 49 |  |  |  | partial | Its brush is not made; spawns come from the spawn points, with their team. A door trigger inside it works as any trigger. | - |
+| `func_respawnroom` | 49 |  |  |  | partial | Gives its team to its door barriers, and SetTeam re-aims them. Spawns come from the spawn points. Resupply and weapon rules inside it are not carried. | gs-map io_round_demo |
 | `func_door` | 47 | 1 | 74 | 10 | partial | Runs in the map's logic, but ignores alpha. | `GSMapMoverNode` |
-| `func_respawnroomvisualizer` | 48 |  |  |  | partial | Never blocks its own team, and does not stop the enemy either. It is not drawn. | - |
+| `func_respawnroomvisualizer` | 48 |  |  |  | works | Solid to the other team only, in games that use team layers. It is not drawn. | gs-map io_round_demo |
 | `env_tonemap_controller` | 33 | 13 | 28 | 11 | partial | Runs in the map's logic, but ignores settonemaprate. | `GSMapTonemap` |
 | `item_ammopack_medium` | 46 |  | 1 |  | works | Converted as a point of data. | `classes.tsv` |
 | `env_soundscape` | 26 | 19 | 44 | 8 | works | Runs in the map's logic. | `GSMapSoundscape` |
@@ -77,7 +77,7 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `func_capturezone` | 20 |  |  |  | partial | The importer turns it into the flag's capture place; the game raises OnCapture. A zone moved or switched during a round is not followed. | gs-map examples/io_round_demo |
 | `logic_timer` | 10 | 8 | 72 | 7 | works | Runs in the map's logic. | `GSMapTimer` |
 | `env_sun` | 8 | 10 | 51 | 8 | works | Converted as a point of data. | `classes.tsv` |
-| `func_team_wall` |  | 18 |  |  | partial | Never blocks its own team, and does not stop the enemy either. | - |
+| `func_team_wall` |  | 18 |  |  | works | Solid to the team it names only, in games that use team layers. | gs-map io_round_demo |
 | `env_fire` |  | 17 | 46 | 3 | works | Runs in the map's logic. | `GSMapEffect` |
 | `func_door_rotating` | 11 | 6 | 38 | 10 | works | Runs in the map's logic. | `GSMapMoverNode` |
 | `prop_dynamic_override` | 10 | 7 | 35 | 3 | works | Runs in the map's logic. | `GSMapPropDynamic` |
@@ -172,7 +172,7 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `entity_spawn_point` | 1 |  |  |  | dropped | Kept as data; nothing runs it. | `classes.tsv` |
 | `func_flag_alert` | 1 |  |  |  | dropped | No warning is given. | - |
 | `func_respawnflag` | 1 |  |  |  | dropped | A flag dropped there returns after its usual time. | - |
-| `func_teamblocker` |  | 1 |  |  | partial | Never blocks its own team, and does not stop the enemy either. | - |
+| `func_teamblocker` |  | 1 |  |  | works | Solid to the team it names only, in games that use team layers; rides the mover it is parented to. | gs-map io_round_demo |
 | `headless_hatman` | 1 |  |  |  | dropped | Kept as data; nothing runs it. | `classes.tsv` |
 | `obj_sentrygun` | 1 |  |  |  | dropped | Kept as data; nothing runs it. | `classes.tsv` |
 | `obj_teleporter` | 1 |  |  |  | dropped | Kept as data; nothing runs it. | `classes.tsv` |
@@ -393,7 +393,6 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `func_areaportal.close` | 2 |
 | `func_button.pressout` | 2 |
 | `func_occluder.deactivate` | 2 |
-| `func_respawnroom.setteam` | 2 |
 | `func_rot_button.pressin` | 2 |
 | `func_rot_button.pressout` | 2 |
 | `func_water_analog.setposition` | 2 |

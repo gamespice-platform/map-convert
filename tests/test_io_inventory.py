@@ -28,7 +28,7 @@ class Inventory(unittest.TestCase):
 
     def test_curated_row_wins_and_prefix_applies(self):
         table = inv.curated()
-        self.assertEqual(inv.state_of("func_respawnroomvisualizer", table, set())[0], "partial")
+        self.assertEqual(inv.state_of("func_respawnroom", table, set())[0], "partial")
         self.assertEqual(inv.state_of("tf_logic_koth", table, set())[0], "dropped")
 
     def test_unanswered_input_makes_a_class_partial(self):

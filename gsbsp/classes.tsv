@@ -249,8 +249,8 @@ info_observer_point	point	a spectator camera spot of the original game -- the co
 team_control_point	point	a Team Fortress 2 capture point -- the importer reads its index, name and owner into the objective markers	
 team_control_point_master	data	the Team Fortress 2 control point round rules -- the converted game runs its own mode	
 func_regenerate	volume	a Team Fortress 2 resupply cabinet -- the importer reads its brush box into the resupply volumes	
-func_respawnroom	data	a Team Fortress 2 spawn room: which team it belongs to and whose visualizers it feeds -- nothing is changed for a player inside	
-func_respawnroomvisualizer	data	the team barrier drawn over a spawn room's door, solid to the other team only -- left out of the world, so it never blocks the owning team; the other team is not stopped	
+func_respawnroom	data	a Team Fortress 2 spawn room: which team it belongs to and whose visualizers it feeds -- its SetTeam input re-aims those barriers; nothing is changed for a player inside	
+func_respawnroomvisualizer	data	the team barrier over a spawn room's door, solid to the other team only -- left out of the world and recorded in `barriers`; the runtime stops the other team there in games that give it a team layer	
 func_nobuild	data	a volume where engineers may not build -- the converted game has no buildings	
 func_capturezone	data	the zone a flag is captured in -- the importer reads its place and team into the flag homes; the game raises its OnCapture outputs	
 item_teamflag	point	the flag of a capture-the-flag map -- the importer reads its place and team into the flag homes; the game raises its OnPickup, OnDrop, OnReturn and OnCapture outputs	
@@ -258,8 +258,8 @@ trigger_capture_area	data	the brush a control point is captured in -- the import
 team_control_point_round	data	one stage of a multi-stage control point map -- its outputs run; the game plays every point in one round	
 func_respawnflag	data	a volume that returns a flag dropped inside it	
 func_flag_alert	data	a volume that announces the flag carrier	
-func_team_wall	data	a Day of Defeat: Source wall solid to one team only -- left out of the world, so it stops nobody	
-func_teamblocker	data	a Day of Defeat: Source wall solid to one team only -- left out of the world, so it stops nobody	
+func_team_wall	data	a Day of Defeat: Source wall solid to one team only -- left out of the world and recorded in `barriers`; the runtime stops that team in games that give it a team layer	
+func_teamblocker	data	a Day of Defeat: Source wall solid to one team only -- left out of the world and recorded in `barriers`; the runtime stops that team in games that give it a team layer	
 dod_control_point	point	a Day of Defeat: Source flag -- the importer reads its name, order and owner into the objective markers	
 dod_control_point_master	data	the Day of Defeat: Source round rules -- the converted game runs its own mode	
 dod_capture_area	data	the brush a Day of Defeat: Source flag is captured in -- the importer reads its point and time	

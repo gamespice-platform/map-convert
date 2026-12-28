@@ -82,24 +82,29 @@ mk.box(p, (0.03, -0.045, 1.5), (0.02, 0.03, 0.14), dark)
 mk.cyl(p, (0, 0, 1.85), 0.02, 0.3, grey, verts=8)
 mk.finish(p, "dm_conduitswitch", out("dm_conduitswitch"))
 
-# Flat litter: bags, boards and scraps spread low over a 4 x 1.4 m strip.
+# Flat litter: crushed cartons, bags, boards and scraps spread low over a 4 x 1.4 m strip. The bags are few, crumpled and of
+# three greys: nine alike flattened black balls read as black discs on the floor (zs_verystill, zs_lens, 2026-12-28).
 p = mk.fresh()
 rnd = random.Random(7)
-bag = mk.mat("litter_bag", (0.1, 0.1, 0.11), 0.4)
+bags = [mk.mat("litter_bag", (0.2, 0.2, 0.21), 0.7), mk.mat("litter_bag_grey", (0.38, 0.38, 0.37), 0.8),
+        mk.mat("litter_bag_pale", (0.55, 0.54, 0.5), 0.85)]
 board = mk.mat("litter_board", (0.45, 0.35, 0.22), 0.9)
 paper = mk.mat("litter_paper", (0.6, 0.57, 0.5), 0.9)
-for i in range(9):
-    x, y = -1.7 + i * 0.42 + rnd.uniform(-0.1, 0.1), rnd.uniform(-0.45, 0.45)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.2, location=(x, y, 0.08))
+for i in range(6):
+    x, y = -1.6 + i * 0.62 + rnd.uniform(-0.15, 0.15), rnd.uniform(-0.45, 0.45)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.15, location=(x, y, 0.07))
     o = bpy.context.object
-    o.scale = (1.0 + rnd.uniform(0, 0.4), 0.9, 0.45)
-    o.data.materials.append(bag)
+    for v in o.data.vertices:
+        v.co *= rnd.uniform(0.72, 1.15)
+    o.scale = (rnd.uniform(0.8, 1.5), rnd.uniform(0.6, 1.0), rnd.uniform(0.45, 0.65))
+    o.rotation_euler = (0, 0, rnd.uniform(0, 3.0))
+    o.data.materials.append(bags[i % 3])
     p.append(o)
 for i in range(5):
-    mk.box(p, (rnd.uniform(-1.6, 1.6), rnd.uniform(-0.5, 0.5), 0.02), (rnd.uniform(0.6, 1.0), 0.12, 0.03), board,
+    mk.box(p, (rnd.uniform(-1.6, 1.6), rnd.uniform(-0.5, 0.5), 0.02 + i * 0.005), (rnd.uniform(0.6, 1.0), 0.12, 0.03), board,
            rot=(0, 0, rnd.uniform(-1.0, 1.0)))
 for i in range(8):
-    mk.box(p, (rnd.uniform(-1.9, 1.9), rnd.uniform(-0.65, 0.65), 0.01), (0.2, 0.15, 0.01), paper,
+    mk.box(p, (rnd.uniform(-1.9, 1.9), rnd.uniform(-0.65, 0.65), 0.006 + i * 0.002), (0.2, 0.15, 0.01), paper,
            rot=(0, 0, rnd.uniform(0, 3.0)))
 mk.finish(p, "dm_litterflat", out("dm_litterflat"))
 

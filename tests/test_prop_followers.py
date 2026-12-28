@@ -35,6 +35,23 @@ def entities():
     ]
 
 
+class BrushBsp(FakeBsp):
+    """Brush models as {index: (mins, maxs, drawn)}."""
+    def __init__(self, entities, brushes):
+        super().__init__(entities)
+        self.models = [None] * (max(brushes) + 1)
+        self._brushes = brushes
+
+    def model_bounds(self, mi):
+        return self._brushes[mi][:2]
+
+    def model_faces(self, mi):
+        return [mi]
+
+    def face_material(self, f):
+        return ("METAL/DOOR", 0) if self._brushes[f][2] else ("TOOLS/TOOLSINVISIBLE", 0)
+
+
 class Followers(unittest.TestCase):
     def test_parent_chain_reaches_the_mover_through_still_parents(self):
         self.assertEqual(movers.followers(entities()), {2: 1, 3: 1, 4: 1})
@@ -71,6 +88,27 @@ class Followers(unittest.TestCase):
         shaped = {DOOR: {"stand_in": "lib/door", "centre": [0.0, 0.0, 0.0], "base": 0.0, "turns": 0, "size": 3.3}}
         drawn = standins.placements(FakeBsp(ents), shaped=shaped, packed={})
         self.assertEqual([(round(r["at"][0], 2), r.get("solid")) for r in drawn], [(2.44, 6)])
+
+    def test_a_door_nobody_sees_wears_the_leaf_its_prop_was(self):
+        """cp_station and cp_glacier: the door brush is hidden and an animated prop was the door the player saw."""
+        def door(name, model, **more):
+            return dict({"classname": "func_door", "targetname": name, "model": model}, **more)
+
+        def leaf(name, x):
+            return {"classname": "prop_dynamic", "targetname": name, "model": DOOR, "origin": "%d 0 0" % x}
+        opens = "\n".join("%s,Open,,0,-1" % d for d in ("a", "b", "c", "d"))
+        plays = "\n".join("%s,SetAnimation,open,0,-1" % p for p in ("pa", "pb", "pc", "pd", "frame"))
+        ents = [{"classname": "worldspawn"}, door("a", "*1"), door("b", "*2"), door("c", "*3"),
+                door("d", "*4", rendermode="10"), leaf("pa", 0), leaf("pb", 500), leaf("pc", 1000), leaf("pd", 1500),
+                leaf("frame", 8), {"classname": "logic_relay", "OnTrigger": opens + "\n" + plays}]
+        brushes = {1: ([-64, -4, 0], [64, 4, 128], False), 2: ([496, -64, 0], [504, 64, 128], False),
+                   3: ([936, -4, 0], [1064, 4, 128], True), 4: ([1436, -4, 0], [1564, 4, 128], True)}
+        out = {r["follows"]: r for r in standins.placements(BrushBsp(ents, brushes), shaped={}, packed={})}
+        self.assertEqual(sorted(out), [1, 2, 4], "one leaf per unseen door, none for the drawn one")
+        self.assertEqual([out[i]["yaw"] for i in (1, 2, 4)], [0.0, 90.0, 0.0], "along the brush's long side")
+        self.assertEqual(out[1]["bounds"]["box"], [2.438, 2.438, 0.152])
+        self.assertEqual(out[2]["at"], [9.525, 0.0, 0.0])
+        self.assertTrue(all(r["leaf"] and "solid" not in r for r in out.values()))
 
 
 if __name__ == "__main__":

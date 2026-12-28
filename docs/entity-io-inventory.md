@@ -6,8 +6,8 @@ The state is read from code: `works` means the converter or the runtime handles 
 
 | State | Classes |
 |---|---:|
-| works | 178 |
-| partial | 54 |
+| works | 179 |
+| partial | 53 |
 | dropped | 94 |
 | not needed | 7 |
 
@@ -68,7 +68,7 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `game_round_win` | 24 |  |  |  | works | Runs in the map's logic. | `GSMapGameRules` |
 | `point_viewcontrol` | 1 | 22 | 91 |  | works | Runs in the map's logic. | `GSMapViewControl` |
 | `prop_physics` | 7 | 16 | 61 | 9 | partial | Runs in the map's logic, but ignores alpha, setparentattachment, skin, wake. | `GSMapBreakable` |
-| `func_tracktrain` | 11 | 12 | 44 | 5 | partial | Runs in the map's logic, but ignores setspeeddir, setspeeddiraccel. | `GSMapMoverNode` |
+| `func_tracktrain` | 11 | 12 | 44 | 5 | works | Runs in the map's logic. | `GSMapMoverNode` |
 | `logic_relay` | 17 | 6 | 36 | 6 | partial | Runs in the map's logic, but ignores lock, setoff. | `GSMapRelay` |
 | `info_target` | 14 | 8 | 107 | 7 | partial | Converted as a point of data. Ignores alpha, setparentattachment. | `classes.tsv` |
 | `dod_capture_area` |  | 22 |  |  | partial | The importer reads point and time; the game captures by radius and raises the outputs. Player counts and the brush's exact shape are not used. | tests/test_control_points.py, gs-map examples/io_round_demo |
@@ -429,8 +429,6 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `func_occluder.activate` | 1 |
 | `func_rotating.alpha` | 1 |
 | `func_rotating.stopatstartpos` | 1 |
-| `func_tracktrain.setspeeddir` | 1 |
-| `func_tracktrain.setspeeddiraccel` | 1 |
 | `func_water_analog.setspeed` | 1 |
 | `game_player_equip.` | 1 |
 | `game_text.settextcolor 0 255 0` | 1 |

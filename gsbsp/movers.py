@@ -141,6 +141,38 @@ def outputs(e):
     return out
 
 
+def openable_doors(entities, height_of):
+    """The `func_door*` entities that the map itself opens in play, for importers that run no outputs.
+
+    A door counts when some output sends it `Open` or `Toggle` (a spawn door's trigger, a setup
+    gate's timer), or when it opens on touch (spawnflag 1024) and is at least a player high:
+    `height_of(e)`, Hammer units. The height keeps bhop blocks, which are touch doors too.
+    """
+    opened = set()
+    for e in entities:
+        for o in outputs(e):
+            if o["input"].strip().lower() in ("open", "toggle"):
+                opened.add(o["target"].strip().lower())
+
+    def named(name):
+        if name.endswith("*"):
+            return False
+        return name in opened or any(t.endswith("*") and name.startswith(t[:-1]) for t in opened)
+
+    out = []
+    for e in entities:
+        if not e.get("classname", "").startswith("func_door"):
+            continue
+        name = e.get("targetname", "").strip().lower()
+        try:
+            flags = int(float(e.get("spawnflags", "0") or 0))
+        except ValueError:
+            flags = 0
+        if (name and named(name)) or (flags & 1024 and height_of(e) >= 72.0):
+            out.append(e)
+    return out
+
+
 def spawn_enabled(entities):
     """Lower-case targetnames a map switches on as it spawns and leaves on for the round.
 

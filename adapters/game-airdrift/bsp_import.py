@@ -52,6 +52,7 @@ import bsp_mechanics  # noqa: E402
 import bsp_props  # noqa: E402
 import stock_standins  # noqa: E402
 from gsbsp import controlpoints as _controlpoints  # noqa: E402
+from gsbsp import movers as _movers  # noqa: E402
 from gsbsp import lightmap as _lightmap, mood as _mood  # noqa: E402
 from gsbsp import teams as _teams  # noqa: E402
 from gsbsp import docboxes as _docboxes, materials as _gsmaterials, props as _gsprops, ramps as _ramps  # noqa: E402
@@ -4729,6 +4730,30 @@ def open_doors(bsp, specs):
     return opened
 
 
+def open_arena_doors(bsp):
+    """On a combat map, take out every door the map itself opens, and the props riding it.
+
+    This importer runs no outputs, so a spawn door (opened by its team trigger) was baked
+    solid and shut its team in. Returns how many doors went.
+    """
+    def height_of(e):
+        model = e.get("model", "")
+        if not model.startswith("*"):
+            return 0.0
+        lo, hi = bsp.model_bounds(int(model[1:]))
+        return hi[2] - lo[2]
+
+    doors = _movers.openable_doors(bsp.entities, height_of)
+    gone = {id(e) for e in doors}
+    names = {e.get("targetname", "").strip().lower() for e in doors} - {""}
+    names -= {e.get("targetname", "").strip().lower() for e in bsp.entities
+              if e.get("classname", "").startswith("func_door") and id(e) not in gone}
+    bsp.entities[:] = [e for e in bsp.entities if id(e) not in gone and not (
+        e.get("classname", "").startswith("prop_dynamic")
+        and e.get("parentname", "").split(",")[0].strip().lower() in names)]
+    return len(doors)
+
+
 def remove_geometry(bsp, specs):
     """Cut world geometry out of a map, where its zones file says to (`"remove"`).
 
@@ -4845,6 +4870,8 @@ def main(argv=None):
         print("  removed %d brush(es) and %d face(s) the zones file cuts out" % (gone_b, gone_f))
     if doc.get("open_doors"):
         print("  opened %d door(s) the zones file names" % open_doors(bsp, doc["open_doors"]))
+    if doc.get("kind") == "arena":
+        print("  opened %d door(s) the map opens in play" % open_arena_doors(bsp))
     # A "fake skybox" is a brush a mapper painted to look like sky -- a custom texture,
     # not `tools/toolsskybox`, so SKIP_MASK does not know it. Its pixels never ship, so
     # it came out as a pale prototype slab across the sky (surf_interference's white

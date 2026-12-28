@@ -5,7 +5,8 @@
 
 `FAIL <map>: <kind> N; ...` is breakage, `known <map>: <kind> N; ...` a quality gap a refill agent can work off. Kinds:
 spawns_few (fewer survivor spawns than the team), spawns_stacked (two within 0.5 m), spawns_in_solid (one inside an unrotated
-visible box), mode_bad, next_missing, no_end_area (exodus), no_zombie_spawns, world_missing, world_problems (check_worlds),
+visible box), starts_under_ground (a spawn, zombie start, post or cache on hidden
+collision with the terrain a metre or more over it; `import_bsp.py --spawns` moves them), mode_bad, next_missing, no_end_area (exodus), no_zombie_spawns, world_missing, world_problems (check_worlds),
 art_missing (a store model or PBR folder that is absent with no fallback); known: block_props (props drawn as blocks),
 movers_nogeo, stores_unchecked. Whether a map plays is the game's job: examples/headless_maps.tscn -- --map=<id>.
 """
@@ -45,6 +46,11 @@ def check_doc(doc, ids):
     fail["spawns_in_water"] = sum(1 for p in spawns for w in doc.get("water", [])
                                   if abs(p[0] - w["at"][0]) <= w["size"][0] / 2 and abs(p[2] - w["at"][2]) <= w["size"][2] / 2
                                   and w["at"][1] - w["size"][1] / 2 - 0.5 <= p[1] < w["at"][1] + w["size"][1] / 2 - 0.9)
+    if doc.get("terrain"):
+        sys.path.append(HERE)
+        import import_bsp
+        kind = import_bsp.ground_kind(doc, import_bsp.doc_heightfield(doc))
+        fail["starts_under_ground"] = sum(kind(p) == "buried" for p in spawns + doc.get("zombie_spawns", []) + doc.get("posts", []) + doc.get("caches", []))
     fail["mode_bad"] = int(doc.get("mode") not in MODES)
     fail["next_missing"] = int(bool(doc.get("next")) and doc["next"] not in ids)
     fail["no_end_area"] = int(doc.get("mode") == "exodus" and not doc.get("areas", {}).get("end"))

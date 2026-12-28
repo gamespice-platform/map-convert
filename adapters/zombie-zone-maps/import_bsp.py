@@ -1635,24 +1635,104 @@ def doc_heightfield(doc):
     return dterrain.Heightfield.decode(doc["terrain"])[0] if doc.get("terrain") else None
 
 
+def ground_kind(doc, hf=None):
+    """f(p): "drawn" when floor point `p` stands on ground a player sees (the terrain, or a visible box's top), "buried" when it
+    stands on hidden collision (nodraw, clip) with the terrain a metre or more over it, else "other" (a floor only the world mesh draws)."""
+    cells = collections.defaultdict(list)
+    for b in doc["boxes"]:
+        if b.get("visible") is False:
+            continue
+        (x, y, z), (sx, sy, sz) = b["at"], [v / 2 for v in b["size"]]
+        for i in range(int((x - sx) // 4), int((x + sx) // 4) + 1):
+            for j in range(int((z - sz) // 4), int((z + sz) // 4) + 1):
+                cells[i, j].append((x - sx, x + sx, z - sz, z + sz, y + sy))
+
+    def kind(p):
+        h = hf.height(p[0], p[2]) if hf else None
+        if h is not None and -0.6 < h - p[1] < 0.4:
+            return "drawn"
+        if any(c[0] <= p[0] <= c[1] and c[2] <= p[2] <= c[3] and -0.6 < c[4] - p[1] < 0.4 for c in cells.get((int(p[0] // 4), int(p[2] // 4)), ())):
+            return "drawn"
+        return "buried" if h is not None and h - p[1] >= 1.0 else "other"
+    return kind
+
+
+def surface_starts(doc, G, solids, hf=None):
+    """Moves every survivor spawn, zombie start, post and cache that is under the terrain, and a zombie start on undrawn ground
+    cut off from the team's, to the nearest drawn point of the team's ground. Returns {list name: count moved}.
+
+    A map's hidden brushes under its displacements carry nav floors too, and a start snapped onto them is a player inside the
+    hill or a horde that never arrives. The team's ground is the part most good survivor spawns stand on, else the one with
+    the most drawn points."""
+    kind = ground_kind(doc, hf)
+    part = lambda p: (lambda k: G.find(k) if k >= 0 else -1)(G.nearest(p[0], p[1], p[2], 2.0))
+    survivors, hints = doc["spawns"]["survivors"], doc.get("zombie_spawns", [])
+    lists = (("survivors", [e["at"] for e in survivors], 1.4, 0.1), ("zombie_spawns", hints, 2.0, 0.0),
+             ("posts", doc.get("posts", []), 6.0, 0.0), ("caches", doc.get("caches", []), 6.0, 0.0))
+    if not any(kind(p) == "buried" or (name == "zombie_spawns" and kind(p) == "other") for name, ats, _a, _l in lists for p in ats):
+        return {}
+    votes = collections.Counter(part(p) for p in lists[0][1] if kind(p) != "buried")
+    votes.pop(-1, None)
+    votes = votes or collections.Counter(G.find(i) for i, q in enumerate(G.pts) if kind(q) == "drawn")
+    if not votes:
+        return {}
+    main = votes.most_common(1)[0][0]
+    # Not a pool's floor either: a start there begins under water.
+    wet = [(w["at"], w["size"]) for w in doc.get("water", [])]
+    pts = [q for i, q in enumerate(G.pts) if G.find(i) == main and kind(q) == "drawn"
+           and not any(abs(q[0] - a[0]) <= z[0] / 2 and abs(q[2] - a[2]) <= z[2] / 2 and a[1] - z[1] / 2 - 0.5 <= q[1] < a[1] + z[1] / 2 - DEEP_WATER for a, z in wet)]
+    strict = LinkSolids.BODY_RADIUS + LinkSolids.BODY_MARGIN
+    moved = {}
+    for name, ats, apart, lift in lists:
+        for n, at in enumerate(ats):
+            k = kind(at)
+            if k != "buried" and not (name == "zombie_spawns" and k == "other" and part(at) != main):
+                continue
+            for q in sorted(pts, key=lambda q: math.dist(q, at)):
+                if all(math.hypot(q[0] - o[0], q[2] - o[2]) >= apart for m, o in enumerate(ats) if m != n) \
+                        and not solids.body_at(q, strict) and solids.ground_under(q, hf):
+                    ats[n] = [r3(q[0]), r3(q[1] + lift), r3(q[2])]
+                    moved[name] = moved.get(name, 0) + 1
+                    break
+        if name == "survivors":
+            for e, at in zip(survivors, ats):
+                e["at"] = at
+    if moved.get("survivors") and doc.get("mode") == "survival":
+        sp = lists[0][1]
+        doc["areas"]["start"] = [{"min": [r3(min(p[0] for p in sp) - 2), r3(min(p[1] for p in sp) - 0.5), r3(min(p[2] for p in sp) - 2)],
+                                  "max": [r3(max(p[0] for p in sp) + 2), r3(max(p[1] for p in sp) + 3), r3(max(p[2] for p in sp) + 2)]}]
+        if len(doc.get("route", [])) == 1:
+            doc["route"] = [list(sp[0])]
+    for name, count in moved.items():
+        print("  %s: %d under the ground or cut off on undrawn ground moved onto the team's ground" % (name, count))
+    return moved
+
+
 def spawns_only(argv):
-    """`--spawns[-check] <doc>`: move only the bad survivor spawns and zombie spawn hints of a committed
-    document (unstuck_spawns). The -check form writes nothing and returns 1 when any is bad."""
+    """`--spawns[-check] <doc>`: move only the bad survivor spawns and zombie spawn hints, and the starts under the
+    ground, of a committed document (unstuck_spawns, surface_starts). The -check form writes nothing and returns 1 when any is bad."""
     with open(argv[2]) as f:
         doc = json.load(f)
     survivors, hints = doc["spawns"]["survivors"], doc.get("zombie_spawns", [])
     hf, solids = doc_heightfield(doc), link_solids(doc, [])
     bad = bad_spawns(survivors, hints, solids, hf)
     name = doc.get("id", argv[2])
-    if not any(bad):
+    kind = ground_kind(doc, hf)
+    under = sum(kind(p) == "buried" for p in [e["at"] for e in survivors] + hints + doc.get("posts", []) + doc.get("caches", []))
+    undrawn = any(kind(p) == "other" for p in hints)
+    if not any(bad) and not under and not undrawn:
         print("%s: spawns ok (%d survivors, %d zombie starts)" % (name, len(survivors), len(hints)))
         return 0
-    print("%s: bad survivor spawns %s, bad zombie starts %s" % (name, bad[0], bad[1]))
+    if argv[1].endswith("-check") and not any(bad) and not under:
+        print("%s: spawns ok, zombie starts on undrawn ground not checked for reach" % name)
+        return 0
+    print("%s: bad survivor spawns %s, bad zombie starts %s, %d starts under the ground" % (name, bad[0], bad[1], under))
     if argv[1].endswith("-check"):
         return 1
     G, pts = main_ground(doc, solids, doc_terrain_pts(doc))
+    lifted = surface_starts(doc, G, solids, hf)
     moved = unstuck_spawns(survivors, hints, with_team_ground(G, pts, survivors, solids, hf), solids, hf)
-    if any(moved):
+    if any(moved) or lifted:
         with open(argv[2], "w") as f:
             json.dump(doc, f, indent=1)
             f.write("\n")
@@ -1694,6 +1774,7 @@ def reseat_spawns(doc):
     main = G.find(G.nearest(pts[0][0], pts[0][1], pts[0][2], 0.5))
     spawns = doc["spawns"]["survivors"]
     hf = doc_heightfield(doc)
+    surface_starts(doc, G, solids, hf)
     unstuck_spawns(spawns, doc.get("zombie_spawns", []), with_team_ground(G, pts, spawns, solids, hf), solids, hf)
     moved = 0
     for sp in spawns:

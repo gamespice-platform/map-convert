@@ -64,6 +64,26 @@ class BodyLinks(unittest.TestCase):
         self.assertEqual(I.unstuck_spawns(survivors, [], [[3.0, 0.65, 3.0], [3.0, 0.0, 3.0]], s, hf), [1, 0])
         self.assertEqual(survivors[0]["at"], [3.0, 0.1, 3.0])
 
+    def test_starts_on_hidden_brushes_under_the_terrain_come_up(self):
+        # Terrain at y 5 over a nodraw slab at y 0 that carries its own nav floor: the start lists snapped onto it come up;
+        # one on a visible floor in a cellar under the same terrain stays.
+        hf = I.dterrain.Heightfield(0.0, 0.0, 20.0, 2, 2, [5.0] * 4)
+        d = {"id": "t", "props": [], "solid_props": [],
+             "boxes": [{"at": [5.0, -0.5, 10.0], "size": [10.0, 1.0, 20.0], "mat": "nodraw", "visible": False},
+                       {"at": [15.0, -0.5, 10.0], "size": [6.0, 1.0, 6.0], "mat": "concrete"}],
+             "spawns": {"survivors": [{"at": [5.0, 5.1, 5.0]}, {"at": [5.0, 0.1, 5.0]}, {"at": [15.0, 0.1, 10.0]}]},
+             "zombie_spawns": [[3.0, 0.0, 9.0]], "posts": [[7.0, 0.0, 3.0]], "caches": [[7.0, 0.0, 15.0]],
+             "mode": "survival", "areas": {"start": []}, "route": [[5.0, 0.0, 5.0]],
+             "nav": {"spacing": 1.0, "clearance": 0.35, "floors": [[0, 0, 10, 20, 0.0], [0, 0, 20, 20, 5.0]], "links": []}}
+        s = I.link_solids(d)
+        G, _pts = I.main_ground(d, s, [])
+        self.assertEqual(I.surface_starts(d, G, s, hf), {"survivors": 1, "zombie_spawns": 1, "posts": 1, "caches": 1})
+        ys = [e["at"][1] for e in d["spawns"]["survivors"]]
+        self.assertEqual(ys, [5.1, 5.1, 0.1])
+        self.assertEqual((d["route"], d["areas"]["start"][0]["min"][1]), ([[5.0, 5.1, 5.0]], -0.4))
+        self.assertEqual({p[1] for p in d["zombie_spawns"] + d["posts"] + d["caches"]}, {5.0})
+        self.assertEqual(I.surface_starts(d, G, s, hf), {})
+
     def test_point_in_a_wall_face_slides_clear(self):
         # A world hull (the emulated graph does not see it) 0.05 m past the x 5.5 column of points: the game's nudge
         # (0.3 m) leaves the strict body in it, so its prune would drop the column; clear_points puts a floor point at the

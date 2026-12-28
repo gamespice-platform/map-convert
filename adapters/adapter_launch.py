@@ -7,6 +7,7 @@ repo-relative paths (HERE/../maps) and its sibling imports (build_maps, ambient)
 """
 import ast
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # legacy id: a renamed map repository whose launcher still says its old name (a checkout made before the rename).
@@ -22,5 +23,8 @@ def run(g, repo, name):
     path = adapter_path(repo, name)
     with open(path, encoding="utf-8") as f:
         src = f.read()
+    # Last, so the map repository's own launchers win: a sibling module that has no launcher there (furniture.py) is found here.
+    if os.path.dirname(path) not in sys.path:
+        sys.path.append(os.path.dirname(path))
     g["__doc__"] = ast.get_docstring(ast.parse(src), clean=False)
     exec(compile(src, path, "exec"), g)

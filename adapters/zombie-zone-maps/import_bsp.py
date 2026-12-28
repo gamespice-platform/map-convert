@@ -43,6 +43,7 @@ from collections import deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ambient  # noqa: E402
+import furniture  # noqa: E402
 
 
 def _gsbsp_path():
@@ -3860,6 +3861,9 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
         if dead:
             print("  dead links: %d dropped (no point at an end, one point, a repeat, or an obstacle the ground joins round)" % dead)
     doc = reseat_spawns(doc)
+    covered = furniture.drop_covered(doc, os.path.join(HERE, ".."), spec.get("prop_models", {}), sizes)
+    if covered:
+        print("  furniture: %d box pieces left out, the world draws them textured" % len(covered))
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, spec["id"] + ".json")
     with open(path, "w") as f:
@@ -3870,7 +3874,7 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
         with open(os.environ["ZZ_DROP_TRACE"], "w") as f:
             json.dump([[st, {k: v for k, v in b.items() if k in ("at", "size", "yaw", "mat", "kind", "visible", "_rise", "_walkable")}] for st, b in DROPS], f, separators=(",", ":"))
     print("%s: %d boxes (%d barricade), %d props, %d lights, %d spawns, %d zombie spawns, %d floors, %d items, %d caches, %d posts" % (
-        path, len(doc["boxes"]), len(bar_boxes), len(props), len(lights), len(spawns), len(zsp), len(floors), len(items), len(caches), len(posts)))
+        path, len(doc["boxes"]), len(bar_boxes), len(doc["props"]), len(lights), len(spawns), len(zsp), len(floors), len(items), len(caches), len(posts)))
     print("  route %d points, %d objectives, %d gate boxes, %d cells reachable, end %s" % (len(route), len(objectives), len(gate_boxes), len(seen), end_area[0]["min"] if end_area else None))
     if spec.get("terrain"):
         share = len(tseen) * CELL * CELL / max(terrain_area, 1.0)

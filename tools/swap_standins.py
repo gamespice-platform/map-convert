@@ -7,20 +7,22 @@ A maps repository whose stores pack may hold only free works (tools/build_stores
 props that draw one come out as plain boxes. FC may ship those models with credit, so the shared picks stay as they are and this
 runs on the written worlds instead: rules/models/free_standins.tsv names the free models for an original, the one
 that fills the original's box best is drawn, and an original with no row takes the nearest free model of its category. Rewrites the manifest, credits.json
-and CREDITS.md; a world with nothing to swap is not touched. --check only lists what is left (exit 1 when anything is).
+and CREDITS.md; a world with nothing to swap is not touched. A prop the name table drew as the wrong kind of thing (a closed door in an
+open door frame, a tree for a street lamp) is redrawn too, from rules/models/kind_standins.tsv: a converted world does not have to be
+converted again for a new row there. --check only lists the stand-ins that are not free (exit 1 when any is).
 """
 import argparse
 import collections
 import glob
 import json
+import math
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from gsbsp import licence, mesh, modeldims, modelmap, propfit, standins  # noqa: E402
+from gsbsp import kinds, licence, mesh, modeldims, modelmap, propfit, standins  # noqa: E402
 
-FREE = {"CC0-1.0", "MIT", "public-domain"}
 RULES = os.path.join(modelmap.RULES, "free_standins.tsv")
 
 
@@ -35,31 +37,7 @@ def manifests(paths):
 
 def not_free(doc):
     """The stand-ins of a manifest whose licence is not a free one."""
-    return {r["stand_in"] for r in doc.get("licence", {}).get("model_stand_ins", []) if r.get("licence") not in FREE}
-
-
-def rules(lib, path=RULES):
-    """[(regex, [library record])]. An id the library lacks, or that is denied or not free, raises."""
-    out, deny = [], modelmap.denied()
-    with open(path, encoding="utf-8") as f:
-        for line in f.read().splitlines():
-            if not line.strip() or line.startswith("#"):
-                continue
-            rx, ids = line.split("\t")
-            row = []
-            for i in ids.split(","):
-                m = lib.get(i)
-                if m is None or i in deny or m["licence"] not in FREE:
-                    raise ValueError("%s: %s is %s" % (rx, i, "not in the library" if m is None else "denied" if i in deny else m["licence"]))
-                row.append(m)
-            out.append((re.compile(rx, re.I), row))
-    return out
-
-
-def drawn_side(size, m, model):
-    """How much of the original's box its worst side fills once the game has fitted library record `m` into it (1 = all)."""
-    got = propfit.fit(list(size), m["dims"], 90.0 * modelmap.match(size, m, model)[2], None)
-    return propfit.worst_side(size, got[0]) if got else 0.0
+    return {r["stand_in"] for r in doc.get("licence", {}).get("model_stand_ins", []) if r.get("licence") not in kinds.FREE}
 
 
 def choose(model, table, lib, cats, dims):
@@ -68,12 +46,12 @@ def choose(model, table, lib, cats, dims):
     if size is None:
         raise ValueError("%s has no measured size" % model)
     key = model.replace("models/", "", 1)
-    row = next((ms for rx, ms in table if rx.search(key)), None)
+    row = next((ms for rx, ms, _ in table if rx.search(key)), None)
     if row:
-        m = max(row, key=lambda r: drawn_side(size, r, model))
+        m = max(row, key=lambda r: kinds.drawn_side(size, r, model))
         scale, turns = modelmap.match(size, m, model)[1:]
     else:
-        got = cat and modelmap.pick(model, size, cat, [m for m in lib.values() if m["licence"] in FREE])
+        got = cat and modelmap.pick(model, size, cat, [m for m in lib.values() if m["licence"] in kinds.FREE])
         if not got:
             raise ValueError("%s has no row in %s and no free model of its category" % (model, os.path.basename(RULES)))
         m, scale, turns = got[:3]
@@ -112,6 +90,12 @@ def swap(doc, table, lib, cats, dims, picks, store=None):
             rec.pop(k, None)
         touched.append(rec)
     propfit.mark_stretch(touched, standins.standin_dims)
+    _credit(doc, touched, done, rows, bad, store)
+    return done
+
+
+def _credit(doc, touched, done, rows, old, store):
+    """The licence block after a swap: `done` {original: (old, new, props)}, `rows` {new stand-in: library record}, `old` the ids swapped out."""
     block = doc["licence"]
     for r in block.get("models", []):
         if r["model"] in done:
@@ -119,8 +103,11 @@ def swap(doc, table, lib, cats, dims, picks, store=None):
     count = collections.Counter(done[r["model"]][1] for r in touched)
     keep = {r["stand_in"]: r for r in block["model_stand_ins"]}
     left = {p.get("stand_in") for p in doc["props"]}
-    for sid in bad - left:
-        del keep[sid]
+    for sid in old - left:
+        keep.pop(sid, None)
+    for sid, n in collections.Counter(done[r["model"]][0] for r in touched).items():
+        if sid in keep and "count" in keep[sid]:
+            keep[sid]["count"] = max(0, keep[sid]["count"] - n)
     for sid, n in count.items():
         if sid in keep:
             keep[sid]["count"] = keep[sid].get("count", 0) + n
@@ -131,6 +118,67 @@ def swap(doc, table, lib, cats, dims, picks, store=None):
         if store:
             keep[sid]["store_file"] = modelmap.ship(m, store)
     block["model_stand_ins"] = [keep[k] for k in sorted(keep)]
+
+
+def wrong_kind(rec, table):
+    """Whether the name table drew `rec` as a kind of thing kind_standins.tsv has a better model for."""
+    sid = rec.get("stand_in") or ""
+    if not sid or sid.startswith(("lib/", "own_")) or "tile" in rec or "box" in rec or rec.get("sky3d"):
+        return False
+    key = rec["model"].replace("models/", "", 1)
+    return any(r[0].search(key) for r in table)
+
+
+def _seat(rec, measured):
+    """Moves an upright record from the original's origin to the middle of its foot, which is where a library model stands, and
+    gives one without a box its measured `bounds`. Returns the entity's own yaw."""
+    b = rec.get("collide", rec.get("bounds"))
+    boxed = isinstance(b, dict) and "at" in b and "box" in b
+    yaw = b.get("yaw", rec.get("yaw", 0.0)) if boxed else rec.get("yaw", 0.0)
+    if any(rec.get("tilt") or ()):
+        return yaw
+    if not boxed and measured:
+        k, a, c = rec.get("scale", 1.0), math.radians(yaw), measured["centre"]
+        x, z, at = c[0] * k, -c[2] * k, rec["at"]
+        b = {"at": [round(at[0] + x * math.cos(a) - z * math.sin(a), 4), round(at[1] + c[1] * k, 4),
+                    round(at[2] - x * math.sin(a) - z * math.cos(a), 4)], "box": [round(v * k, 3) for v in measured["size"]], "yaw": yaw}
+        if "collide" not in rec:
+            rec["bounds"] = b
+        boxed = True
+    if boxed:
+        rec["at"] = [b["at"][0], round(b["at"][1] - b["box"][1] / 2.0, 4), b["at"][2]]
+    return yaw
+
+
+def right_kinds(doc, table, store=None):
+    """Swaps in place what `wrong_kind` finds, and no record moves in the list (others name props by index);
+    returns {original model: (old stand-in, new stand-in, props)}."""
+    done, touched, chosen, rows = {}, [], {}, {}
+    for rec in doc.get("props", []):
+        if not wrong_kind(rec, table):
+            continue
+        model = rec["model"]
+        if chosen.get(model, (None,))[0] is None:
+            measured = standins._listed_measure(model)
+            b = rec.get("collide", rec.get("bounds"))
+            if measured is None and isinstance(b, dict) and "box" in b and not any(rec.get("tilt") or ()):
+                measured = {"size": [v / rec.get("scale", 1.0) for v in b["box"]], "centre": None}
+            chosen[model] = kinds.choose(model, table, measured and measured["size"]), measured
+        got, measured = chosen[model]
+        if got is None:
+            continue
+        m, size, turns = got
+        new = "lib/" + m["id"]
+        yaw = _seat(rec, measured if measured and measured["centre"] else None)
+        done[model] = (rec["stand_in"], new, done.get(model, (0, 0, 0))[2] + 1)
+        rows[new] = m
+        rec.update(stand_in=new, size=size, shape=True, yaw=round((yaw + 90.0 * turns) % 360.0, 2))
+        for k in ("misfit", "stretch"):
+            rec.pop(k, None)
+        touched.append(rec)
+    propfit.mark_stretch(touched, standins.standin_dims)
+    if touched:
+        _credit(doc, touched, done, rows, {v[0] for v in done.values()}, store)
     return done
 
 
@@ -160,25 +208,28 @@ def main(argv=None):
         with open(path, encoding="utf-8") as f:
             doc = json.load(f)
         bad = not_free(doc)
-        if not bad:
-            continue
         if args.check:
+            if not bad:
+                continue
             left += len(bad)
             print("FAIL %s: %d stand-in(s) under a licence the stores pack leaves out: %s" % (path, len(bad), " ".join(sorted(bad)[:4])))
             continue
         if setup is None:
             lib = {m["id"]: m for m in modelmap.manifest(modelmap.library_root())}
-            setup = (rules(lib), lib, modelmap.categories(), modeldims.load(), standins.picks())
+            right = kinds.rows(lib)
+            setup = (kinds.rows(lib, RULES), lib, modelmap.categories(), modeldims.load(), standins.picks())
         store = args.model_store or os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(path)), doc["licence"].get("model_store", "../model-library")))
         if not os.path.isdir(store):
             sys.exit("swap_standins: %s has no model store at %s" % (path, store))
-        done = swap(doc, *setup, store=store)
+        done = [*swap(doc, *setup, store=store).values(), *right_kinds(doc, right, store).values()]
+        if not done:
+            continue
         still = not_free(doc)
         problems = licence.check(doc)
         if still or problems:
             sys.exit("swap_standins: %s: %s" % (path, sorted(still) or problems[:3]))
         write(doc, path)
-        n = sum(v[2] for v in done.values())
+        n = sum(v[2] for v in done)
         total, worlds = total + n, worlds + 1
         print("%s: %d props, %d models" % (os.path.basename(path), n, len(done)))
     print("%d stand-in(s) not free" % left if args.check else "%d props in %d worlds swapped" % (total, worlds))

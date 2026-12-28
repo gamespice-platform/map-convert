@@ -10,7 +10,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 import swap_standins as sw  # noqa: E402
-from gsbsp import modelmap  # noqa: E402
+from gsbsp import kinds, modelmap  # noqa: E402
 
 
 def work(i, lic, dims=(1.0, 1.0, 1.0)):
@@ -76,11 +76,58 @@ class Rules(unittest.TestCase):
             with tempfile.NamedTemporaryFile("w", suffix=".tsv") as f:
                 f.write("a\t%s\n" % want)
                 f.flush()
-                self.assertRaises(ValueError, sw.rules, {"closed": CLOSED}, f.name)
+                self.assertRaises(ValueError, kinds.rows, {"closed": CLOSED}, f.name)
 
     @unittest.skipUnless(os.path.isfile(os.path.join(modelmap.library_root(), "manifest.tsv")), "no art library here")
     def test_every_id_is_in_the_library_and_free(self):
-        sw.rules({m["id"]: m for m in modelmap.manifest(modelmap.library_root())})
+        lib = {m["id"]: m for m in modelmap.manifest(modelmap.library_root())}
+        kinds.rows(lib, sw.RULES)
+        kinds.rows(lib)
+
+
+FRAME, LAMP = work("frame", "CC0-1.0", (0.5, 1.0, 0.1)), work("lamp", "MIT", (0.5, 4.0, 0.5))
+TABLE = [(re.compile("door_?frame", re.I), [FRAME], None), (re.compile("streetlight", re.I), [LAMP], 5.0)]
+
+
+class Kinds(unittest.TestCase):
+    def setUp(self):
+        self.keep = sw.propfit.mark_stretch, sw.standins._LISTED
+        sw.propfit.mark_stretch = lambda *a: None
+        sw.standins._LISTED = {"models/pole/streetlight.mdl": ((-0.5, 0.0, -0.5), (1.5, 8.0, 0.5))}
+
+    def tearDown(self):
+        sw.propfit.mark_stretch, sw.standins._LISTED = self.keep
+
+    def test_a_frame_is_seated_in_its_box_and_the_list_keeps_its_order(self):
+        short = {"author": "k", "licence": "CC0-1.0", "source": "s", "url": "u", "files": []}
+        d = {"props": [{"model": "models/x/door.mdl", "stand_in": "factory/door", "at": [0, 0, 0], "yaw": 0.0},
+                       {"model": "models/x/doorframe01.mdl", "stand_in": "factory/door", "at": [5.0, 0.3, 5.0], "yaw": 90.0, "scale": 1.0, "stretch": 2.5,
+                        "collide": {"at": [5.0, 1.0, 5.0], "box": [1.0, 2.0, 0.2], "yaw": 90.0}},
+                       {"model": "models/pole/streetlight.mdl", "stand_in": "tree", "at": [0.0, 0.0, 0.0], "yaw": 90.0, "scale": 1.0},
+                       {"model": "models/pole/streetlight2.mdl", "stand_in": "tree", "at": [0, 0, 0], "yaw": 0.0, "tile": 1},
+                       {"model": "models/x/doorframe02.mdl", "stand_in": "factory/door", "at": [0, 0, 0], "yaw": 0.0}],
+             "licence": {"models": [{"model": "models/x/doorframe01.mdl", "stand_in": "factory/door"}],
+                         "model_stand_ins": [dict(short, stand_in="factory/door", count=3), dict(short, stand_in="tree", count=2)]}}
+        kept = copy.deepcopy([d["props"][i] for i in (0, 3, 4)])
+        done = sw.right_kinds(d, TABLE)
+        self.assertEqual(sorted(done), ["models/pole/streetlight.mdl", "models/x/doorframe01.mdl"])
+        self.assertEqual([d["props"][i] for i in (0, 3, 4)], kept)     # a door, a tiled run, and a frame of unknown size
+        frame, lamp = d["props"][1:3]
+        self.assertEqual((frame["stand_in"], frame["at"], frame["yaw"] % 180.0, frame["size"]), ("lib/frame", [5.0, 0.0, 5.0], 0.0, 2.0))    # a library model faces a quarter turn round
+        self.assertNotIn("stretch", frame)
+        self.assertEqual((lamp["stand_in"], lamp["at"]), ("lib/lamp", [0.0, 0.0, -0.5]))    # its middle is half a metre along its own x
+        self.assertEqual(lamp["bounds"], {"at": [0.0, 4.0, -0.5], "box": [2.0, 8.0, 1.0], "yaw": 90.0})
+        self.assertEqual({r["stand_in"]: r["count"] for r in d["licence"]["model_stand_ins"]},
+                         {"factory/door": 2, "tree": 1, "lib/frame": 1, "lib/lamp": 1})
+        self.assertEqual(sw.right_kinds(d, TABLE), {})
+
+    def test_the_name_table_reads_words_not_folders(self):
+        from gsbsp import standins
+        for name, want in (("props_street/stopsign01.mdl", None), ("boreas/bunker/artefact.mdl", None), ("props/cs_militia/bunkbed.mdl", "bed"),
+                           ("uc/props_unioncity/bathroom_stalls.mdl", None), ("props_foliage/tree_pine01.mdl", "tree"), ("props/police_car01.mdl", "vehicles/sedan"),
+                           ("props_foliage/oaktree1_street.mdl", "tree")):
+            row = standins.models().get(name)
+            self.assertEqual(row and row["stand_in"], want, name)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+# Free library models (CC0, MIT, public domain) for originals the name table (gsbsp/free_models.tsv) draws as the wrong kind of thing:
+# a closed door for an open door frame, a tree for a street lamp. `regex<TAB>id[,id...][<TAB>longest side in metres]`, first match wins and the
+# id that fills the original best is drawn. The size is only for an original with no measured box; without it such a prop keeps the name table.
+# Read by gsbsp/kinds.py, for a conversion (standins.shape_matches) and for worlds already written (tools/swap_standins.py).
+door_?frame.*double|metaldoor01_frame_double|metal_door_double_frame	kenney_furniture-kit_doorwayOpen	2.4
+door_?frame|(^|/)door_frame|metaldoor01_frame|metal_door_\w*frame|door_224_frame	kenney_furniture-kit_doorwayOpen	2.1
+prison_doortrack	dm_ibeam	2.4
+traffic_?light	kenney_city-kit-roads_traffic-light,kenney_city-kit-roads_traffic-light-hanging,kenney_retro-urban-kit_detail-light-traffic	1.1
+streetlight|street_lamp|dust_light_pole|st_lamppost|st_el_stolb_03_1	ph_street_lamp_01,ph_street_lamp_02,kenney_city-kit-roads_light-curved,kenney_city-kit-roads_light-square	5.0
+telepole|telephone_?pole	dm_utilitypole	7.6
+alley_trashcan	kenney_furniture-kit_trashcan	0.9
+dumpster(?!lid)	kenney_city-kit-roads_dumpster,kenney_retro-urban-kit_detail-dumpster-closed	1.8
+police_barricade	ph_concrete_road_barrier_02,dm_jerseybarrier	2.4
+concrete_barrier	dm_jerseybarrier,ph_concrete_road_barrier,ph_concrete_road_barrier_02	3.0
+fire_?hydrant	ph_fire_hydrant	0.9
+phone_box	ph_utility_box_01,ph_utility_box_02
+(^|/)phone_?booth|payphone	ph_korean_public_payphone_01	2.2
+electrical_box|transformer_double	ph_utility_box_01,ph_utility_box_02	1.2
+sign_stop	kenney_city-kit-roads_road-sign-stop	2.4
+sign_(parking|speedlimit)	kenney_city-kit-roads_road-sign-empty	2.4
+hotdog_cart	kenney_fantasy-town-kit_cart-high,kenney_fantasy-town-kit_cart	2.4
+sidewalk	dm_concreteslab,kenney_city-kit-roads_tile-low
+awning	kenney_city-kit-commercial_detail-awning-wide,kenney_city-kit-commercial_detail-awning	3.0
+(^|[/_])(container0\d|container_01_closed|st_container|small_container_closed)	fxcontainer,fxcontainershort,fxcontainerlong	6.1
+tirestack	ph_old_tyre	0.9
+(^|/)(sapin1_lg|cedar_large)	kenney_graveyard-kit_pine,kenney_holiday-kit_tree,kenney_nature-kit_tree_pineTallA	9.0
+ceilinglamp01|hallway_lamp	kenney_furniture-kit_lampSquareCeiling,dm_ceilinglightpanel
+ceiling_lamp	ph_modern_ceiling_lamp_01
+ind_lamp	ph_industrial_pipe_lamp,ph_industrial_caged_sconce,ph_industrial_wall_sconce
+wall_torch	ph_industrial_wall_sconce	0.6
+exit_sign	dm_exitsign	0.45
+lightswitch	kenney_space-station-kit_wall-switch
+(mouse/|_)keyboard(01)?\.	dm_keyboard,kenney_furniture-kit_computerKeyboard	0.45
+panel_radiator	fxradiator
+bath_mirror	kenney_furniture-kit_bathroomMirror,ph_hanging_picture_frame_02
+nmrih_fireplace|furniturefireplace	dm_fireplace	1.6
+(^|/)acunit\d	ph_exterior_aircon_unit,dm_rooftophvac	1.8
+ventframe	dm_ventgrille	1.2

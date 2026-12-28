@@ -276,7 +276,7 @@ def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None,
     catalogue = catalogue or ShapeCatalogue()
     out = {}
     library = (picks() if PICKS_ON else {}) if library is None else library
-    from . import modelmap as _mm
+    from . import kinds, modelmap as _mm
     combined = parts()
     for m in _m.placed(bsp):
         rec = packed.get(m)
@@ -302,7 +302,12 @@ def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None,
         if m in library and not sky and not is_detail(m) and (game_table is None or game_table.get(m) is None):
             out[m] = library[m]
             continue
-        if rec is None or is_skybox(m) or is_detail(m) or (game_table is not None and game_table.get(m) is not None):
+        if is_skybox(m) or is_detail(m) or (game_table is not None and game_table.get(m) is not None):
+            continue
+        kind = kinds.pick(m, rec or _listed_measure(m)) if PICKS_ON else None
+        if kind or rec is None:
+            if kind:
+                out[m] = kind
             continue
         if table.get(m.replace("models/", "", 1)) is not None:
             continue

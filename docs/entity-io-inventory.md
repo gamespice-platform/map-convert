@@ -7,8 +7,8 @@ The state is read from code: `works` means the converter or the runtime handles 
 | State | Classes |
 |---|---:|
 | works | 178 |
-| partial | 53 |
-| dropped | 95 |
+| partial | 54 |
+| dropped | 94 |
 | not needed | 7 |
 
 ## Classes
@@ -101,7 +101,7 @@ The state is read from code: `works` means the converter or the runtime handles 
 | `trigger_once` | 2 | 7 | 51 | 6 | works | Runs in the map's logic. | `GSMapTrigger` |
 | `func_smokevolume` | 5 | 4 | 12 | 2 | dropped | effects, as func_dustmotes | `classes.tsv` |
 | `dod_bomb_dispenser` |  | 9 |  |  | dropped | No charge to take. | - |
-| `dod_bomb_target` |  | 9 |  |  | dropped | A wall that a planted charge opens stays closed. | - |
+| `dod_bomb_target` |  | 9 |  |  | partial | Planted with the use key by the side it names, defused by the other, blown up after 20 s; raises its outputs. The charge is not carried from a dispenser and bots do not plant. | gs-map examples/io_targets_demo |
 | `info_teleport_destination` | 5 | 2 | 155 | 6 | works | Where trigger_teleport sends a body. | gs-map examples/io_demo |
 | `logic_case` | 6 | 1 | 33 | 5 | partial | Runs in the map's logic, but ignores setoff. | `GSMapCase` |
 | `point_clientcommand` | 6 | 1 | 17 |  | works | Runs in the map's logic. | `GSMapClientCommand` |

@@ -12,7 +12,7 @@ team_control_point_round	partial	Its win output runs; the stages are played as o
 dod_control_point	works	Marker, name, order and owner are imported; the game raises the capture outputs.	tests/test_control_points.py, gs-map examples/io_round_demo
 dod_control_point_master	partial	The game runs its own round and raises OnAxisWin and OnAlliesWin.	gs-map examples/io_round_demo
 dod_capture_area	partial	The importer reads point and time; the game captures by radius and raises the outputs. Player counts and the brush's exact shape are not used.	tests/test_control_points.py, gs-map examples/io_round_demo
-dod_bomb_target	dropped	A wall that a planted charge opens stays closed.	-
+dod_bomb_target	partial	Planted with the use key by the side it names, defused by the other, blown up after 20 s; raises its outputs. The charge is not carried from a dispenser and bots do not plant.	gs-map examples/io_targets_demo
 dod_bomb_dispenser	dropped	No charge to take.	-
 dod_scoring	dropped	The game has its own scoring.	-
 dod_location	not needed	A name for the radio messages.	-

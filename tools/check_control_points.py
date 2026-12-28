@@ -13,7 +13,8 @@ followed) and adds each point's capture disc as a target. Per map it fails when:
     radius         the capture radius is below --min-radius (a player cannot stand in it) or above --max-radius
     unreachable    a team's spawns do not reach the point's disc on the walking graph (`unreachable_red`, `unreachable_blue`)
     wrong_side     a point owned by a team is over 1.25 times as far from its spawns as from the other team's
-    ends           both teams are nearest the same point, or red (the low orders) is nearest a higher order than blue
+    ends           both teams are nearest the same point and the ends of the line do not tell them apart, or red (the low orders) is nearest a higher order than blue
+                   (both of these count only the spawns in use when the round starts, from worlds/<id>/<id>.doc.json)
 
     tools/check_control_points.py                    every map with control points (what CI runs)
     tools/check_control_points.py cp_station ...     these maps
@@ -32,10 +33,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE)]
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 import check_playable as cp  # noqa: E402
 import check_spawns as cs  # noqa: E402
+from gsbsp import controlpoints  # noqa: E402
 
 UP = cp.UP
 CELL = 64.0           # walking graph cell, map units
@@ -119,8 +121,36 @@ class Graph:
         return reached, not left
 
 
-def check(m, a):
-    """([(kind, what, at)], complete) for one map."""
+def at_start(spawns, entities):
+    """The manifest spawns in use when the round starts: {"red": [...], "blue": [...]}. A spawn the source keeps for a later stage
+    (`controlpoints.start_spawns`) says nothing about which end of the line is whose. A side left with none keeps them all."""
+    side = {"2": "red", "3": "blue"}
+    used = controlpoints.start_spawns(entities)
+    later = []
+    for i, e in enumerate(entities):
+        if e.get("classname") == "info_player_teamspawn" and i not in used:
+            x, y, z = (float(v) for v in e.get("origin", "0 0 0").split())
+            later.append((side.get(e.get("TeamNum", "").strip()), (x, z, -y)))
+    out = {}
+    for t in ("red", "blue"):
+        mine = [s for s in spawns if s.get("team") == t]
+        held = [at for other, at in later if other == t]
+        now = [s for s in mine if not any(_flat(s["origin"], at) < 1.0 and abs(s["origin"][UP] - at[UP]) < 64.0 for at in held)]
+        out[t] = now or mine
+    return out
+
+
+def source_entities(path):
+    """The map's source entities as plain dicts from `<id>.doc.json`, or [] when the map ships none."""
+    try:
+        doc = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return []
+    return [dict(e.get("pairs") or [], classname=e.get("classname", "")) for e in doc.get("entities") or []]
+
+
+def check(m, a, entities=()):
+    """([(kind, what, at)], complete) for one map. `entities` are its source entities, for the spawns in use at the start."""
     doc, problems = m.doc, []
     pts = doc.get("control_points") or []
     spawns = doc.get("spawns") or []
@@ -161,7 +191,8 @@ def check(m, a):
         for i, p in enumerate(pts):
             if i not in reached and done:
                 problems.append(("unreachable_" + t, "point %s unreachable from %s spawns" % (p["id"], t), p["position"]))
-    near = {t: {p["id"]: min(_flat(s["origin"], p["position"]) for s in team[t]) for p in pts} for t in team}
+    first_spawns = at_start(spawns, list(entities))
+    near = {t: {p["id"]: min(_flat(s["origin"], p["position"]) for s in first_spawns[t]) for p in pts} for t in team}
     for p in pts:
         if p["owner"] in team:
             other = "blue" if p["owner"] == "red" else "red"
@@ -170,8 +201,10 @@ def check(m, a):
     if len(pts) >= 2:
         rank = {p["id"]: i for i, p in enumerate(sorted(pts, key=lambda p: p["order"]))}
         first = {t: min(pts, key=lambda p: near[t][p["id"]])["id"] for t in team}
-        if first["red"] == first["blue"]:
-            problems.append(("ends", "both teams are nearest point %s" % first["red"], None))
+        low, high = (end(pts, key=lambda p: p["order"])["id"] for end in (min, max))
+        # Nearest the same point (a middle one, by both spawns): the two ends of the line then say whether it runs the right way, as in orient_points.
+        if first["red"] == first["blue"] and near["red"][low] + near["blue"][high] >= near["red"][high] + near["blue"][low]:
+            problems.append(("ends", "both teams are nearest point %s and red is no nearer the first point than the last" % first["red"], None))
         elif rank[first["red"]] > rank[first["blue"]]:
             problems.append(("ends", "red spawns nearest point %s, past blue's %s: the order runs the wrong way" % (first["red"], first["blue"]), None))
     return problems, complete
@@ -183,6 +216,7 @@ def main(argv=None, root=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("maps", nargs="*")
     ap.add_argument("--maps-dir", default=str(root / "maps"))
+    ap.add_argument("--worlds-dir", default=str(root / "worlds"))
     ap.add_argument("--known", default=str(root / "tools" / "control_points_known.json"))
     ap.add_argument("--min-radius", type=float, default=48.0)
     ap.add_argument("--max-radius", type=float, default=640.0)
@@ -206,7 +240,7 @@ def main(argv=None, root=None):
             failed += 1
             continue
         checked += 1
-        problems, complete = check(m, a)
+        problems, complete = check(m, a, source_entities(Path(a.worlds_dir) / mid / (mid + ".doc.json")))
         kinds = {}
         for p in problems:
             kinds[p[0]] = kinds.get(p[0], 0) + 1

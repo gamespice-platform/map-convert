@@ -134,6 +134,7 @@ def at_start(spawns, entities):
     out = {}
     for t in ("red", "blue"):
         mine = [s for s in spawns if s.get("team") == t]
+        mine = [s for s in mine if not s.get("later")] or mine
         held = [at for other, at in later if other == t]
         now = [s for s in mine if not any(_flat(s["origin"], at) < 1.0 and abs(s["origin"][UP] - at[UP]) < 64.0 for at in held)]
         out[t] = now or mine

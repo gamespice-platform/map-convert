@@ -65,7 +65,11 @@ def orient_points(points, spawns, by_axis=False):
         return min(math.hypot(o[0] - p["position"][0], o[2] - p["position"][2]) for o in team[t])
 
     red, blue = (min(points, key=lambda p: reach(t, p)) for t in ("red", "blue"))
-    if blue is red:
+    owners = {p.get("owner") for p in points}
+    if len(owners) == 1 and owners <= {"red", "blue"}:
+        # One side holds every point, so the other attacks, and it takes them in the map's own order. The nearest spawns say nothing here: a map of several stages has spawns of both sides beside every point.
+        backward = owners == {"red"}
+    elif blue is red:
         # Both teams are nearest one point (a middle point by both spawns, cp-warpath2): the two ends of the line say which way it runs.
         first, last = (end(points, key=lambda p: p["order"]) for end in (min, max))
         backward = reach("red", last) + reach("blue", first) < reach("red", first) + reach("blue", last)

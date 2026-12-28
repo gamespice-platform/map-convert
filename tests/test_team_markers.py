@@ -142,6 +142,11 @@ class ArenaSpawnSides(unittest.TestCase):
             p["owner"] = o
         bsp_import.orient_points(owned, sp(1000, 0), by_axis=True)   # red owns the point at blue's end: swapped
         self.assertEqual([p["owner"] for p in owned], ["blue", "", "red"])
+        for holder, order in (("red", [2, 1, 0]), ("blue", [0, 1, 2])):   # one side holds all: the other attacks in the map's order, wherever the spawns are
+            for spawns in (sp(1000, 0), sp(0, 1000)):
+                held = [dict(p, owner=holder) for p in pts()]
+                bsp_import.orient_points(held, spawns)
+                self.assertEqual([p["order"] for p in held], order)
         alone = pts()
         bsp_import.orient_points(alone, [{"team": "blue", "origin": [0, 0, 0]}])   # no red spawns: untouched
         self.assertEqual([p["order"] for p in alone], [0, 1, 2])

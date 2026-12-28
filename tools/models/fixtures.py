@@ -980,25 +980,64 @@ def build_fridge():
     return (0.62, 1.45, 0.66)
 
 
+def _drinks_uv(o):
+    """The part's place on drinks_sheet's sheet: faces toward the front read the front half, all others the side half."""
+    layer = o.data.uv_layers.active or o.data.uv_layers.new()
+    for p in o.data.polygons:
+        axis = max(range(3), key=lambda k: abs(p.normal[k]))
+        for i in p.loop_indices:
+            x, y, z = o.matrix_world @ o.data.vertices[o.data.loops[i].vertex_index].co
+            if axis == 1 and p.normal[1] < 0:
+                uv = ((x + 0.46) / 0.92 * 0.5, z / 1.82)
+            elif axis == 2:  # the lid and the undersides: a plain stretch of the side's paint
+                uv = (0.62 + 0.2 * (x + 0.46), 0.70 + 0.2 * (y + 0.36))
+            else:
+                across = y + 0.36 if axis == 0 else (0.46 + x) * 0.8
+                uv = (0.5 + min(max(across / 0.76, 0.004), 1.0) * 0.4131, z / 1.82)
+            layer.data[i].uv = uv
+
+
 def build_drinks_machine():
-    body = mat("machine", (168, 34, 32), 0.4)
-    dark = mat("machine_dark", (28, 30, 34), 0.5)
-    panel = glow("machine_panel", (236, 240, 244), 0.8)
-    steel = mat("machine_steel", (180, 182, 184), 0.3, 0.9)
-    box("body", (0.92, 0.76, 1.80), (0, 0.02, 0.92), body, 0.02)
-    box("plinth", (0.86, 0.7, 0.05), (0, 0.02, 0.025), dark)
-    box("window", (0.80, 0.02, 1.02), (0, -0.365, 1.24), dark)
-    box("light", (0.76, 0.012, 0.22), (0, -0.372, 1.61), panel)
-    colours = [(196, 44, 40), (40, 110, 60), (44, 80, 160), (222, 150, 36), (230, 230, 226)]
-    tins = [mat("tin%d" % i, c, 0.35, 0.4) for i, c in enumerate(colours)]
-    for row in range(3):
-        box("shelf", (0.76, 0.03, 0.012), (0, -0.378, 0.80 + row * 0.24), steel)
-        for i in range(9):
-            cyl("can", 0.033, 0.13, (-0.33 + i * 0.0825, -0.383, 0.872 + row * 0.24), tins[(i + row * 2) % 5], verts=12)
-    box("slot", (0.52, 0.02, 0.18), (-0.1, -0.365, 0.36), dark)
-    box("flap", (0.48, 0.012, 0.14), (-0.1, -0.375, 0.36), steel, 0.004)
-    box("coin", (0.12, 0.016, 0.24), (0.32, -0.368, 0.54), steel, 0.004)
-    return (0.92, 1.82, 0.78)
+    """A painted front with a back-lit panel, cans, a pay plate and a delivery bay (drinks_sheet), and relief where the parts stand proud."""
+    import drinks_sheet as ds
+    path = os.path.join(bpy.app.tempdir, "fxdrinksmachine.jpg")
+    ds.draw().save(path, quality=90)
+    image = bpy.data.images.load(path)
+    image.pack()
+
+    def sheet(name, rough, metal=0.0, lit=0.0):
+        m = mat(name, (255, 255, 255), rough, metal)
+        bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = image
+        m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        if lit:
+            m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = lit
+        return m
+
+    def at(px, y0, y1):
+        """The box over a sheet rectangle, from depth y0 back to y1: its size and centre."""
+        l, t, r, b = px
+        x0, x1 = (l / ds.FRONT - 0.5) * 0.92, (r / ds.FRONT - 0.5) * 0.92
+        z0, z1 = (1 - b / ds.SIZE) * 1.82, (1 - t / ds.SIZE) * 1.82
+        return (x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+
+    paint, panel = sheet("machine_paint", 0.42), sheet("machine_lit", 0.2, lit=0.7)
+    parts = [box("body", (0.92, 0.74, 1.78), (0, 0.02, 0.93), paint, 0.018)]
+    parts.append(box("plinth", (0.86, 0.68, 0.05), (0, 0.02, 0.025), paint))
+    front = -0.35
+    parts.append(box("window", *at(ds.LIT, front - 0.004, front + 0.01), panel))
+    l, t, r, b = ds.LIT
+    bl, bt, br, bb = ds.BAY
+    for i, px in enumerate(((l - 9, t - 9, r + 9, t), (l - 9, b, r + 9, b + 9), (l - 9, t, l, b), (r, t, r + 9, b),
+                            (bl - 4, bt - 4, br + 4, bt + 7), (bl - 4, bb - 7, br + 4, bb + 4), (bl - 4, bt + 7, bl + 7, bb - 7),
+                            (br - 7, bt + 7, br + 4, bb - 7))):
+        parts.append(box("bezel%d" % i, *at(px, front - 0.018, front + 0.01), paint, 0.003))
+    parts.append(box("pay", *at(ds.PAY, front - 0.014, front + 0.01), paint, 0.004))
+    for o in parts:
+        _drinks_uv(o)
+    return (0.92, 1.82, 0.76)
 
 
 def build_storage_tank():

@@ -115,6 +115,17 @@ class T(unittest.TestCase):
                  "fender_wale": "wood", "pipe": "soft", "pl_wire": "soft", "sr_board": "soft", "sheetrock": "soft", "brand_new": "soft"}
         self.assertEqual({n: tf._kind(n) for n in kinds}, kinds)
 
+    def test_enamel_and_painted_sheet_stay_clean(self):
+        self.assertEqual({tf._kind(n) for n in ("fridge", "cabinet_front", "toilet_china", "locker_door", "tray_white", "skin", "bottle_label", "door_steel")}, {"paint"})
+        self.assertEqual({tf._kind(n) for n in ("cabinet_wood", "container_stone", "toilet_seat", "burlap")}, {"wood", "stone", "soft", "cloth"})
+
+        def spread(kind):
+            raw = tf._png(tf.SIZE, 1, kind)
+            w = struct.unpack(">I", raw[16:20])[0] + 1
+            px = sorted(v for i, v in enumerate(zlib.decompress(raw[41:41 + struct.unpack(">I", raw[33:37])[0]])) if i % w)
+            return px[len(px) * 95 // 100] - px[len(px) * 5 // 100]
+        self.assertTrue(8 < spread("paint") < spread("soft") / 3, (spread("paint"), spread("soft")))
+
     def test_an_old_grid_takes_its_typed_colour_and_its_kinds_repeat(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "m.glb")

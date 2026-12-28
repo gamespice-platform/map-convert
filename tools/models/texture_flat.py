@@ -18,15 +18,18 @@ import json, re, struct, sys, zlib
 from pathlib import Path
 
 TILE_M = 0.5
-TILES = {"stone": 2.0}  # metres per repeat where not TILE_M
+TILES = {"stone": 2.0, "paint": 1.0}  # metres per repeat where not TILE_M
 SIZE = 64
 SHEET = re.compile(r"^(hvac_(casing|duct|base)|vent_tin|stack_metal|hr_sheet|tc_(body|door|roof)|cab_(grey|dark)|tank_(shell|steel)|wt_tank"
                    r"|heli_olive|dome_(metal|copper)|fc_steel|fe_(steel|tread)|bin_tin|cw_armour|pr_deck|mb_deck|kh_steel)$")
 BRICK = re.compile(r"_brick(work|s)?$")
-CLOTH = re.compile(r"cloth|fabric|canvas|rope|blanket|bed_sheet|jute|sack|sh_lace|sg_uni|bristle")
-WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark|_oak$|^dw_[ab]$|^bw_(old|dark)$|^ww_(dark|frame)$|dockwreck\w*_dark$|^ds_dark$"
+CLOTH = re.compile(r"cloth|fabric|canvas|rope|blanket|bed_sheet|jute|sack|sh_lace|sg_uni|bristle|burlap|^towel_")
+WOOD = re.compile(r"wood|plank|batten|timber|trunk|bark|treeskin|_oak$|^dw_[ab]$|^bw_(old|dark)$|^ww_(dark|frame)$|dockwreck\w*_dark$|^ds_dark$"
                   r"|^ws_dark$|^fence_rail$|^rail_bar$|barrier_log|fender_wale|^st_tie$|^fs_(pal|crate)$|^rp_crate$|^pb_head$")
 STONE = re.compile(r"rock|stone|conc|^cl_[ab]$|^cp_stain$|ballast|^rb_dust$|^brick2?$|masonry|asphalt|marble|slate")
+# enamel, china and painted sheet: clean surfaces, which the soft grime turns into mouldy marble
+PAINT = re.compile(r"^(fridge|cabinet|locker|toilet|radiator|tray|dome|conduit|container|cistern|enamel)(_(china|front|door|white|rim|grey|steel|frame|bar|pipe|seal))?$"
+                   r"|^(face|red|ink|photo|skin|dress|china|bottle_label|door_(steel|paint)|uplight_(shell|bulb)|strip_(body|tube|cap)|bar_(plate|body|face|tube))$")
 # painted board and paper, whatever else their names say
 PLAIN = re.compile(r"card|sheetrock|paper|^box_(tape|print)")
 
@@ -37,7 +40,7 @@ def _kind(name):
         return "panel"
     if PLAIN.search(name):
         return "soft"
-    for kind, rule in (("brick", BRICK), ("cloth", CLOTH), ("wood", WOOD), ("stone", STONE)):
+    for kind, rule in (("paint", PAINT), ("brick", BRICK), ("cloth", CLOTH), ("wood", WOOD), ("stone", STONE)):
         if rule.search(name):
             return kind
     return "soft"
@@ -46,11 +49,11 @@ def _kind(name):
 def _png(size, seed, kind="panel"):
     """A grayscale image (mean ~0.75) as PNG bytes, wrapped value noise from a small lcg: "panel" grime with seams every half
     tile, "soft" the same grime without them, "wood" grain streaks along u, "cloth" a weave, "stone" three octaves of mottling and
-    pits at twice the size, "brick" 25 x 6 cm bricks in running bond, each its own shade."""
+    pits at twice the size, "paint" a faint unevenness with a few scuffs, "brick" 25 x 6 cm bricks in running bond, each its own shade."""
     s = (seed * 2654435761 + 12345) & 0xFFFFFFFF
     cx, cy = (2, 24) if kind == "wood" else (8, 8)
-    octaves = ((4, 4, 0.45), (8, 8, 0.35), (32, 32, 0.2)) if kind == "stone" else ((cx, cy, 1.0),)
-    size = size * 2 if kind == "stone" else size
+    octaves = ((4, 4, 0.45), (8, 8, 0.35), (32, 32, 0.2)) if kind in ("stone", "paint") else ((cx, cy, 1.0),)
+    size = size * 2 if kind in ("stone", "paint") else size
     grids = []
     for ox, oy, _ in octaves:
         grid = []
@@ -80,6 +83,8 @@ def _png(size, seed, kind="panel"):
                 v *= 0.6
             elif kind == "stone":
                 v = 0.74 + (n - 0.5) * 0.75 + grain * 1.5 - (0.18 if s % 29 == 0 else 0.0)
+            elif kind == "paint":
+                v = 0.92 + (n - 0.5) * 0.14 + grain * 0.3 - (0.12 if s % 397 == 0 else 0.0)
             elif kind == "cloth":
                 v *= 1.0 if (x // 2 + y // 2) % 2 else 0.82
             elif kind == "brick":

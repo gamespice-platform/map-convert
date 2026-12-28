@@ -33,6 +33,19 @@ class PinnedOverCard(unittest.TestCase):
             self.assertEqual(set(), self.run_on(s, pin))
             self.assertEqual("foliage_card", s.glass)
 
+    def test_an_unpinned_guess_is_leaves_only_when_it_is_green(self):
+        for colour, glass in (([0.6, 0.6, 0.58], None), ([0.3, 0.4, 0.2], "foliage_card"), (None, "foliage_card")):
+            s = surface("decals/concrete_large_crack5_lg")
+            s.colour = colour
+            self.run_on(s, None)
+            self.assertEqual((glass, "pbr_Fabric036"), (s.glass, s.generic))
+
+    def test_a_leaf_row_a_person_wrote_wins_over_the_colour(self):
+        s = surface("silkroad/donswhang/w_cd_ravi_gorge01_06")
+        s.colour = [0.5, 0.38, 0.38]
+        self.assertEqual(set(), mesh.pinned_over_card([s], lambda _m: None, lambda _m: ("foliage_card", None, "default")))
+        self.assertEqual("foliage_card", s.glass)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,14 @@ HALFLIFE/{LADDER*	ladder
 # the alpha-tested dev ladder drew as a foliage card (orange noise); it is rungs
 DEV/DEV_MEASURELADDER*	ladder
 */{*	foliage_card
+*/{*FENCE*	fence
+*/{*WINDOW*	grate
+STOREFRONT_TEMPLATE/STOREFRONT_TEMPLATE001D	grate
+*/{*DOOR*	opaque
+# soft sheets whose alpha is almost all or nothing: fog, sea foam and puddles drew as leaves
+*FAKE_FOG*	glass
+NATURE/FOAM*	glass
+*PUDDLE*	glass
 *STASISSHIELD*	shield
 *BLADEBLUR*	glass_frosted
 EFFECTS/EXIT*	glow

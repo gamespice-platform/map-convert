@@ -18,10 +18,11 @@ WATER_HUE = 0.05      # the least spread between channels for a water texture's 
 SURF_TRANS = 0x10
 SIDE = 64           # a base texture is read at this size: enough for the share of it that is there
 OPAQUE_SHARE = 0.9  # a card at least this solid is drawn solid; its holes are not worth a pattern
-FOLIAGE = re.compile(r"LEAF|LEAVES|BUSH|TREE|GRASS|IVY|VINE|PLANT|FLOWER|WEED|FERN|FOLIAGE|SHRUB|BRANCH|CARD|HEDGE|MOSS")
+FOLIAGE = re.compile(r"LEAF|LEAVES|BUSH|TREE|GRASS|IVY|VINE|PLANT|FLOWER|WEED|FERN|FOLIAGE|SHRUB|BRANCH|HEDGE|MOSS|REED")
 WIRE = re.compile(r"FENCE|WIRE|CHAIN|CAGE|MESH")
 BARS = re.compile(r"BAR|RAIL|GATE|REBAR")
 GRATE = re.compile(r"GRATE|GRILL|VENT|TRUSS|SCAFFOLD|LATTICE|STAIR")
+FRAME = re.compile(r"WINDOW|FRAME")     # cut out, bars with panes missing; only flagged see-through, it may be glass
 KINDS = ("opaque", "glass", "glass_frosted", "fence", "grate", "bars", "ladder", "foliage_card", "shield", "glow")
 
 
@@ -46,6 +47,11 @@ def vmt_record(pak, name):
         inc = inc.replace("\\", "/").lower()
         path = inc[len("materials/"):-4] if inc.startswith("materials/") and inc.endswith(".vmt") else inc
     return keys
+
+
+def leafy(colour):
+    """Whether an average colour is a plant's: green the strongest channel, well clear of blue."""
+    return bool(colour) and colour[1] >= colour[0] and colour[1] > colour[2] * 1.1
 
 
 def _card_by_name(up):
@@ -262,7 +268,7 @@ class Resolver:
         if card:
             if share is not None and share >= OPAQUE_SHARE:
                 return None, "solid"
-            return (_card_by_name(up) or "foliage_card"), "alpha_test"
+            return (_card_by_name(up) or ("grate" if FRAME.search(up) else "foliage_card")), "alpha_test"
         if props["translucent"]:
             if mean is not None and mean >= OPAQUE_SHARE:
                 return None, "solid"

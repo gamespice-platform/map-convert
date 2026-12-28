@@ -280,7 +280,8 @@ def tint_of(colour, average):
 # Sets that read as one particular thing (id start -> what the source name must hold): by colour alone a grey concrete roof
 # drew as thatch, a dark plaster wall as peeling planks and a shipping container as a drain grate.
 ONLY_FOR = {"ThatchedRoof": r"thatch|straw|hay", "wood_peeling_paint": r"wood|plank|board", "patterned_clay": r"clay|adobe",
-            "Grate": r"grat|grid|grill|vent|drain|mesh|walk"}
+            "Grate": r"grat|grid|grill|vent|drain|mesh|walk",
+            "grass_concrete_pavement": r"grass|lawn|turf|paver"}
 _FLAT = re.compile(r"pavement|floor|road|roof|ground|sidewalk")     # what lies flat is no masonry wall
 
 

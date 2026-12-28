@@ -546,23 +546,29 @@ def glass_kind(generic, classname):
 def pinned_over_card(surfaces, pinned, texture):
     """A cut-out material with no name hint draws the leaf-card look; where a person pinned a photo set
     on it (banners, shirts, tapestries, printed signs) it draws that set, solid. So does a pinned face
-    that only the compile flag calls see-through (its material is not at hand: `why` unknown).
+    that only the compile flag calls see-through (its material is not at hand: `why` unknown). A guessed card nobody
+    pinned stays leaves only when its measured colour is a plant's: a grey crack decal or a white sign drew as a hedge.
     `pinned(material)` and `texture(material)` are `rules.RuleSet`'s. Returns the material names changed."""
     changed = set()
     for s in surfaces:
         why = (s.props or {}).get("why")
-        guessed = why == "alpha_test" and s.glass == "foliage_card"
+        guessed = why == "alpha_test" and s.glass in ("foliage_card", "grate")
         if not guessed and not (why == "unknown" and not s.glass and not s.decal and not s.water):
-            continue
-        pin = pinned(s.material)
-        if not str(pin or "").startswith(_pbrmap.GENERIC):
             continue
         if _materials._card_by_name(s.material.upper()):
             continue
+        pin = pinned(s.material)
+        if not str(pin or "").startswith(_pbrmap.GENERIC):
+            colour = getattr(s, "colour", None)
+            if pin or not guessed or s.glass == "grate" or not colour or _materials.leafy(colour):
+                continue
+            if (texture(s.material) or ("",))[0] == "foliage_card":     # a person's row
+                continue
+            pin = None
         hit = texture(s.material)
-        s.glass, s.generic = None, pin
+        s.glass, s.generic = None, pin or s.generic
         s.tint = list(hit[1]) if hit and hit[1] else None
-        s.props = dict(s.props, translucent=False, alpha_test=False, why="pin")
+        s.props = dict(s.props, translucent=False, alpha_test=False, why="pin" if pin else "no_plant")
         s.two_sided = s.props["two_sided"]
         changed.add(s.material)
     return changed

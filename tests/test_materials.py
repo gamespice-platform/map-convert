@@ -296,7 +296,8 @@ class Rows(unittest.TestCase):
 class DefaultRows(unittest.TestCase):
     def test_shipped_defaults_name_the_cutouts_no_record_describes(self):
         rs = rules.RuleSet.build()
-        for name, kind in (("halflife/{ladder2", "ladder"), ("de_piranesi/{pi_window", "foliage_card"),
+        for name, kind in (("halflife/{ladder2", "ladder"), ("de_piranesi/{pi_window", "grate"), ("x/{fence3", "fence"),
+                           ("x/{fern", "foliage_card"), ("effects/fake_fog02", "glass"), ("nature/foam_slower", "glass"),
                            ("models/props_combine/stasisshield_sheet_dx7", "shield"), ("effects/exit1", "glow")):
             self.assertEqual((rs.material(name, "") or {}).get("kind"), kind, name)
 

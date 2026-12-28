@@ -2348,6 +2348,11 @@ def reteleport(argv):
     return 0
 
 
+def walk_opts(topts):
+    """close_walked's options from a spec's `terrain`: `walk_margin` metres round the nav floors, ground no kept sample is beside included."""
+    return {"margin": float(topts["walk_margin"]), "seed": True} if "walk_margin" in topts else {}
+
+
 def terrain_gaps(argv):
     """`--terrain-gaps[-check] <spec> <bsp or intermediate> <doc>`: set only the missing heightfield samples
     under drawn ground by the nav floors in a committed document; boxes, nav, walk mask and present heights stay. The -check
@@ -2362,7 +2367,11 @@ def terrain_gaps(argv):
         return 0
     bs = load_source(argv[3], True)
     hf, walk = dterrain.Heightfield.decode(t)
-    n = dterrain.close_walked(hf, dterrain.game_tris(bs.terrain_tris(), S, float(spec.get("y0", 0.0))), doc.get("nav", {}).get("floors", []))
+    x0, z0 = hf.x0, hf.z0
+    n = dterrain.close_walked(hf, dterrain.game_tris(bs.terrain_tris(), S, float(spec.get("y0", 0.0))), doc.get("nav", {}).get("floors", []), **walk_opts(topts))
+    di, dj = round((x0 - hf.x0) / hf.cell), round((z0 - hf.z0) / hf.cell)
+    if walk is not None and (di or dj):
+        walk = {(i + di, j + dj) for i, j in walk}
     print("%s: %d terrain samples set under drawn ground" % (spec["id"], n))
     if not n:
         return 0
@@ -3785,7 +3794,7 @@ def convert(argv, skip=(), keep_small=0, max_boxes=0):
                                   "max": [r3(max(p[0] for p in sp) + 2), r3(max(p[1] for p in sp) + 3), r3(max(p[2] for p in sp) + 2)]}]
     if TERRAIN:
         if topts.get("edges", True):
-            print("terrain: %d samples set under drawn ground by the nav floors" % dterrain.close_walked(TERRAIN, terrain_tris, doc["nav"]["floors"]))
+            print("terrain: %d samples set under drawn ground by the nav floors" % dterrain.close_walked(TERRAIN, terrain_tris, doc["nav"]["floors"], **walk_opts(topts)))
         doc["terrain"] = TERRAIN.encode(0.05, dterrain.walk_samples(TERRAIN, tseen, CELL), spec.get("terrain_mat", "dirt"))
         for x0, y0_, z0, x1, y1, z1 in FACES:
             doc["boxes"].append({"at": [r3((x0 + x1) / 2), r3((y0_ + y1) / 2), r3((z0 + z1) / 2)], "size": [r3(x1 - x0), r3(y1 - y0_), r3(z1 - z0)],

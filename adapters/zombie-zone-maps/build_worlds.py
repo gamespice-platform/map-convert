@@ -35,6 +35,7 @@ Textures are never the author's: each face carries its source material NAME only
 `zz.materials` turns it into this game's material id through the importer's own table.
 """
 
+import argparse
 import json
 import os
 import sys
@@ -43,7 +44,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import import_bsp  # noqa: E402  (puts gs-map-convert on the path, and owns the material table)
-from gsbsp import environment, importer, licence, mesh, models, movers, pbrmap, reader, standins, units  # noqa: E402
+from gsbsp import environment, importer, licence, mesh, models, movers, pbrmap, reader, regen, rules, standins, units  # noqa: E402
 
 # Metres of world one batch covers: the game's own (ZzMap.CHUNK), because the compatibility renderer
 # lights a mesh with at most eight lamps and a chunk is about a room, which is about a lamp.
@@ -109,10 +110,10 @@ def _centre(rec):
     return [(lo[k] + hi[k]) / 2.0 for k in range(3)] if lo and hi else rec["origin"]
 
 
-def build(spec, bsp_path):
+def build(spec, bsp_path, rs=None):
     bsp = reader.Bsp(bsp_path).load()
     y0 = float(spec.get("y0", 0.0))
-    m = mesh.build(bsp, y0=y0, chunk=CHUNK)
+    m = mesh.build(bsp, y0=y0, chunk=CHUNK, tmap=rs.textures_view() if rs else None, materials=rs.materials_view() if rs else None)
     before = len(m.surfaces)
     records = [r for r in live_movers(movers.movers(bsp, units.VISUAL, y0), spec) if not _dropped(_centre(r), spec)]
     live = frozenset(r["model"] for r in records)
@@ -153,6 +154,15 @@ def name_in_document(doc_path):
     return True
 
 
+def texture_rules(map_id, base=None):
+    """The texture tiers `bsp.py regen` applies: the PBR library's, then the game's `tools/convert`, then the map's own
+    rules. Without them a cropped map lost every pattern the other maps keep."""
+    game = base or os.path.join(HERE, "convert")
+    own = os.path.join(game, "maps", map_id + ".json")
+    return rules.RuleSet.build(addon=regen.addon_dirs(argparse.Namespace(addon_rules=())),
+                               game=game if os.path.isdir(game) else None, map_rules=own if os.path.isfile(own) else None)
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -162,7 +172,8 @@ def main(argv):
     root = argv[3] if len(argv) > 3 else os.path.join(HERE, "..", "world")
     out_dir = os.path.join(root, import_bsp.world_pack(map_id))
     os.makedirs(out_dir, exist_ok=True)
-    m, before, extra, bsp, y0 = build(spec, argv[2])
+    rs = texture_rules(map_id)
+    m, before, extra, bsp, y0 = build(spec, argv[2], rs)
     credit = {k: spec[k] for k in ("author", "page", "licence") if k in spec}
     credit["note"] = "Geometry converted from the original map with credit; its textures and models are not used. Removed on the author's request."
     doc = mesh.write(m, os.path.join(out_dir, map_id), credit=credit, name=map_id, extra=extra)
@@ -176,7 +187,7 @@ def main(argv):
     pbrmap.ENABLED = True
     stores = {"pbr_store": os.path.abspath(os.environ.get("GS_PBR_STORE") or os.path.join(root, "pbr-library")),
               "model_store": os.path.abspath(os.environ.get("GS_MODEL_STORE") or os.path.join(root, "model-library"))}
-    licence.annotate(doc, out_dir, models=importer.placed_models(bsp), shaped=shaped, **stores)
+    licence.annotate(doc, out_dir, table=rs.free_table(), pinned=rs.pinned, models=importer.placed_models(bsp), shaped=shaped, **stores)
     doc["props"] = standins.placements(bsp, y0=y0, shaped=shaped, packed=packed)
     problems = licence.check(doc)
     with open(os.path.join(out_dir, map_id + ".json"), "w") as f:

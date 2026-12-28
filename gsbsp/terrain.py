@@ -86,6 +86,24 @@ class Heightfield:
             return self.h[j * self.nx + i]
         return None
 
+    def grow_to(self, points):
+        """Extends the field in place, with holes, until every (x, z) of `points` lies inside it.
+        Returns (samples added before x0, samples added before z0), what an index into the old field moves by."""
+        if not points:
+            return 0, 0
+        c = self.cell
+        west = max(0, int(math.ceil((self.x0 - min(p[0] for p in points)) / c - 1e-6)))
+        north = max(0, int(math.ceil((self.z0 - min(p[1] for p in points)) / c - 1e-6)))
+        nx = west + max(self.nx, int(math.ceil((max(p[0] for p in points) - self.x0) / c - 1e-6)) + 1)
+        nz = north + max(self.nz, int(math.ceil((max(p[1] for p in points) - self.z0) / c - 1e-6)) + 1)
+        if (nx, nz) == (self.nx, self.nz):
+            return 0, 0
+        h = [None] * (nx * nz)
+        for j in range(self.nz):
+            h[(j + north) * nx + west:(j + north) * nx + west + self.nx] = self.h[j * self.nx:(j + 1) * self.nx]
+        self.x0, self.z0, self.nx, self.nz, self.h = self.x0 - west * c, self.z0 - north * c, nx, nz, h
+        return west, north
+
     def sample_pos(self, i, j):
         return self.x0 + i * self.cell, self.z0 + j * self.cell
 
@@ -574,12 +592,19 @@ def close_gaps(hf, tris, step=0.45, min_ny=0.7):
     return _fill(hf, _drawn(tris, step, min_ny))
 
 
-def close_walked(hf, tris, floors, step=0.45, min_ny=0.7, margin=1.5, rise=1.0):
+SEED_RISE = 0.5          # metres off a floor within which close_walked starts ground of its own
+
+
+def close_walked(hf, tris, floors, step=0.45, min_ny=0.7, margin=1.5, rise=1.0, seed=False):
     """close_gaps, repeated until nothing is left, for the drawn ground within `margin` of a nav floor
     ([x0, z0, x1, z1, y] rectangles) and `rise` of its height: the holes a body on the graph can walk into.
 
     One close_gaps pass reaches a cell past the present samples, so a wider hole stays open and each rerun
     grows the field again; bounded by the floors this ends, and a second call sets nothing.
+
+    The field grows by a cell or more for ground just past its edge (`grow_to`; the caller moves its sample
+    indices when x0 or z0 changes). `seed` also closes ground no sample is beside, for a map whose crop dropped
+    a whole walked patch: only within SEED_RISE of a floor, as higher ground is a bank over a solid one.
     """
     grid = {}
     for f in floors:
@@ -587,14 +612,18 @@ def close_walked(hf, tris, floors, step=0.45, min_ny=0.7, margin=1.5, rise=1.0):
             for gz in range(int((f[1] - margin) // 4), int((f[3] + margin) // 4) + 1):
                 grid.setdefault((gx, gz), []).append(f)
 
-    def walked(p):
+    def walked(p, rise=rise):
         return any(f[0] - margin <= p[0] <= f[2] + margin and f[1] - margin <= p[2] <= f[3] + margin and abs(f[4] - p[1]) < rise
                    for f in grid.get((int(p[0] // 4), int(p[2] // 4)), ()))
 
+    def beside_field(p):
+        return -hf.cell < p[0] - hf.x0 < hf.nx * hf.cell and -hf.cell < p[2] - hf.z0 < hf.nz * hf.cell
+
     open_ = [(p, n, a) for p, n, a in _drawn(tris, step, min_ny) if hf.height(p[0], p[2]) is None and walked(p)]
+    hf.grow_to([(p[0], p[2]) for p, _, _ in open_ if walked(p, SEED_RISE) and (seed or beside_field(p))])
     total = 0
     while open_:
-        got = _fill(hf, open_)
+        got = _fill(hf, open_) or (seed and _fill(hf, [q for q in open_ if walked(q[0], SEED_RISE)], seed=True))
         if not got:
             break
         total += got
@@ -615,8 +644,8 @@ def _drawn(tris, step, min_ny):
                 yield tuple(a[i] + (b[i] - a[i]) * u / k + (d[i] - a[i]) * v / k for i in range(3)), n, a
 
 
-def _fill(hf, points):
-    """One ring of close_gaps over _drawn `points`."""
+def _fill(hf, points, seed=False):
+    """One ring of close_gaps over _drawn `points`; `seed` also sets samples with no present one beside them."""
     want = {}    # sample index -> (distance from the drawn point, -height, height)
     c = hf.cell
     for p, n, a in points:
@@ -643,7 +672,7 @@ def _fill(hf, points):
         return any(hf.h[j * hf.nx + i] is not None for j in range(max(cj - 1, 0), min(cj + 2, hf.nz))
                    for i in range(max(ci - 1, 0), min(ci + 2, hf.nx)))
 
-    got_beside = [(key, got) for key, got in want.items() if beside(key)]
+    got_beside = [(key, got) for key, got in want.items() if seed or beside(key)]
     for key, got in got_beside:
         hf.h[key] = got[2]
     return len(got_beside)

@@ -378,8 +378,8 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
     sizes = sizes or Sizes()
     packed = packed if packed is not None else _models_measure(bsp)
     fol = _movers.followers(bsp.entities)
-    # A door leaf that only its own animation opens is left out: the runtime cannot play it (the door's brush still collides).
-    leaves = _movers.animated_doors(bsp.entities)
+    # A door leaf that only its own animation opens is no prop of its own (nothing plays it): `door_leaves` hangs it on the door.
+    leaves = _movers.animated_doors(bsp.entities, lambda i: _door_middle(bsp, i))
     # A prop riding a mover keeps no solid of its own (the mover's brush collides) and names the mover it follows.
     doc = {"entities": [{"classname": e.get("classname", ""), "keys": {**e, "solid": "0"} if i in fol else e}
                         for i, e in enumerate(bsp.entities) if i not in leaves], "static_props": bsp.static_props()}
@@ -429,7 +429,73 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
         if (b["model"], b["src"]) in follows:
             b["follows"] = follows[(b["model"], b["src"])]
     out += [{k: v for k, v in b.items() if k not in ("origin", "src")} for b in boxes]
+    return out + door_leaves(bsp, leaves, scale, y0)
+
+
+LEAF_STAND_IN = "factory/door"
+LEAF_ASKEW = 0.12      # metres: how thick a leaf is drawn when the door stands askew
+LEAF_MIN_SIDE = 0.05   # metres: a thinner brush still gets a leaf that can be seen edge on
+
+
+def _brush_model(bsp, i):
+    """The brush model index of entity `i`, or None."""
+    name = str(bsp.entities[i].get("model") or "")
+    mi = int(name[1:]) if name[:1] == "*" and name[1:].isdigit() else 0
+    return mi if 0 < mi < len(getattr(bsp, "models", ())) else None
+
+
+def _door_middle(bsp, i):
+    """The middle of a brush entity in map units; its entity origin when it has no brush model."""
+    o, mi = reader.entity_vec(bsp.entities[i]), _brush_model(bsp, i)
+    if mi is None:
+        return o
+    lo, hi = bsp.model_bounds(mi)
+    return [o[k] + (lo[k] + hi[k]) / 2.0 for k in range(3)]
+
+
+def door_leaves(bsp, leaves, scale, y0):
+    """One record per brush door whose visible leaf was an animated prop (`leaves`: movers.animated_doors): a door
+    stand-in filling the door brush's own box, not solid, that `follows` the door. The brush of such a door is mostly an
+    unseen one, so without the leaf a shut door is an invisible wall. A door whose brush is drawn needs none, and two
+    props animated by one door (a leaf and its frame) make one leaf."""
+    out, done = [], set()
+    for i, j in sorted(leaves.items()):
+        mi = _brush_model(bsp, j)
+        if mi is None or j in done:
+            continue
+        done.add(j)
+        if _brush_drawn(bsp, mi, bsp.entities[j]):
+            continue
+        lo, hi = bsp.model_bounds(mi)
+        c = _door_middle(bsp, j)
+        sx, sy, sz = ((hi[k] - lo[k]) * scale for k in (0, 2, 1))
+        yaw = 0.0 if sx >= sz else 90.0
+        wide, thin = max(sx, sz), max(min(sx, sz), LEAF_MIN_SIDE)
+        own = reader.entity_vec(bsp.entities[i], "angles")[1] % 90.0
+        measured = _listed_measure(_props.norm_model(bsp.entities[i].get("model")))
+        if min(own, 90.0 - own) > 5.0 and measured:   # a door set askew: the upright box round its brush is no door
+            yaw = round(reader.entity_vec(bsp.entities[i], "angles")[1], 2)
+            wide, thin = max(measured["size"][0], measured["size"][2]), LEAF_ASKEW
+            yaw += 0.0 if measured["size"][0] >= measured["size"][2] else 90.0
+        mid = [round(c[0] * scale, 4), round(c[2] * scale - y0, 4), round(-c[1] * scale, 4)]
+        out.append({"stand_in": LEAF_STAND_IN, "model": _props.norm_model(bsp.entities[i].get("model")), "leaf": True,
+                    "at": [mid[0], round(mid[1] - sy / 2.0, 4), mid[2]], "yaw": yaw, "scale": 1.0,
+                    "size": round(max(wide, sy), 3), "follows": j,
+                    "bounds": {"box": [round(wide, 3), round(sy, 3), round(thin, 3)], "at": mid, "yaw": yaw}})
     return out
+
+
+def _brush_drawn(bsp, mi, e):
+    """Whether any face of entity `e`'s brush model `mi` is drawn (the entity is not hidden, the face no sky, nodraw or
+    trigger surface nor an unseen tool texture)."""
+    from . import mesh as _mesh
+    if _mesh.hidden(e):
+        return False
+    for f in bsp.model_faces(mi):
+        name, flags = bsp.face_material(f)[:2]
+        if not flags & reader.SKIP_MASK and not _mesh.UNSEEN_TOOLS.match(reader.clean_material(name).upper()):
+            return True
+    return False
 
 
 # Natural stand-ins are far smaller than what they stand in for (a 1.2 m tree for a 9 m one, a 1 m rock for a
@@ -478,7 +544,8 @@ FIT_LOW, FIT_HIGH, FIT_DISTORT, FIT_SLACK, FIT_OUTLIER = 0.8, 1.25, 2.5, 0.5, 10
 FIT_MIN_SIDE = 0.05
 FIT_PANEL, FIT_SMALL = 0.3, 2.0
 FIT_STATS = {}
-_STANDIN_DIMS = None
+_STANDIN_DIMS = None    # gs-map props, from standin_dims.tsv
+_LIBRARY_DIMS = {}      # library root -> {lib/<id>: sides}
 
 
 def _fit_env(name, default):
@@ -500,13 +567,16 @@ def standin_dims(ident):
     if _STANDIN_DIMS is None:
         from . import propaudit
         _STANDIN_DIMS = dict(propaudit.load_standin_dims())
+    if ident in _STANDIN_DIMS or not str(ident).startswith("lib/"):
+        return _STANDIN_DIMS.get(ident)
+    from . import modelmap
+    root = modelmap.library_root()
+    if root not in _LIBRARY_DIMS:    # by root: `GS_MODEL_LIBRARY` can change within one process
         try:
-            from . import modelmap
-            for row in modelmap.manifest():
-                _STANDIN_DIMS["lib/" + row["id"]] = tuple(row["dims"])
+            _LIBRARY_DIMS[root] = {"lib/" + row["id"]: tuple(row["dims"]) for row in modelmap.manifest(root)}
         except (OSError, KeyError, ValueError):
-            pass
-    return _STANDIN_DIMS.get(ident)
+            _LIBRARY_DIMS[root] = {}
+    return _LIBRARY_DIMS[root].get(ident)
 
 
 def _count(key):

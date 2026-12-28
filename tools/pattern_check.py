@@ -28,6 +28,8 @@ def main(argv=None):
     ap.add_argument("--min-share", type=float, default=0.01)
     ap.add_argument("--strict", action="store_true")
     a = ap.parse_args(argv)
+    if not vpk.find_dirs(a.base):      # with no originals every map would pass
+        ap.error("no game archives under %s (set --base or GS_BASEGAME)" % a.base)
     archives = base = vpk.BaseGame(a.base)
     lib = pbrmap.load_library()
     seen, unread = {}, set()

@@ -408,10 +408,12 @@ def followers(entities):
 DOOR_CLASSES = frozenset({"func_door", "func_door_rotating", "func_movelinear"})
 
 
-def animated_doors(entities):
+def animated_doors(entities, middle=None):
     """{entity index: mover entity index} for every prop_dynamic whose own animation is the door's visible leaf:
     a door (DOOR_CLASSES) plays `SetAnimation open` on it, or whatever opens the door also plays it (TF2 spawn doors,
-    cp_station). The runtime cannot play that animation, so the leaf would stand shut and solid in the opened way."""
+    cp_station); of several doors one relay opens, the nearest. The runtime cannot play that animation: left as it is
+    the leaf would stand shut and solid in the opened way, so `standins.door_leaves` hangs it on the door instead.
+    `middle(door)` is a door's middle in map units (its entity origin otherwise, which most brush doors leave at zero)."""
     named = {}
     for i, e in enumerate(entities):
         t = str(e.get("targetname") or "").lower()
@@ -428,13 +430,14 @@ def animated_doors(entities):
                 for j in named.get(o["target"].lower(), []) if cls(j).startswith("prop_dynamic")]
         if not anim:
             continue
-        door = i if cls(i) in DOOR_CLASSES else next(
-            (j for o in links if o["input"].lower() in ("open", "toggle")
-             for j in named.get(o["target"].lower(), []) if cls(j) in DOOR_CLASSES), None)
-        if door is None:  # a locker or a dispenser animating by itself: it stays where it is
+        doors = [i] if cls(i) in DOOR_CLASSES else [
+            j for o in links if o["input"].lower() in ("open", "toggle")
+            for j in named.get(o["target"].lower(), []) if cls(j) in DOOR_CLASSES]
+        if not doors:  # a locker or a dispenser animating by itself: it stays where it is
             continue
         for j in anim:
-            out.setdefault(j, door)
+            at = reader.entity_vec(entities[j])
+            out.setdefault(j, min(doors, key=lambda d: math.dist(at, middle(d) if middle else reader.entity_vec(entities[d]))))
     return out
 
 

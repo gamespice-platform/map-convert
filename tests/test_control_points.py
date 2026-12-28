@@ -77,6 +77,7 @@ class ControlPoints(unittest.TestCase):
     def test_round_list_sets_the_order(self):
         ents = [cp(0, "0 0 0", target="a"), cp(1, "9 0 0", target="b"),
                 {"classname": "team_control_point_round", "cpr_cp_names": "b a"}]
+        self.assertEqual([p["entity"] for p in controlpoints.points(bsp(ents))], [1, 0])
         self.assertEqual([p["index"] for p in controlpoints.points(bsp(ents))], [1, 0])
 
     def test_dod_points_are_numbered_along_the_spawn_axis(self):

@@ -466,6 +466,26 @@ class TestCloseGaps(unittest.TestCase):
         self.assertEqual(terrain.close_walked(hf, tris, floors), 0)
         self.assertEqual(terrain.close_walked(hf, tris, [[2.0, 2.0, 19.0, 6.0, 5.0]]), 0)
 
+    def test_the_field_grows_for_walked_ground_past_its_edge(self):
+        tris = grid_tris(lambda x, z: 0.1 * x, -0.2, -0.2, 6.2, 6.2, 0.4)
+        hf = terrain.Heightfield.from_tris(tris, 1.0, bounds=(0, 0, 6, 6))
+        self.assertIsNone(hf.height(-0.15, 3.0))
+        self.assertGreater(terrain.close_walked(hf, tris, [[0.0, 0.0, 6.0, 6.0, 0.3]]), 0)
+        self.assertEqual((hf.x0, hf.z0, hf.nx, hf.nz), (-1.0, -1.0, 9, 9))
+        for p in ((-0.15, 3.0), (3.0, 6.15), (6.15, 3.0), (3.0, 3.0)):
+            self.assertAlmostEqual(hf.height(*p), 0.1 * p[0], delta=1e-6)
+
+    def test_a_walked_patch_the_crop_dropped_needs_seed(self):
+        near, far = grid_tris(lambda x, z: 0.0, 0, 0, 4.0, 4, 1.0), grid_tris(lambda x, z: 0.0, -20.0, 0, -12.0, 4, 1.0)
+        bank = grid_tris(lambda x, z: 0.8, 20.0, 0, 28.0, 4, 1.0)
+        floors = [[-18.0, 1.0, -14.0, 3.0, 0.0], [22.0, 1.0, 26.0, 3.0, 0.0]]
+        hf = terrain.Heightfield.from_tris(near, 1.0)
+        self.assertEqual(terrain.close_walked(hf, near + far + bank, floors), 0)
+        self.assertGreater(terrain.close_walked(hf, near + far + bank, floors, margin=2.0, seed=True), 0)
+        self.assertAlmostEqual(hf.height(-16.0, 2.0), 0.0)
+        self.assertAlmostEqual(hf.height(2.0, 2.0), 0.0)
+        self.assertIsNone(hf.height(24.0, 2.0))
+
     def test_drawn_ground_a_crop_dropped_stays_dropped(self):
         tris = grid_tris(lambda x, z: 0.0, 0, 0, 20.0, 8, 1.0)
         hf = terrain.Heightfield.from_tris(tris, 1.0, bounds=(0, 0, 20, 8)).cropped(lambda i, j: i < 2, 2)

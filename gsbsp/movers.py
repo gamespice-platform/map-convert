@@ -43,7 +43,9 @@ SF_ROT_Y = 128
 SF_BUTTON_DONT_MOVE = 1
 SF_BUTTON_TOGGLE = 32
 SF_BUTTON_TOUCH = 256
+SF_BUTTON_USE = 1024
 SF_BUTTON_LOCKED = 2048
+SF_ROT_BUTTON_NOT_SOLID = 1
 SF_ROTATING_START_ON = 1
 SF_ROTATING_REVERSE = 2
 SF_ROTATING_X = 4
@@ -210,7 +212,7 @@ def _rot_axis(e, flags, x_flag, y_flag):
 
 
 def touch_opens(e):
-    """Whether walking into a door opens it. The original's func_door spawnflag 1024 is
+    """Whether walking into a door opens it. The original's func_door and func_door_rotating spawnflag 1024 is
     "touch opens" (not set: only use and inputs open it), and a named door with no flag
     waits for an input."""
     return bool(_i(e, "spawnflags") & SF_DOOR_TOUCH_OPENS)
@@ -219,10 +221,32 @@ def touch_opens(e):
 PANEL_MIN, PANEL_MAX = 0.6, 1.6   # metres: the range a door panel is clamped to when its width is only inferred
 
 
+def starts_open(e):
+    """Whether a func_door or func_door_rotating starts at its travelled place: the `spawnpos` key ("Open"), or
+    the older start-open spawnflag. A map sends such a door Close when it wants the way shut."""
+    return bool(_i(e, "spawnflags") & SF_DOOR_START_OPEN) or _i(e, "spawnpos") == 1
+
+
+def door_state(e):
+    """How a door or button starts and who may work it, from its keys alone: {start_open, locked, toggle, use, touch, solid}.
+    func_door and func_door_rotating are one base door in the source engine. Bit 1 is "not solid" on a rotating
+    button, and a button is pressed by hand only with its use flag (one without it is shot, touched or sent an input)."""
+    cls, flags = e.get("classname", ""), _i(e, "spawnflags")
+    out = {"start_open": False, "locked": bool(flags & SF_DOOR_LOCKED), "toggle": bool(flags & SF_DOOR_TOGGLE)}
+    if cls in ("func_door", "func_door_rotating"):
+        out.update(start_open=starts_open(e), use=bool(flags & SF_DOOR_USE_OPENS), touch=touch_opens(e), solid=not flags & SF_DOOR_PASSABLE)
+    elif cls == "prop_door_rotating":
+        out.update(start_open=bool(flags & SF_DOOR_START_OPEN), toggle=False, use=True, touch=False, solid=True)
+    else:
+        out.update(use=bool(flags & SF_BUTTON_USE), touch=cls != "momentary_rot_button" and bool(flags & SF_BUTTON_TOUCH),
+                   solid=cls == "func_button" or not flags & SF_ROT_BUTTON_NOT_SOLID)
+    return out
+
+
 def closed_door(e):
     """A solid sliding or hinged door that starts shut: it blocks until something opens it."""
     flags = _i(e, "spawnflags")
-    return e.get("classname") in ("func_door", "func_door_rotating") and not flags & (SF_DOOR_START_OPEN | SF_DOOR_PASSABLE)
+    return e.get("classname") in ("func_door", "func_door_rotating") and not flags & SF_DOOR_PASSABLE and not starts_open(e)
 
 
 def movers(bsp, scale=_units.VISUAL, y0=0.0, owners=None):
@@ -260,15 +284,11 @@ def movers(bsp, scale=_units.VISUAL, y0=0.0, owners=None):
             if cls == "func_button" and flags & SF_BUTTON_DONT_MOVE:
                 dist = 0.0
             rec.update(direction=gdir(d), distance=round(dist * scale, 4), wait=_f(e, "wait", 4 if cls == "func_door" else 1),
-                       start_open=bool(cls == "func_door" and flags & SF_DOOR_START_OPEN),
-                       locked=bool(flags & (SF_DOOR_LOCKED if cls == "func_door" else SF_BUTTON_LOCKED)),
-                       toggle=bool(flags & SF_DOOR_TOGGLE), use=bool(flags & SF_DOOR_USE_OPENS) if cls == "func_door" else True,
-                       touch=touch_opens(e) if cls == "func_door" else bool(flags & SF_BUTTON_TOUCH),
-                       solid=not (cls == "func_door" and flags & SF_DOOR_PASSABLE))
+                       **door_state(e))
         elif cls in ("func_door_rotating", "func_rot_button", "momentary_rot_button", "prop_door_rotating"):
             axis = _rot_axis(e, flags, SF_ROT_X, SF_ROT_Y)
             dist = _f(e, "distance", 90.0)
-            start_open = bool(flags & SF_DOOR_START_OPEN)
+            state = door_state(e)
             if cls == "prop_door_rotating":
                 # Flag 2 is not "reverse" on a model door; its direction is opendir (0 away from the
                 # opener, 1 forward, 2 back) and spawnpos (1 open forward, 2 open back at the start).
@@ -306,12 +326,11 @@ def movers(bsp, scale=_units.VISUAL, y0=0.0, owners=None):
                         dist = -dist
                 if spawn in (1, 2):
                     rec["spawn_side"] = (1.0 if spawn == 1 else -1.0) * (-1.0 if flip else 1.0)
-                start_open = start_open or spawn in (1, 2)
+                state["start_open"] = state["start_open"] or spawn in (1, 2)
             elif flags & SF_ROT_REVERSE:
                 dist = -dist
             rec.update(axis=gdir(axis), degrees=round(dist, 3), wait=_f(e, "wait", 4),
-                       speed=round(_f(e, "speed", 100.0), 3), start_open=start_open,
-                       locked=bool(flags & SF_DOOR_LOCKED), use=True, touch=False, solid=True)
+                       speed=round(_f(e, "speed", 100.0), 3), **state)
         elif cls == "func_movelinear":
             d = angle_vector(e.get("movedir", "0 0 0"))
             rec.update(direction=gdir(d), distance=round(_f(e, "movedistance", 100.0) * scale, 4),

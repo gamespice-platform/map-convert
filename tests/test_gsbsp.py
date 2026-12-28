@@ -817,6 +817,35 @@ class PropDoorSwing(unittest.TestCase):
         self.assertTrue(self.rec(spawnflags=8193)["start_open"])
 
 
+class BrushDoorFlags(unittest.TestCase):
+    """func_door and func_door_rotating share one base door: `spawnpos` starts it open, 256 lets a player use it, 1024 opens it on touch."""
+
+    def rec(self, cls, **keys):
+        from gsbsp import movers
+        e = {"classname": cls, "origin": "0 0 0", **{k: str(v) for k, v in keys.items()}}
+        return movers.movers(PropDoorSwing._Bsp([e]), owners={})[0]
+
+    def test_spawnpos_starts_open(self):
+        for cls in ("func_door", "func_door_rotating"):
+            self.assertTrue(self.rec(cls, spawnpos=1)["start_open"], cls)
+            self.assertFalse(self.rec(cls, spawnpos=0)["start_open"], cls)
+            self.assertTrue(self.rec(cls, spawnflags=1)["start_open"], cls)
+
+    def test_only_the_flags_let_a_player_open_it(self):
+        for cls in ("func_door", "func_door_rotating"):
+            for flags, use, touch in ((0, False, False), (256, True, False), (1024, False, True), (1280, True, True)):
+                r = self.rec(cls, spawnflags=flags)
+                self.assertEqual((r["use"], r["touch"]), (use, touch), (cls, flags))
+            self.assertFalse(self.rec(cls, spawnflags=8)["solid"], cls)
+            self.assertTrue(self.rec(cls, spawnflags=32)["toggle"], cls)
+
+    def test_buttons(self):
+        for cls in ("func_button", "func_rot_button"):
+            self.assertEqual([self.rec(cls, spawnflags=f)["use"] for f in (0, 1024)], [False, True], cls)
+        r = self.rec("func_rot_button", spawnflags=1)
+        self.assertEqual((r["start_open"], r["solid"]), (False, False))
+
+
 class LuaRun(unittest.TestCase):
     SPEED = "for i, ply in pairs(player.GetAll()) do if (ply:IsValid()) then ply:SetRunSpeed( 185 ) end end"
     RESET = "for k,v in pairs (player.GetAll()) do v:Kill() end timer.Simple(.25, function() game.CleanUpMap(false)  end)"

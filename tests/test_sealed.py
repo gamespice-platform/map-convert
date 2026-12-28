@@ -56,6 +56,7 @@ class Sealed(unittest.TestCase):
         self.assertTrue(movers.closed_door({"classname": "func_door_rotating"}))
         self.assertFalse(movers.closed_door({"classname": "func_door", "spawnflags": "1"}))
         self.assertFalse(movers.closed_door({"classname": "func_door", "spawnflags": "8"}))
+        self.assertFalse(movers.closed_door({"classname": "func_door", "spawnpos": "1"}))
         self.assertFalse(movers.closed_door({"classname": "func_wall"}))
 
 

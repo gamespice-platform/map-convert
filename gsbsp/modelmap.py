@@ -480,7 +480,7 @@ def underfilled(rows, cats, dims, lib, root):
 
 # Library models whose face is their +x, not the +z the game turns onto the original's +x: three quarter turns bring it
 # round. Unturned, a vending machine showed the room a plain red side.
-FRONT_TURNS = {"sf_red_japanese_vending_machine_a8a687": 3}
+FRONT_TURNS = {"sf_red_japanese_vending_machine_a8a687": 3, "fxdrinksmachine": 0, "fxfilecabinet": 0, "fxfridge": 0, "fxlocker": 0, "fxlockerbank": 0}
 
 
 # Originals whose own face is their +z, not their +x: the fronted library model is brought to that side instead (the

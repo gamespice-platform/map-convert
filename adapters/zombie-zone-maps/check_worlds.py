@@ -23,6 +23,8 @@ MOVER_TOL = 0.05
 # The document's drawn boxes are a subset of the world, so they may sit inside its hull bounds, never outside.
 DOC_TOL = 1.0
 
+FREE = {"CC0-1.0", "MIT", "public-domain"}
+
 
 def hull_bounds(m, data):
     """{model: [x0, y0, z0, x1, y1, z1]} over every hull point of the bin (sky brushes included: the document's boxes reach them)."""
@@ -131,6 +133,10 @@ def check(pack_dir):
         solid = sum(1 for p in m.get("props", []) if "box" not in p and int(p.get("solid", 0)) in (2, 3, 4, 6))
         if solid and not doc.get("solid_props"):
             bad.append("%s: %d solid props and no 'solid_props' in maps/%s.json (run tools/solid_props.sh)" % (pack, solid, map_id))
+    # tools/build_stores_slice.py leaves every other licence out of the stores pack, and the prop then draws as a plain box.
+    closed = sorted(r["stand_in"] for r in m.get("licence", {}).get("model_stand_ins", []) if r.get("licence") not in FREE)
+    if closed:
+        bad.append("%s: %d stand-ins the stores pack leaves out, e.g. %s (run gs-map-convert's tools/swap_standins.py)" % (pack, len(closed), closed[0]))
     if data is not None:
         bad += check_alignment(pack, m, data, doc)
     return bad

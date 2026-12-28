@@ -776,6 +776,269 @@ def forest_wall(length, depth, height, bend):
     return (length, height, depth)
 
 
+def rod_z(a, b, r, m):
+    """`rod` between two Blender points (Z up)."""
+    return rod((a[0], a[2], -a[1]), (b[0], b[2], -b[1]), r, m)
+
+
+def shipping_container(length, width=2.44, height=2.59):
+    """Corrugated freight container, long axis Y, doors at the front."""
+    steel = mat("container", (142, 62, 44), 0.65, 0.2)
+    frame = mat("container_frame", (112, 48, 36), 0.6, 0.3)
+    bar = mat("container_bar", (150, 150, 148), 0.4, 0.8)
+    w, h, l, t = width, height, length, 0.10
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("post", (t, t, h), (x * (w - t) / 2, y * (l - t) / 2, h / 2), frame)
+        for z in (t / 2, h - t / 2):
+            box("rail", (t, l, t), (x * (w - t) / 2, 0, z), frame)
+    for y in (-1, 1):
+        for z in (t / 2, h - t / 2):
+            box("sill", (w, t, t), (0, y * (l - t) / 2, z), frame)
+    box("floor", (w - t, l - t, 0.04), (0, 0, 0.12), frame)
+    box("roof", (w - t, l - t, 0.03), (0, 0, h - 0.05), steel)
+
+    def ribbed(name, at, along, up):
+        """One corrugated sheet from `at` along a direction, folded as trapezoids."""
+        n = max(2, int(along.length / 0.28))
+        side = along.cross(up).normalized() * 0.035
+        verts, faces = [], []
+        for i in range(n):
+            for f, out in ((0.0, 1), (0.35, 1), (0.5, -1), (0.85, -1)):
+                p = at + along * ((i + f) / n) + side * out
+                verts += [p, p + up]
+        verts += [at + along + side, at + along + side + up]
+        for i in range(len(verts) // 2 - 1):
+            a = i * 2
+            faces.append((a, a + 2, a + 3, a + 1))
+        o = _quads(name, verts, faces, steel)
+        steel.use_backface_culling = False
+        return o
+
+    V = mathutils.Vector
+    up = V((0, 0, h - 2 * t))
+    ribbed("left", V((-w / 2 + 0.05, -l / 2 + t, t)), V((0, l - 2 * t, 0)), up)
+    ribbed("right", V((w / 2 - 0.05, -l / 2 + t, t)), V((0, l - 2 * t, 0)), up)
+    ribbed("back", V((-w / 2 + t, l / 2 - 0.05, t)), V((w - 2 * t, 0, 0)), up)
+    for x in (-1, 1):
+        box("leaf", (w / 2 - t - 0.01, 0.05, h - 2 * t), (x * (w / 4 - t / 2), -l / 2 + 0.05, h / 2), steel, 0.01)
+        for k in (0.18, 0.42):
+            rod_z((x * w * k, -l / 2 - 0.0, 0.16), (x * w * k, -l / 2 - 0.0, h - 0.16), 0.018, bar)
+        box("handle", (0.34, 0.03, 0.04), (x * w * 0.3, -l / 2 + 0.0, 1.05), bar)
+    return (w, h, l)
+
+
+def build_door_panel():
+    """Flush interior door leaf with two raised panels and a knob each side."""
+    wood = mat("door_wood", (126, 88, 58), 0.6)
+    trim = mat("door_trim", (108, 74, 48), 0.6)
+    knob = mat("knob", (176, 150, 92), 0.3, 0.9)
+    box("leaf", (0.91, 0.036, 2.06), (0, 0, 1.03), wood, 0.004)
+    for y in (-1, 1):
+        for z, h in ((0.55, 0.72), (1.48, 0.86)):
+            box("panel", (0.62, 0.008, h), (0, y * 0.021, z), trim, 0.003)
+            box("inset", (0.52, 0.006, h - 0.1), (0, y * 0.025, z), wood, 0.002)
+        sphere("knob", 0.028, (0.38, y * 0.055, 1.0), knob)
+        rod_z((0.38, 0, 1.0), (0.38, y * 0.05, 1.0), 0.011, knob)
+    return (0.91, 2.06, 0.16)
+
+
+def build_door_metal():
+    """Painted steel service door leaf with a push plate, handle and kick plate."""
+    paint = mat("door_paint", (118, 126, 128), 0.5, 0.2)
+    steel = mat("door_steel", (172, 174, 176), 0.35, 0.9)
+    box("leaf", (0.91, 0.045, 2.06), (0, 0, 1.03), paint, 0.004)
+    for y in (-1, 1):
+        box("kick", (0.83, 0.004, 0.22), (0, y * 0.024, 0.14), steel)
+        box("plate", (0.06, 0.006, 0.24), (0.38, y * 0.025, 1.02), steel)
+        rod_z((0.38, y * 0.02, 1.05), (0.38, y * 0.07, 1.05), 0.01, steel)
+        rod_z((0.39, y * 0.07, 1.05), (0.26, y * 0.07, 1.05), 0.01, steel)
+    return (0.91, 2.06, 0.16)
+
+
+def build_file_cabinet():
+    body = mat("cabinet", (128, 134, 130), 0.5, 0.3)
+    front = mat("cabinet_front", (140, 146, 142), 0.45, 0.3)
+    steel = mat("cabinet_steel", (190, 190, 188), 0.3, 0.9)
+    box("body", (0.46, 0.60, 1.32), (0, 0.01, 0.66), body, 0.006)
+    for i in range(4):
+        z = 0.20 + i * 0.315
+        box("drawer", (0.42, 0.02, 0.29), (0, -0.30, z), front, 0.005)
+        box("handle", (0.12, 0.02, 0.018), (0, -0.318, z + 0.04), steel, 0.004)
+        box("label", (0.08, 0.006, 0.035), (0, -0.312, z + 0.095), steel)
+    return (0.46, 1.32, 0.63)
+
+
+def lockers(count):
+    body = mat("locker", (92, 112, 122), 0.5, 0.3)
+    door = mat("locker_door", (104, 126, 138), 0.45, 0.3)
+    dark = mat("locker_dark", (40, 48, 54), 0.7)
+    w = 0.38
+    box("body", (w * count, 0.48, 1.98), (0, 0.01, 0.99), body, 0.004)
+    for i in range(count):
+        x = (i - (count - 1) / 2) * w
+        box("door", (w - 0.03, 0.02, 1.86), (x, -0.24, 1.0), door, 0.004)
+        for z in (1.62, 1.66, 1.70, 1.74, 0.24, 0.28, 0.32):
+            box("vent", (0.18, 0.006, 0.014), (x, -0.25, z), dark)
+        box("latch", (0.025, 0.02, 0.12), (x + 0.13, -0.255, 1.02), dark, 0.004)
+    return (w * count, 1.98, 0.5)
+
+
+def build_radiator():
+    iron = mat("radiator", (206, 202, 190), 0.45, 0.1)
+    for i in range(10):
+        x = -0.425 + i * 0.0945
+        for y in (-0.055, 0.055):
+            box("column", (0.055, 0.05, 0.56), (x, y, 0.36), iron, 0.018)
+        box("head", (0.07, 0.17, 0.07), (x, 0, 0.655), iron, 0.022)
+        box("base", (0.07, 0.17, 0.07), (x, 0, 0.09), iron, 0.022)
+    for x in (-0.425, 0.425):
+        box("foot", (0.05, 0.15, 0.08), (x, 0, 0.04), iron, 0.01)
+    for z in (0.09, 0.655):
+        rod_z((-0.47, 0, z), (0.47, 0, z), 0.022, iron)
+    return (0.96, 0.69, 0.18)
+
+
+def _wheel(x, y, z, r, tyre, rim):
+    bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=8, major_radius=r - 0.018, minor_radius=0.018,
+                                     location=(x, y, z), rotation=(math.pi / 2, 0, 0))
+    finish(bpy.context.object, tyre)
+    rod_z((x, y - 0.04, z), (x, y + 0.04, z), 0.018, rim)
+    for i in range(10):
+        a = math.pi * 2 * i / 10
+        rod_z((x, y, z), (x + math.cos(a) * (r - 0.02), y, z + math.sin(a) * (r - 0.02)), 0.0025, rim)
+
+
+def build_bicycle():
+    paint = mat("bike", (138, 34, 32), 0.35, 0.3)
+    steel = mat("bike_steel", (178, 180, 182), 0.3, 0.9)
+    black = mat("bike_black", (30, 30, 32), 0.8)
+    back, front, r = (-0.46, 0, 0.32), (0.46, 0, 0.32), 0.32
+    for hub in (back, front):
+        _wheel(hub[0], 0, hub[2], r, black, steel)
+    crank, seat, head = (-0.06, 0, 0.30), (-0.20, 0, 0.72), (0.30, 0, 0.74)
+    for a, b in ((crank, seat), (seat, head), (crank, (0.32, 0, 0.66)), (back, crank), (back, seat)):
+        rod_z(a, b, 0.014, paint)
+    rod_z(front, head, 0.013, paint)
+    rod_z(seat, (-0.23, 0, 0.82), 0.012, steel)
+    rod_z(head, (0.27, 0, 0.88), 0.012, steel)
+    rod_z((0.27, -0.2, 0.89), (0.27, 0.2, 0.89), 0.011, steel)
+    for y in (-1, 1):
+        rod_z((0.27, y * 0.2, 0.89), (0.16, y * 0.2, 0.88), 0.015, black)
+        rod_z((-0.06, y * 0.04, 0.30), (-0.06 + y * 0.1, y * 0.06, 0.30 - y * 0.12), 0.008, steel)
+        box("pedal", (0.09, 0.07, 0.02), (-0.06 + y * 0.1, y * 0.11, 0.30 - y * 0.12), black)
+    box("saddle", (0.25, 0.13, 0.05), (-0.23, 0, 0.84), black, 0.02)
+    c = cyl("chainring", 0.085, 0.006, (-0.06, -0.035, 0.30), steel)
+    c.rotation_euler = (math.pi / 2, 0, 0)
+    return (1.56, 0.9, 0.42)
+
+
+def build_shopping_cart():
+    wire = mat("cart_wire", (182, 184, 186), 0.3, 0.9)
+    grip = mat("cart_grip", (176, 40, 36), 0.6)
+    black = mat("cart_black", (34, 34, 36), 0.8)
+    # basket corners: narrower and shallower at the front (-Y), as they nest
+    lo = [(-0.20, -0.42, 0.50), (0.20, -0.42, 0.50), (0.25, 0.36, 0.42), (-0.25, 0.36, 0.42)]
+    hi = [(-0.24, -0.48, 0.82), (0.24, -0.48, 0.82), (0.29, 0.40, 0.92), (-0.29, 0.40, 0.92)]
+    V = mathutils.Vector
+    lo, hi = [V(v) for v in lo], [V(v) for v in hi]
+    for i in range(4):
+        j = (i + 1) % 4
+        rod_z(lo[i], hi[i], 0.007, wire)
+        rod_z(hi[i], hi[j], 0.008, wire)
+        for k in range(4):
+            rod_z(lo[i].lerp(hi[i], k / 4), lo[j].lerp(hi[j], k / 4), 0.003, wire)
+        n = 8 if i % 2 == 0 else 14
+        for k in range(1, n):
+            rod_z(lo[i].lerp(lo[j], k / n), hi[i].lerp(hi[j], k / n), 0.0025, wire)
+    for k in range(1, 10):
+        rod_z(lo[0].lerp(lo[1], k / 10), lo[3].lerp(lo[2], k / 10), 0.0025, wire)
+    for x in (-1, 1):
+        rod_z((x * 0.27, 0.40, 0.90), (x * 0.27, 0.50, 0.97), 0.011, wire)
+        rod_z((x * 0.25, 0.36, 0.42), (x * 0.25, 0.38, 0.14), 0.012, wire)
+        rod_z((x * 0.25, 0.38, 0.14), (x * 0.18, -0.42, 0.14), 0.012, wire)
+        rod_z((x * 0.18, -0.42, 0.14), (x * 0.20, -0.30, 0.49), 0.010, wire)
+        for y, w in ((0.38, 0.25), (-0.40, 0.18)):
+            c = cyl("caster", 0.055, 0.028, (x * w, y, 0.055), black, verts=20)
+            c.rotation_euler = (0, math.pi / 2, 0)
+            box("fork", (0.04, 0.03, 0.07), (x * w, y, 0.115), wire)
+    rod_z((-0.29, 0.50, 0.97), (0.29, 0.50, 0.97), 0.016, grip)
+    return (0.6, 0.98, 1.02)
+
+
+def build_fridge():
+    white = mat("fridge", (222, 220, 210), 0.35)
+    seal = mat("fridge_seal", (90, 92, 92), 0.8)
+    steel = mat("fridge_steel", (190, 192, 194), 0.25, 0.9)
+    box("body", (0.62, 0.56, 1.42), (0, 0.03, 0.74), white, 0.02)
+    box("seal", (0.60, 0.02, 1.38), (0, -0.255, 0.74), seal)
+    box("door", (0.62, 0.06, 0.94), (0, -0.295, 0.51), white, 0.02)
+    box("freezer", (0.62, 0.06, 0.45), (0, -0.295, 1.225), white, 0.02)
+    for z, h in ((0.76, 0.26), (1.12, 0.16)):
+        box("handle", (0.025, 0.035, h), (0.25, -0.34, z), steel, 0.008)
+    box("plinth", (0.56, 0.5, 0.04), (0, 0.02, 0.02), seal)
+    return (0.62, 1.45, 0.66)
+
+
+def build_drinks_machine():
+    body = mat("machine", (168, 34, 32), 0.4)
+    dark = mat("machine_dark", (28, 30, 34), 0.5)
+    panel = glow("machine_panel", (236, 240, 244), 0.8)
+    steel = mat("machine_steel", (180, 182, 184), 0.3, 0.9)
+    box("body", (0.92, 0.76, 1.80), (0, 0.02, 0.92), body, 0.02)
+    box("plinth", (0.86, 0.7, 0.05), (0, 0.02, 0.025), dark)
+    box("window", (0.80, 0.02, 1.02), (0, -0.365, 1.24), dark)
+    box("light", (0.76, 0.012, 0.22), (0, -0.372, 1.61), panel)
+    colours = [(196, 44, 40), (40, 110, 60), (44, 80, 160), (222, 150, 36), (230, 230, 226)]
+    tins = [mat("tin%d" % i, c, 0.35, 0.4) for i, c in enumerate(colours)]
+    for row in range(3):
+        box("shelf", (0.76, 0.03, 0.012), (0, -0.378, 0.80 + row * 0.24), steel)
+        for i in range(9):
+            cyl("can", 0.033, 0.13, (-0.33 + i * 0.0825, -0.383, 0.872 + row * 0.24), tins[(i + row * 2) % 5], verts=12)
+    box("slot", (0.52, 0.02, 0.18), (-0.1, -0.365, 0.36), dark)
+    box("flap", (0.48, 0.012, 0.14), (-0.1, -0.375, 0.36), steel, 0.004)
+    box("coin", (0.12, 0.016, 0.24), (0.32, -0.368, 0.54), steel, 0.004)
+    return (0.92, 1.82, 0.78)
+
+
+def build_storage_tank():
+    """Upright riveted tank with bands, a ladder and a top hatch."""
+    rust = mat("tank", (132, 92, 66), 0.75, 0.3)
+    band = mat("tank_band", (100, 66, 48), 0.7, 0.4)
+    cyl("shell", 1.0, 3.6, (0, 0, 1.95), rust, verts=40)
+    cyl("dome", 1.0, 0.25, (0, 0, 3.875), rust, r2=0.35, verts=40)
+    cyl("hatch", 0.3, 0.12, (0, 0, 4.05), band)
+    for z in (0.2, 1.35, 2.5, 3.7):
+        cyl("band", 1.025, 0.07, (0, 0, z), band, verts=40)
+    cyl("foot", 1.06, 0.15, (0, 0, 0.075), band, verts=40)
+    for x in (-0.2, 0.2):
+        rod_z((x, -1.12, 0.05), (x, -1.12, 3.95), 0.02, band)
+    for i in range(13):
+        rod_z((-0.2, -1.12, 0.3 + i * 0.29), (0.2, -1.12, 0.3 + i * 0.29), 0.013, band)
+    return (2.12, 4.11, 2.2)
+
+
+def build_bottle():
+    glass = mat("bottle", (62, 92, 52), 0.12)
+    label = mat("bottle_label", (214, 204, 176), 0.8)
+    cyl("body", 0.035, 0.18, (0, 0, 0.09), glass)
+    cyl("shoulder", 0.035, 0.05, (0, 0, 0.205), glass, r2=0.014)
+    cyl("neck", 0.014, 0.07, (0, 0, 0.265), glass, r2=0.013)
+    cyl("lip", 0.016, 0.012, (0, 0, 0.294), glass)
+    cyl("label", 0.0357, 0.08, (0, 0, 0.10), label)
+    return (0.071, 0.30, 0.071)
+
+
+def build_wall_aircon():
+    case = mat("aircon", (228, 228, 222), 0.4)
+    dark = mat("aircon_dark", (70, 74, 78), 0.7)
+    box("case", (1.0, 0.24, 0.34), (0, 0, 0.17), case, 0.025)
+    box("outlet", (0.86, 0.02, 0.06), (0, -0.118, 0.055), dark)
+    for i in range(6):
+        box("grille", (0.86, 0.008, 0.008), (0, -0.122, 0.15 + i * 0.026), dark)
+    return (1.0, 0.34, 0.25)
+
+
 BUILDERS = {
     "fxsignarrowl": build_sign_arrow_left, "fxsignarrowr": build_sign_arrow_right,
     "fxsignarrowlsm": build_sign_arrow_left_small, "fxsignarrowrsm": build_sign_arrow_right_small,
@@ -807,6 +1070,274 @@ BUILDERS.update({
     "fxforestwallbend": lambda: forest_wall(19.51, 10.65, 15.85, 9.76),
     "fxforestwallbendshort": lambda: forest_wall(9.75, 10.8, 17.3, 9.76),
 })
+
+
+BUILDERS.update({
+    "fxcontainer": lambda: shipping_container(6.06), "fxcontainershort": lambda: shipping_container(4.4),
+    "fxcontainerlong": lambda: shipping_container(7.4),
+    "fxdoorpanel": build_door_panel, "fxdoormetal": build_door_metal, "fxfilecabinet": build_file_cabinet,
+    "fxlocker": lambda: lockers(1), "fxlockerbank": lambda: lockers(4), "fxradiator": build_radiator,
+    "fxbicycle": build_bicycle, "fxshoppingcart": build_shopping_cart, "fxfridge": build_fridge,
+    "fxdrinksmachine": build_drinks_machine, "fxstoragetank": build_storage_tank, "fxbottle": build_bottle,
+    "fxwallaircon": build_wall_aircon,
+})
+
+
+def _tube(verts, faces, p0, p1, r0, r1, sides):
+    axis = (p1 - p0).normalized()
+    side = axis.orthogonal().normalized()
+    other = axis.cross(side)
+    base = len(verts)
+    for p, r in ((p0, r0), (p1, r1)):
+        for i in range(sides):
+            a = math.tau * i / sides
+            verts.append(p + side * (math.cos(a) * r) + other * (math.sin(a) * r))
+    faces.extend([base + i, base + (i + 1) % sides, base + (i + 1) % sides + sides, base + i + sides] for i in range(sides))
+
+
+def _fit_foot(groups, size, trunk):
+    """The vertex groups stretched to `size` (w, h, d) around their own middle, the foot on the ground; `trunk` groups
+    set no width."""
+    w, h, d = size
+    crown = [v for i, g in enumerate(groups) if i not in trunk for v in g]
+    every = [v for g in groups for v in g]
+    lo = [min(v[0] for v in crown), min(v[1] for v in crown), min(v[2] for v in every)]
+    hi = [max(v[0] for v in crown), max(v[1] for v in crown), max(v[2] for v in every)]
+    span, low = (w, d, h), (-w / 2, -d / 2, 0.0)
+    return [[tuple(low[i] + (v[i] - lo[i]) * span[i] / (hi[i] - lo[i]) for i in range(3)) for v in g] for g in groups]
+
+
+def conifers(seed, size, trees, whorls=13, bare=0.16):
+    """Pines at `trees` ((x, y, height share, width share), ...): a trunk and whorls of drooping fronds, each a spine with
+    toothed sides. About 1300 triangles a tree; a map places hundreds and a scanned pine was 30k and more."""
+    rnd = random.Random(seed)
+    w, h, d = size
+    wood, wood_f, green, green_f = [], [], ([], [], []), ([], [], [])
+    for tx, ty, tall, wide in trees:
+        top, reach = h * tall, min(w, d) / 2 * wide
+        foot = mathutils.Vector((tx, ty, 0))
+        _tube(wood, wood_f, foot, foot + mathutils.Vector((0, 0, top * 0.93)), 0.018 * top + 0.03, 0.02, 6)
+        for k in range(whorls):
+            t = k / (whorls - 1)
+            z = top * (bare + (0.97 - bare) * t)
+            length = reach * (1.0 - t) ** 0.8 * rnd.uniform(0.88, 1.0) + 0.05 * reach
+            n = 7 if t < 0.75 else 5
+            for i in range(n):
+                a = (i + 0.5 * (k % 2)) * math.tau / n + rnd.uniform(-0.15, 0.15)
+                out = mathutils.Vector((math.cos(a), math.sin(a), 0))
+                side = mathutils.Vector((-out.y, out.x, 0))
+                ln, droop = length * rnd.uniform(0.82, 1.0), rnd.uniform(0.25, 0.45)
+                g = rnd.randrange(3)
+                vs, fs = green[g], green_f[g]
+
+                def at(u):
+                    return foot + out * (ln * u) + mathutils.Vector((0, 0, z + ln * (0.22 * u - droop * 1.6 * u * u)))
+
+                half = ln * 0.30
+                for q in range(4):
+                    u0, u1 = q / 4, (q + 1) / 4
+                    p0, p1 = at(u0), at(u1)
+                    spread = half * (1.0 - 0.68 * u0) * rnd.uniform(0.85, 1.15)
+                    for sign in (-1, 1):
+                        tip = at(min(u0 + 0.36, 1.0)) + side * (sign * spread) - mathutils.Vector((0, 0, spread * 0.45))
+                        b = len(vs)
+                        vs.extend([p0, p1, tip])
+                        fs.append([b, b + 1, b + 2] if sign < 0 else [b + 1, b, b + 2])
+    groups = _fit_foot([wood] + list(green), size, {0})
+    _quads("wood", groups[0], wood_f, mat("bare_treeskin", (104, 86, 70), 0.95))
+    for i, c in enumerate(((58, 82, 52), (69, 96, 58), (81, 107, 65))):
+        _quads("needles%d" % i, groups[i + 1], green_f[i], mat("pine_leaf%d" % i, c, 0.95))
+    return size
+
+
+def leaf_tree(seed, size, trunk_r, clumps, leaves, leaf, low=0.32):
+    """A broadleaf tree: a trunk, a limb to each clump of the crown, and each clump a dark lump inside a shell of loose
+    leaf sprays. `leaves` sprays in all, `leaf` their radius in metres."""
+    rnd = random.Random(seed)
+    w, h, d = size
+    wood, wood_f = [], []
+    core, core_f, green, green_f = [], [], ([], [], []), ([], [], [])
+    fork = mathutils.Vector((0, 0, h * low))
+    _tube(wood, wood_f, mathutils.Vector((0, 0, 0)), fork, trunk_r, trunk_r * 0.7, 9)
+    lumps = []
+    for i in range(clumps):
+        t = (i + 0.5) / clumps
+        a = i * 2.4 + rnd.uniform(-0.3, 0.3)
+        ring = math.sin(math.acos(min(max(1.15 * t - 0.25, -1), 1)))
+        r = rnd.uniform(0.17, 0.24) * (1.12 - 0.3 * t)
+        c = mathutils.Vector((math.cos(a) * w * 0.32 * ring, math.sin(a) * d * 0.32 * ring, h * (low + 0.13 + (0.86 - low - 0.13) * t)))
+        lumps.append((c, mathutils.Vector((w * r, d * r, h * (1 - low) * r * 1.05))))
+    lumps.append((mathutils.Vector((0, 0, h * (0.5 + low / 2))), mathutils.Vector((w * 0.27, d * 0.27, h * (1 - low) * 0.3))))
+    for c, r in lumps:
+        _tube(wood, wood_f, fork * rnd.uniform(0.85, 1.0), c, trunk_r * 0.42, trunk_r * 0.12, 5)
+        base = len(core)
+        rings, seg = 4, 8
+        for j in range(rings + 1):
+            p = math.pi * j / rings
+            for k in range(seg):
+                a = math.tau * k / seg
+                bump = rnd.uniform(0.66, 0.84)
+                core.append(c + mathutils.Vector((math.sin(p) * math.cos(a) * r.x, math.sin(p) * math.sin(a) * r.y, math.cos(p) * r.z)) * bump)
+        for j in range(rings):
+            for k in range(seg):
+                q = base + j * seg
+                core_f.append([q + k, q + seg + k, q + seg + (k + 1) % seg, q + (k + 1) % seg])
+    area = [r.x * r.y + r.y * r.z + r.x * r.z for _c, r in lumps]
+    for (c, r), share in zip(lumps, area):
+        for _ in range(max(int(leaves * share / sum(area)), 6)):
+            n = mathutils.Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0.15, 1))).normalized()
+            p = c + mathutils.Vector((n.x * r.x, n.y * r.y, n.z * r.z)) * rnd.uniform(0.78, 1.02)
+            way = (n + mathutils.Vector((rnd.uniform(-0.7, 0.7), rnd.uniform(-0.7, 0.7), rnd.uniform(-0.3, 0.8)))).normalized()
+            u = way.orthogonal().normalized()
+            v = way.cross(u)
+            turn, size_l = rnd.uniform(0, math.tau), leaf * rnd.uniform(0.7, 1.25)
+            # lighter toward the sky, as a lit crown reads
+            g = min(max(int(1.5 + n.z * 1.3 + rnd.uniform(-0.7, 0.7)), 0), 2)
+            b = len(green[g])
+            for k in range(5):
+                a = turn + k * math.tau / 5
+                rr = size_l * (1.0 if k % 2 == 0 else 0.55)
+                green[g].append(p + u * (math.cos(a) * rr) + v * (math.sin(a) * rr))
+            green_f[g].append([b, b + 1, b + 2, b + 3, b + 4])
+    groups = _fit_foot([wood, core] + list(green), size, {0})
+    _quads("wood", groups[0], wood_f, mat("bare_treeskin", (110, 96, 82), 0.95))
+    _quads("core", groups[1], core_f, mat("hedge_core", (50, 70, 38), 0.95))
+    for i, c in enumerate(((66, 92, 47), (81, 110, 55), (99, 129, 66))):
+        _quads("leaves%d" % i, groups[i + 2], green_f[i], mat("tree_leaf%d" % i, c, 0.9))
+    return size
+
+
+def palm(seed, size, trunk_r, fronds=13):
+    """A coconut palm: a ringed, slightly bent trunk and arched fronds with toothed sides."""
+    rnd = random.Random(seed)
+    w, h, d = size
+    wood, wood_f, green, green_f = [], [], ([], []), ([], [])
+    crown_z = h * 0.86
+    prev = mathutils.Vector((0, 0, 0))
+    for i in range(6):
+        t = (i + 1) / 6
+        p = mathutils.Vector((math.sin(t * math.pi) * w * 0.05, 0, crown_z * t))
+        _tube(wood, wood_f, prev, p, trunk_r * (1.25 - 0.5 * t), trunk_r * (0.95 - 0.4 * t), 7)
+        prev = p
+    ln = min(w, d) * 0.6
+    for i in range(fronds):
+        a, rise = i * 2.4, 0.9 - 1.1 * i / fronds
+        out = mathutils.Vector((math.cos(a), math.sin(a), 0))
+        side = mathutils.Vector((-out.y, out.x, 0))
+        vs, fs = green[i % 2], green_f[i % 2]
+
+        def at(u):
+            return prev + out * (ln * u * (1 - 0.15 * u)) + mathutils.Vector((0, 0, ln * (rise * u - 0.95 * u * u)))
+
+        for q in range(9):
+            u0, u1 = q / 9, (q + 0.8) / 9
+            spread = ln * 0.27 * math.sin(math.pi * (0.16 + 0.8 * u0)) * rnd.uniform(0.9, 1.1)
+            for sign in (-1, 1):
+                b = len(vs)
+                vs.extend([at(u0), at(u1), at(min(u0 + 0.22, 1.0)) + side * (sign * spread) - mathutils.Vector((0, 0, spread * 0.5))])
+                fs.append([b, b + 1, b + 2] if sign < 0 else [b + 1, b, b + 2])
+    groups = _fit_foot([wood] + list(green), size, {0})
+    _quads("wood", groups[0], wood_f, mat("bare_treeskin", (134, 116, 93), 0.95))
+    for i, c in enumerate(((84, 117, 52), (102, 134, 62))):
+        _quads("fronds%d" % i, groups[i + 1], green_f[i], mat("palm_leaf%d" % i, c, 0.85))
+    return size
+
+
+def fern(seed, size, fronds):
+    """A clump of arched fronds from one crown on the ground."""
+    rnd = random.Random(seed)
+    w, h, d = size
+    vs, fs = ([], []), ([], [])
+    for i in range(fronds):
+        a, rise = i * 2.4 + rnd.uniform(-0.2, 0.2), rnd.uniform(1.1, 2.6)
+        out = mathutils.Vector((math.cos(a), math.sin(a), 0))
+        side = mathutils.Vector((-out.y, out.x, 0))
+        ln, g = rnd.uniform(0.8, 1.0), i % 2
+
+        def at(u):
+            return out * (ln * u) + mathutils.Vector((0, 0, max(ln * (rise * u - rise * 0.85 * u * u), 0.0)))
+
+        for q in range(7):
+            u0, u1 = q / 7, (q + 0.85) / 7
+            spread = ln * 0.24 * math.sin(math.pi * (0.18 + 0.78 * u0))
+            for sign in (-1, 1):
+                b = len(vs[g])
+                vs[g].extend([at(u0), at(u1), at(min(u0 + 0.2, 1.0)) + side * (sign * spread)])
+                fs[g].append([b, b + 1, b + 2] if sign < 0 else [b + 1, b, b + 2])
+    groups = _fit_foot(list(vs), size, set())
+    for i, c in enumerate(((72, 104, 48), (92, 124, 60))):
+        _quads("fern%d" % i, groups[i], fs[i], mat("fern_leaf%d" % i, c, 0.9))
+    return size
+
+
+def shrub(seed, size, leaves, leaf):
+    """A loose round bush to the ground."""
+    rnd = random.Random(seed)
+    w, h, d = size
+    core, core_f, green, green_f = [], [], ([], []), ([], [])
+    for k in range(6):
+        a = math.tau * k / 6
+        core.append((math.cos(a) * w * 0.3, math.sin(a) * d * 0.3, 0))
+    core.append((0, 0, h * 0.75))
+    core_f = [[k, (k + 1) % 6, 6] for k in range(6)]
+    for _ in range(leaves):
+        a, u = rnd.uniform(0, math.tau), rnd.random()
+        r = math.sqrt(1 - u * u) * rnd.uniform(0.7, 1.0)
+        p = mathutils.Vector((math.cos(a) * r * w / 2, math.sin(a) * r * d / 2, u * h * rnd.uniform(0.75, 1.0)))
+        way = mathutils.Vector((math.cos(a) * r + rnd.uniform(-0.6, 0.6), math.sin(a) * r + rnd.uniform(-0.6, 0.6), u + rnd.uniform(0, 0.8))).normalized()
+        x = way.orthogonal().normalized()
+        y = way.cross(x)
+        g, turn, s = rnd.randrange(2), rnd.uniform(0, math.tau), leaf * rnd.uniform(0.7, 1.3)
+        b = len(green[g])
+        for k in range(4):
+            c = turn + k * math.pi / 2
+            rr = s * (1.0 if k % 2 == 0 else 0.5)
+            q = p + x * (math.cos(c) * rr) + y * (math.sin(c) * rr)
+            green[g].append((q.x, q.y, max(q.z, 0.0)))
+        green_f[g].append([b, b + 1, b + 2, b + 3])
+    groups = _fit_foot([core] + list(green), size, set())
+    _quads("core", groups[0], core_f, mat("hedge_core", (50, 70, 38), 0.95))
+    for i, c in enumerate(((74, 102, 50), (95, 124, 62))):
+        _quads("leaves%d" % i, groups[i + 1], green_f[i], mat("hedge_leaf%d" % i, c, 0.9))
+    return size
+
+
+GREENERY = {
+    "fxpine": lambda: conifers(3, (4.6, 9.4, 4.5), [(0, 0, 1, 1)]),
+    "fxpinetall": lambda: conifers(8, (8.0, 17.0, 8.0), [(0, 0, 1, 1)], whorls=17, bare=0.3),
+    "fxpinecluster": lambda: conifers(5, (13.3, 11.8, 13.9), [(0, 0.4, 1, 0.42), (-4.0, -2.9, 0.84, 0.38), (3.9, -3.4, 0.9, 0.4), (-3.2, 4.0, 0.92, 0.4),
+                                                            (3.6, 3.9, 0.76, 0.38)], whorls=9),
+    "fxleaftree": lambda: leaf_tree(4, (8.0, 10.0, 7.4), 0.24, 8, 900, 0.46),
+    "fxleaftreebig": lambda: leaf_tree(12, (13.6, 15.8, 12.4), 0.42, 11, 1300, 0.66),
+    "fxleaftreewide": lambda: leaf_tree(21, (40.0, 28.0, 40.0), 1.1, 18, 2400, 1.35, low=0.28),
+    "fxpalm": lambda: palm(6, (3.8, 7.5, 3.6), 0.15),
+    "fxpalmtall": lambda: palm(9, (6.6, 12.5, 7.4), 0.2, fronds=17),
+    "fxfern": lambda: fern(2, (0.95, 0.48, 0.9), 13),
+    "fxfernlarge": lambda: fern(7, (4.6, 2.5, 3.8), 17),
+    "fxshrub": lambda: shrub(3, (1.3, 1.0, 1.3), 260, 0.14),
+    "fxbramble": lambda: shrub(8, (4.2, 2.0, 4.4), 620, 0.3),
+}
+
+
+def joined(fn):
+    """The builder's parts as one mesh: a cart of 200 wires must not import as 200 nodes."""
+    def build():
+        dims = fn()
+        parts = [o for o in bpy.data.objects if o.type == "MESH"]
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in parts:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = parts[0]
+        bpy.ops.object.join()
+        return dims
+    return build
+
+
+BUILDERS.update({k: joined(BUILDERS[k]) for k in (
+    "fxcontainer", "fxcontainershort", "fxcontainerlong", "fxdoorpanel", "fxdoormetal", "fxfilecabinet", "fxlocker",
+    "fxlockerbank", "fxradiator", "fxbicycle", "fxshoppingcart", "fxfridge", "fxdrinksmachine", "fxstoragetank",
+    "fxbottle", "fxwallaircon")})
+BUILDERS.update({k: joined(fn) for k, fn in GREENERY.items()})
 
 
 def main():

@@ -13,7 +13,8 @@ followed) and adds each point's capture disc as a target. Per map it fails when:
     radius         the capture radius is below --min-radius (a player cannot stand in it) or above --max-radius
     unreachable    a team's spawns do not reach the point's disc on the walking graph (`unreachable_red`, `unreachable_blue`)
     wrong_side     a point owned by a team is over 1.25 times as far from its spawns as from the other team's
-    ends           both teams are nearest the same point and the ends of the line do not tell them apart, or red (the low orders) is nearest a higher order than blue
+    ends           both teams are nearest the same point and the ends of the line do not tell them apart, or red (the low orders) is nearest a higher order than blue;
+                   where one side holds every point, the other does not take them in the map's own numbering
                    (both of these count only the spawns in use when the round starts, from worlds/<id>/<id>.doc.json)
 
     tools/check_control_points.py                    every map with control points (what CI runs)
@@ -203,8 +204,14 @@ def check(m, a, entities=()):
         rank = {p["id"]: i for i, p in enumerate(sorted(pts, key=lambda p: p["order"]))}
         first = {t: min(pts, key=lambda p: near[t][p["id"]])["id"] for t in team}
         low, high = (end(pts, key=lambda p: p["order"])["id"] for end in (min, max))
+        holders = {p["owner"] for p in pts if p["owner"] in team}
+        numbers = [p.get("index", p["id"]) for p in sorted(pts, key=lambda p: p["order"])]
+        # One side holds the line and the other attacks it in the map's own numbering; a map of several stages has spawns of both sides beside every point, so distances say nothing.
+        if len(holders) == 1:
+            if numbers != sorted(numbers, reverse=holders == {"red"}):
+                problems.append(("ends", "the attackers do not take the points in the map's own order: %s" % numbers, None))
         # Nearest the same point (a middle one, by both spawns): the two ends of the line then say whether it runs the right way, as in orient_points.
-        if first["red"] == first["blue"] and near["red"][low] + near["blue"][high] >= near["red"][high] + near["blue"][low]:
+        elif first["red"] == first["blue"] and near["red"][low] + near["blue"][high] >= near["red"][high] + near["blue"][low]:
             problems.append(("ends", "both teams are nearest point %s and red is no nearer the first point than the last" % first["red"], None))
         elif rank[first["red"]] > rank[first["blue"]]:
             problems.append(("ends", "red spawns nearest point %s, past blue's %s: the order runs the wrong way" % (first["red"], first["blue"]), None))

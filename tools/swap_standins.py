@@ -120,6 +120,20 @@ def _credit(doc, touched, done, rows, old, store):
     block["model_stand_ins"] = [keep[k] for k in sorted(keep)]
 
 
+def unlisted(doc):
+    """Name a `licence.models` listing for what it draws once its library row is gone and no prop uses it: a swap repoints
+    placed props only, so a door mover's old model stayed listed under an id nothing ships. Returns the models renamed."""
+    block = doc.get("licence", {})
+    held = {r.get("stand_in") for r in block.get("model_stand_ins", [])} | {p.get("stand_in") for p in doc.get("props", [])}
+    gone = []
+    for r in block.get("models", []):
+        sid = str(r.get("stand_in", ""))
+        if sid.startswith("lib/") and sid not in held:
+            r["stand_in"] = "placeholder_box"
+            gone.append(r["model"])
+    return gone
+
+
 def wrong_kind(rec, table):
     """Whether the name table drew `rec` as a kind of thing kind_standins.tsv has a better model for."""
     sid = rec.get("stand_in") or ""
@@ -255,7 +269,8 @@ def main(argv=None):
             sys.exit("swap_standins: %s has no model store at %s" % (path, store))
         done = [*swap(doc, *setup, store=store).values(), *right_kinds(doc, right, store).values(),
                 *refit(doc, better, setup[4], store).values()]
-        if not done:
+        gone = unlisted(doc)
+        if not done and not gone:
             continue
         still = not_free(doc)
         problems = licence.check(doc)
@@ -264,7 +279,7 @@ def main(argv=None):
         write(doc, path)
         n = sum(v[2] for v in done)
         total, worlds = total + n, worlds + 1
-        print("%s: %d props, %d models" % (os.path.basename(path), n, len(done)))
+        print("%s: %d props, %d models, %d stale listings" % (os.path.basename(path), n, len(done), len(gone)))
     print("%d stand-in(s) not free" % left if args.check else "%d props in %d worlds swapped" % (total, worlds))
     return 1 if left else 0
 

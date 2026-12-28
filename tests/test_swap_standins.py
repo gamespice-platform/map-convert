@@ -57,6 +57,16 @@ class Swap(unittest.TestCase):
         self.assertEqual(sw.old_turns({"model": "m", "yaw": 190.0, "collide": {"yaw": 10.0}}, {"m": {"turns": 1}}), 2)
 
 
+class Unlisted(unittest.TestCase):
+    def test_only_a_listing_with_no_row_and_no_prop_is_renamed(self):
+        d = {"licence": {"models": [{"model": "door", "stand_in": "lib/gone"}, {"model": "placed", "stand_in": "lib/bare"},
+                                    {"model": "kept", "stand_in": "lib/held"}, {"model": "box", "stand_in": "parts"}],
+                         "model_stand_ins": [{"stand_in": "lib/held"}]},
+             "props": [{"stand_in": "lib/bare"}]}
+        self.assertEqual(sw.unlisted(d), ["door"])
+        self.assertEqual([r["stand_in"] for r in d["licence"]["models"]], ["placeholder_box", "lib/bare", "lib/held", "parts"])
+
+
 class Rules(unittest.TestCase):
     def test_rows_parse_and_no_row_hides_a_later_one(self):
         seen = []

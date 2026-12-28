@@ -16,6 +16,18 @@ class Settle(unittest.TestCase):
         self.assertEqual(doc["control_points"][0]["origin"], [0.0, 100.0, 0.0])
         self.assertEqual(doc["control_points"][1]["position"], [500, 0, 0])
 
+    def test_owner_and_order_follow_the_world(self):
+        doc = {"control_points": [{"id": 1, "index": 1, "owner": "red", "order": 0}, {"id": 2, "index": 2, "owner": "blue", "order": 1}]}
+        world = {"control_points": [{"id": 2, "owner": "red", "order": 0}, {"id": 1, "owner": "blue", "order": 1}]}
+        self.assertEqual(sc.match_sides(doc, world), [1, 2])
+        self.assertEqual([(p["id"], p["owner"], p["order"]) for p in doc["control_points"]], [(2, "red", 0), (1, "blue", 1)])
+        self.assertEqual(sc.match_sides(doc, world), [])
+
+    def test_sides_stay_when_the_points_differ(self):
+        doc = {"control_points": [{"id": 1, "owner": "red", "order": 0}]}
+        self.assertEqual(sc.match_sides(doc, {"control_points": [{"id": 9, "owner": "blue", "order": 0}]}), [])
+        self.assertEqual(doc["control_points"][0]["owner"], "red")
+
 
 if __name__ == "__main__":
     unittest.main()

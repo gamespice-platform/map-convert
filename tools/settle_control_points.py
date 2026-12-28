@@ -6,6 +6,9 @@
 The arena importer moves a point with no brush floor under it onto the nearest floor. A point the mapper stood on a prop
 (dod_sturm's flag on the plaza fountain) then ends inside that prop's collision. Such a point takes the position `regen` wrote
 to the world (the source entity's own, metres) when that one is open and has a floor; every other point is left alone.
+
+The world also says who owns each point and where it stands in the line (`match_sides`): an arena manifest written before
+the orientation rules were settled can have the two ends the other way round from the world's own barriers and spawns.
 """
 import json
 import sys
@@ -34,6 +37,23 @@ def settle(doc, world, open_at):
     return moved
 
 
+def match_sides(doc, world):
+    """Ids of the points whose `owner` or `order` now follows the world's. Both files must hold the same points, else nothing changes."""
+    points = doc.get("control_points") or []
+    source = {p.get("id"): p for p in world.get("control_points") or []}
+    if not points or {p.get("id") for p in points} != set(source) or len(points) != len(source):
+        return []
+    changed = []
+    for p in points:
+        to = {k: source[p["id"]][k] for k in ("owner", "order") if k in source[p["id"]]}
+        if any(p.get(k) != v for k, v in to.items()):
+            p.update(to)
+            changed.append(p["id"])
+    if changed:
+        points.sort(key=lambda p: (p.get("order", 0), p.get("index", 0)))
+    return changed
+
+
 def main(maps_json, world_json):
     path = Path(maps_json)
     doc = json.loads(path.read_text())
@@ -47,10 +67,12 @@ def main(maps_json, world_json):
         floor = cs.floor_under(m, [at[0], at[1] + 8, at[2]])
         return not m.in_solid([at[0], at[1] + CHEST, at[2]]) and floor is not None and at[1] - floor <= MAX_DROP
 
-    moved = settle(doc, json.loads(Path(world_json).read_text()), open_at)
-    if moved:
+    world = json.loads(Path(world_json).read_text())
+    moved = settle(doc, world, open_at)
+    sides = match_sides(doc, world)
+    if moved or sides:
         path.write_text(json.dumps(doc, indent=1))
-    print(f"{path}: control points moved out of solid: {moved}")
+    print(f"{path}: control points moved out of solid: {moved}, owner or order from the world: {sides}")
     return 0
 
 

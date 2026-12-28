@@ -29,6 +29,10 @@ class Climate(unittest.TestCase):
         self.assertEqual(d({"surfaces": [{"material": "stone/sandstonewall", "index_count": 10}]}), "temperate")
         self.assertEqual(d({"environment": {"fog": {"colour": [0.8, 0.6, 0.4]}}}), "temperate")
 
+        cactus = {"props": [{"model": "models/props_foliage/cactus01.mdl"}]}
+        self.assertEqual(d(cactus, "ctf_bank_job"), "temperate")  # a pot plant alone decides nothing
+        self.assertEqual(d({**cactus, "lighting": {"fog": {"colour": [0.8, 0.6, 0.4]}}}, "cp_x"), "arid")
+
     def test_override(self):
         env = environment.apply_overrides({"sun": None}, {"climate": "tropical"})
         self.assertEqual(climate.detect({"environment": env}, "dm_snow"), "tropical")

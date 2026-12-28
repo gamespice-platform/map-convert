@@ -23,7 +23,8 @@ NAME_WORDS = (
     ("^rain", "rainy", 3), ("^storm", "rainy", 3),
     ("indoor", "indoor", 3), ("underground", "indoor", 3), ("bunker", "indoor", 2), ("bedroom", "indoor", 3), ("garage", "indoor", 2),
 )
-PROP_WORDS = (("palm", "tropical", 2), ("cactus", "arid", 2), ("snow", "snowy", 2), ("de_dust", "arid", 1))
+# A prop is one point, never enough alone: a cactus in a pot stands in a bank lobby as well as in a desert.
+PROP_WORDS = (("palm", "tropical", 1), ("cactus", "arid", 1), ("snow", "snowy", 1), ("de_dust", "arid", 1))
 ORDER = ("snowy", "arid", "tropical", "rainy", "coastal", "indoor")  # which climate wins a tie, strongest first
 NEEDED = 2  # the points a climate needs before a map stops being temperate
 _MARKS = "_-/.\\"

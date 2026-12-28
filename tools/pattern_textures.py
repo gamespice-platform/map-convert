@@ -162,6 +162,51 @@ SPECS = {
     "gs_facade_many_windows": _facade((178, 182, 180), [(x, x + 0.085, y, y + 0.13, 2, _SOOT if (x * 100 + y * 100) % 3 < 1.5 else (84, 100, 104), (112, 116, 114))
                                                         for x in (0.06, 0.16, 0.36, 0.46, 0.62, 0.72, 0.87) for y in (0.07, 0.26, 0.45, 0.64)],
                                       courses=0, plinth=0.86),
+    "gs_wall_dark_foot": ((172, 168, 160), [("ragged", 0.56, 0.12, (84, 72, 60), 1, 1, 0.0), ("mottle", 0.0, 1.0, 0.5, True)], ((), ())),
+    "gs_wall_green_foot": ((186, 188, 180), [("flat", 0.5, 1.0, (70, 84, 72)), ("flat", 0.49, 0.51, (52, 58, 52)), ("mottle", 0.0, 1.0, 0.4, True)], ((), ())),
+    "gs_wall_slate_foot": _painted((206, 192, 152), ("flat", 0.65, 0.952, (84, 100, 112))),
+    "gs_wall_wood_foot": ((206, 200, 182), [("planks", 16, 0.3), ("flat", 0.0, 0.56, (206, 200, 182)), ("rect", 0.0, 1.0, 0.56, 0.6, (92, 58, 28)),
+                                            ("tint", 0.6, 0.95, (0.78, 0.5, 0.24)), ("rect", 0.0, 1.0, 0.95, 1.0, (84, 52, 26))], ((), ())),
+    "gs_wall_dark_low": ((92, 88, 80), [("stain", 0.0, 0.9, 0.95, (182, 162, 142)), ("mottle", 0.0, 1.0, 0.5, True)], ((), ())),
+    "gs_concrete_stained_dark": ((112, 106, 98), [("mottle", 0.0, 1.0, 0.7, False), ("stain", 0.0, 0.5, 0.7, (54, 50, 46)),
+                                                  ("stain", 0.52, 0.8, 0.6, (60, 54, 48))], ((0.0, 0.5), (0.0, 0.5))),
+    "gs_brick_rust_top": ((168, 142, 112), [("blocks", 0.0, 1.0, (168, 142, 112), 26, 8, 0.07), ("stain", 0.0, 0.4, 0.75, (134, 78, 40))], ((), ())),
+    "gs_brick_windows_paned": _facade((92, 70, 62), [(x + d, x + d + 0.15, 0.14, 0.78, 2, (40, 46, 52), (150, 144, 134)) for x in (0.09, 0.59) for d in (0.0, 0.17)], courses=24),
+    "gs_facade_ribbon": ((184, 174, 152), [("hole", 0.0, 1.0, 0.56, 0.84, 8, (46, 50, 54), (96, 92, 84)), ("ledge", 0.5, 0.54, 1)], ((), (0.2,))),
+    "gs_facade_strips": ((58, 60, 62), [("hole", 0.0, 1.0, y / 4 + 0.09, y / 4 + 0.21, 12, (176, 176, 160), (70, 72, 72)) for y in range(4)], ((), ())),
+    "gs_facade_blue_grid": ((182, 180, 172), [("hole", x / 6 + 0.03, x / 6 + 0.14, y / 6 + 0.035, y / 6 + 0.135, 1, (62, 84, 112), (140, 142, 142))
+                                              for x in range(6) for y in range(6)], ((), ())),
+    "gs_facade_piers": ((64, 62, 58), [*[("flat", y / 4 + 0.15, y / 4 + 0.25, (150, 142, 122)) for y in range(4)],
+                                       *[("rect", x, x + 0.07, 0.0, 1.0, (190, 184, 170)) for x in (0.0, 0.25, 0.5, 0.75)]], ((), ())),
+    "gs_wall_blind_window": ((190, 186, 176), [("rect", 0.24, 0.76, 0.12, 0.88, (150, 144, 132)), ("rect", 0.28, 0.72, 0.17, 0.84, (110, 88, 74)),
+                                               ("rect", 0.22, 0.78, 0.86, 0.9, (120, 114, 104)), ("mottle", 0.0, 1.0, 0.4, False)], ((), (0.02,))),
+    "gs_panel_window_grid": ((150, 146, 138), [("hole", 0.12 + x * 0.19, 0.31 + x * 0.19, 0.16 + y * 0.17, 0.33 + y * 0.17, 1, (40, 44, 46), (104, 100, 92))
+                                               for x in range(4) for y in range(4)], ((0.0,), (0.0,))),
+    "gs_panel_carved": ((186, 178, 158), [("rect", 0.0, 1.0, 0.0, 0.05, (120, 110, 92)), ("rect", 0.0, 1.0, 0.92, 1.0, (120, 110, 92)),
+                                          *[("rect", x + 0.05, x + 0.45, 0.14, 0.84, (136, 126, 106)) for x in (0.0, 0.5)],
+                                          *[("rect", x + 0.09, x + 0.41, 0.18, 0.8, (196, 188, 168)) for x in (0.0, 0.5)]], ((), ())),
+    "gs_tiles_small": ((128, 126, 120), [("blocks", 0.0, 1.0, (128, 126, 120), 16, 16, 0.0), ("grid", 16, 0.12, 0.6), ("mottle", 0.0, 1.0, 0.5, False)], ((), ())),
+    "gs_tiles_scattered": ((172, 171, 168), [("rect", x / 8, x / 8 + 0.125, y / 8, y / 8 + 0.125, (82, 80, 78))
+                                             for x, y in ((3, 0), (1, 1), (6, 2), (0, 4), (3, 5), (5, 6))], ((), ())),
+    "gs_checker_worn": ((160, 152, 142), [("checker", 8, (84, 78, 74)), ("mottle", 0.0, 1.0, 0.6, False)], ((), ())),
+    "gs_steps": ((128, 124, 118), [("flat", y / 8 + 0.07, y / 8 + 0.125, (66, 64, 60)) for y in range(8)] + [("mottle", 0.0, 1.0, 0.4, False)], ((), ())),
+    "gs_steps_snow": ((88, 92, 88), [*[("flat", y / 4, y / 4 + 0.09, (188, 194, 200)) for y in range(4)], *[("flat", y / 4 + 0.2, y / 4 + 0.25, (40, 42, 42)) for y in range(4)],
+                                     ("mottle", 0.0, 1.0, 0.7, False)], ((), ())),
+    "gs_road_lines": ((116, 114, 108), [("mottle", 0.0, 1.0, 0.5, False), ("rect", 0.44, 0.56, 0.0, 1.0, (84, 66, 50)), ("rect", 0.03, 0.07, 0.0, 1.0, (190, 188, 182)),
+                                        ("rect", 0.93, 0.97, 0.0, 1.0, (190, 188, 182))], ((), (0.0, 0.5))),
+    "gs_container_ribs": ((56, 82, 112), [("ribs", 9), ("rect", 0.0, 1.0, 0.0, 0.05, (48, 66, 88)), ("rect", 0.0, 1.0, 0.95, 1.0, (40, 56, 76)),
+                                          ("mottle", 0.0, 1.0, 0.4, True)], ((), ())),
+    "gs_sheet_batten": ((192, 188, 182), [("corrugated", 26, 0.12), ("mottle", 0.0, 1.0, 0.2, True), ("rect", 0.0, 1.0, 0.0, 0.035, (96, 88, 80)),
+                                          ("stain", 0.035, 0.2, 0.4, (128, 116, 104))], ((), ())),
+    "gs_rust_panels": ((112, 100, 88), [("mottle", 0.0, 1.0, 0.9, False), ("patches", 9, 0.3, (134, 82, 48)), ("rect", 0.0, 0.05, 0.0, 1.0, (84, 48, 32)),
+                                        ("rect", 0.0, 1.0, 0.0, 0.03, (80, 50, 36))], ((), ())),
+    "gs_paint_worn_foot": ((92, 114, 142), [("patches", 20, 0.06, (140, 146, 150)), ("ragged", 0.74, 0.08, (150, 148, 142), 1, 1, 0.0), ("flat", 0.94, 1.0, (92, 114, 142))], ((), ())),
+    "gs_shingles_worn": ((112, 104, 98), [("blocks", 0.0, 1.0, (112, 104, 98), 13, 17, 0.36), ("courses", 13, 0.55)], ((), ())),
+    "gs_rail_track": ((74, 66, 60), [("tufts", 500), *[("rect", 0.1, 0.9, y / 5 + 0.05, y / 5 + 0.15, (50, 54, 54)) for y in range(5)],
+                                     *[("rect", x, x + 0.045, 0.0, 1.0, (120, 112, 104)) for x in (0.24, 0.72)]], ((), ())),
+    "gs_girders_dark": ((16, 16, 17), [*[("rect", x, x + w, 0.0, 1.0, (58, 58, 60)) for x, w in ((0.06, 0.1), (0.24, 0.02), (0.4, 0.05), (0.56, 0.12), (0.78, 0.02), (0.88, 0.04))],
+                                       *[("rect", 0.0, 1.0, y, y + 0.07, (44, 44, 46)) for y in (0.1, 0.62)]], ((), ())),
+    "gs_grime_blotch": ((132, 124, 112), [("patches", 7, 0.35, (92, 80, 66)), ("patches", 22, 0.2, (84, 74, 62)), ("mottle", 0.0, 1.0, 0.7, False)], ((), ())),
 }
 # The mean colour each set is normalised to (near the originals' it stands for).
 MEANS = {
@@ -186,6 +231,35 @@ MEANS = {
     "gs_planks_chevron": (139, 129, 110), "gs_crate_frame": (118, 104, 86), "gs_crate_brace": (100, 90, 78), "gs_slats_batten": (118, 110, 102),
     "gs_beam_courses": (146, 142, 128), "gs_planks_beams": (75, 65, 55), "gs_slats_wide": (89, 66, 55), "gs_stone_ivy_top": (154, 144, 111), "gs_snow_patchy": (166, 168, 168),
     "gs_sky_clouds": (118, 148, 166), "gs_debris_timber": (92, 90, 86), "gs_facade_many_windows": (138, 144, 142),
+    "gs_wall_dark_foot": (134, 126, 116),
+    "gs_wall_green_foot": (132, 138, 128),
+    "gs_wall_slate_foot": (163, 161, 139),
+    "gs_wall_wood_foot": (168, 146, 114),
+    "gs_wall_dark_low": (130, 120, 108),
+    "gs_concrete_stained_dark": (92, 86, 80),
+    "gs_brick_rust_top": (152, 126, 96),
+    "gs_brick_windows_paned": (78, 68, 62),
+    "gs_facade_ribbon": (150, 142, 126),
+    "gs_facade_strips": (96, 98, 94),
+    "gs_facade_blue_grid": (146, 150, 152),
+    "gs_facade_piers": (122, 116, 104),
+    "gs_wall_blind_window": (158, 148, 136),
+    "gs_panel_window_grid": (112, 109, 103),
+    "gs_panel_carved": (168, 160, 141),
+    "gs_tiles_small": (114, 112, 107),
+    "gs_tiles_scattered": (162, 161, 158),
+    "gs_checker_worn": (123, 116, 110),
+    "gs_steps": (102, 98, 94),
+    "gs_steps_snow": (121, 125, 123),
+    "gs_road_lines": (116, 111, 104),
+    "gs_container_ribs": (56, 80, 108),
+    "gs_sheet_batten": (188, 184, 179),
+    "gs_rust_panels": (108, 92, 78),
+    "gs_paint_worn_foot": (96, 114, 136),
+    "gs_shingles_worn": (104, 97, 92),
+    "gs_rail_track": (68, 64, 60),
+    "gs_girders_dark": (27, 27, 28),
+    "gs_grime_blotch": (114, 105, 93),
 }
 
 
@@ -309,6 +383,20 @@ def draw(sid, seed=11):
                 under[(v % 1 < 0.12) | (u % 1 < 0.05)] = (150, 144, 136)
             rgb = np.where((ys > edge)[..., None], under, rgb)
             rgb[(ys > edge) & (ys < edge + 0.012)] *= 0.6
+        elif kind == "tint":
+            _, y0, y1, factor = item
+            rgb = np.where(rows(y0, y1)[..., None], rgb * np.array(factor), rgb)
+        elif kind == "checker":
+            _, n, colour = item
+            rgb[((xs * n).astype(int) + (ys * n).astype(int)) % 2 == 1] = colour
+        elif kind == "grid":
+            # Square tiles with a wide dark joint, `share` of a tile.
+            _, n, share, tone = item
+            rgb[(xs * n % 1 < share) | (ys * n % 1 < share)] *= tone
+        elif kind == "courses":
+            # Shingles: each course darkens under the lower edge of the one above it.
+            _, n, depth = item
+            rgb = rgb * (1 - depth * np.clip(1 - (ys * n % 1) * 4, 0, 1))[..., None]
         elif kind == "flip":
             rgb = rgb[::-1]
         elif kind == "patches":

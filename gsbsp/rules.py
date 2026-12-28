@@ -346,7 +346,7 @@ class RuleSet:
         return _TexView(self)
 
     def material(self, name, generic):
-        """The highest tier's `materials.tsv` row for the texture (a glob on its name, else its generic id) as {kind, water}, or None."""
+        """The highest tier's `materials.tsv` row for the texture (a glob on its name, else its generic id) as {kind, water, blend}, or None."""
         n = str(name or "").upper()
         for t in self._high_first():
             best = None
@@ -357,12 +357,15 @@ class RuleSet:
                     best = (len(key), cells)
             if best is not None:
                 self.used["materials"][name] = t.name
-                cells = best[1] if isinstance(best[1], (list, tuple)) else [best[1].get("kind", ""), best[1].get("water", "")] if isinstance(best[1], dict) else []
+                cells = best[1] if isinstance(best[1], (list, tuple)) else [best[1].get(k, "") for k in ("kind", "water", "blend")] if isinstance(best[1], dict) else []
                 kind = cells[0] if cells else ""
                 if kind and kind not in _materials.KINDS:
                     raise ValueError("materials row %s: kind %r is not one of %s" % (name, kind, ", ".join(_materials.KINDS)))
                 water = cells[1].strip() if len(cells) > 1 else ""
-                return {"kind": kind, "water": texturemap.parse_tint(water, "materials row %s" % name) if water else None}
+                blend = [c.strip().lower() for c in cells[2].split("+")] if len(cells) > 2 and cells[2].strip() else None
+                if blend and (len(blend) != 2 or not all(blend)):
+                    raise ValueError("materials row %s: blend %r is not base+second" % (name, cells[2]))
+                return {"kind": kind, "water": texturemap.parse_tint(water, "materials row %s" % name) if water else None, "blend": blend}
         return None
 
     def materials_view(self):

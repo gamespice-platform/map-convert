@@ -193,9 +193,13 @@ class Resolver:
 
     def layers(self, name):
         """What a blend material mixes: `{"names": [base texture, second texture], "colour2": the second's average}`,
-        each only when known; {} for a material without a `$basetexture2`. The base is the one at vertex alpha 0."""
+        each only when known; {} for a material without a `$basetexture2`. The base is the one at vertex alpha 0.
+        A `materials.tsv` row's `blend` names both for a material no archive has (a map that ships them loose)."""
         stock = stock_game() if self.stock is None else self.stock
         keys = dict((stock.material(name)[0] if stock else None) or {}, **(vmt_record(self.pak, name) or {}))
+        row = self.row(name, None)
+        if not keys.get("$basetexture2") and row and row.get("blend"):
+            keys = dict(zip(("$basetexture", "$basetexture2"), row["blend"]))
         second = keys.get("$basetexture2")
         if not second:
             return {}

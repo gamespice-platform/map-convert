@@ -1,7 +1,8 @@
 # Surface-property overrides: texture name glob (upper-case match) or generic id, then `kind`.
 # kind is a see-through look (opaque, glass, glass_frosted, fence, grate, bars, ladder, foliage_card, shield, glow) or `opaque` to keep a surface solid; blank rows fall to what the material record implies.
 # A third column names a water surface's own colour (#rrggbb), for a map whose materials ship loose beside it and so are in no archive.
-# Key	kind	water
+# A fourth names the two textures of a terrain blend, base+second, for the same reason: by its name alone the order is a guess.
+# Key	kind	water	blend
 HALFLIFE/{LADDER*	ladder
 # the alpha-tested dev ladder drew as a foliage card (orange noise); it is rungs
 DEV/DEV_MEASURELADDER*	ladder
@@ -15,3 +16,11 @@ EFFECTS/EXIT*	glow
 *STRIPE_BLUE*	glass_frosted
 # painted hazard stripes flagged translucent for their worn edge: our stripe set is solid paint
 SIGNS/HAZARD_*_DECAL	opaque
+# gm_boreas ships its materials loose: snow lies on the flat ground (the second texture), rock shows on the slopes
+BOREAS/NATURE/BLENDSNOWROCK02			boreas/nature/rockwall01+nature/snowfloor002a
+BOREAS/NATURE/BLENDSNOWROCK02_SKYBOX_*			boreas/nature/rockwall01+nature/snowfloor002a
+BOREAS/NATURE/BLENDSNOWROCK02_INDOOR			nature/rockwall015a+nature/snowfloor001a
+BOREAS/NATURE/BLENDSNOWROCK01			nature/rockwall010c+nature/snowfloor001a
+BOREAS/NATURE/BLENDSNOWCONCRETE01			concrete/concretewall036a+nature/snowfloor002a
+BOREAS/NATURE/BLENDSNOWROAD01			concrete/concretefloor037a+nature/snowfloor002a
+BOREAS/NATURE/BLENDSNOWROAD02			metal/metalhull010b+nature/snowfloor002a

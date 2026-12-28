@@ -93,6 +93,22 @@ class Average(unittest.TestCase):
         self.assertIsNone(r.water_colour("y/water"))
         self.assertEqual(r.kind("x/glass01", None, {})[0], "glass")
 
+    def test_a_rule_row_names_the_two_textures_of_a_blend_the_map_ships_loose(self):
+        def view(text):
+            with tempfile.TemporaryDirectory() as d:
+                with open(os.path.join(d, "materials.tsv"), "w") as f:
+                    f.write(text)
+                return rules.RuleSet([rules.load_tier("game", d)]).materials_view()
+        rows = view("X/BLENDSNOWROCK*\t\t\tx/rockwall01+x/snowfloor01\n")
+        r = materials.Resolver({}, rows, stock=self.Stock())
+        self.assertEqual(r.layers("x/blendsnowrock02")["names"], ["x/rockwall01", "x/snowfloor01"])
+        self.assertEqual(r.layers("y/blendsnowrock02"), {})
+        text = '"WorldVertexTransition"\n{\n"$basetexture" "x/sand"\n"$basetexture2" "x/cliff"\n}\n'
+        packed = pak(**{"x/blendsnowrock02": (text, None)})     # the map's own record beats the row
+        self.assertEqual(materials.Resolver(packed, rows, stock=self.Stock()).layers("x/blendsnowrock02")["names"], ["x/sand", "x/cliff"])
+        with self.assertRaises(ValueError):
+            materials.Resolver({}, view("X/BLEND*\t\t\tx/rock\n"), stock=self.Stock()).layers("x/blend")
+
     def test_water_without_a_fog_colour_takes_its_painted_texture(self):
         # surf_rebel_resistance_final3: dark teal water blocks drew near white in the default water look
         def flat(rgb):

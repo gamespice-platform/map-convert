@@ -43,11 +43,6 @@ def match_sides(doc, world):
     source = {p.get("id"): p for p in world.get("control_points") or []}
     if not points or {p.get("id") for p in points} != set(source) or len(points) != len(source):
         return []
-    # One defender owning the whole line says nothing about which end the attackers start from, so the world's order is no better than the
-    # manifest's; when both name the same defender the manifest stays.
-    sides = [{p.get("owner") for p in line if p.get("owner")} for line in (points, source.values())]
-    if len(sides[1]) == 1 and sides[0] == sides[1]:
-        return []
     changed = []
     for p in points:
         to = {k: source[p["id"]][k] for k in ("owner", "order") if k in source[p["id"]]}

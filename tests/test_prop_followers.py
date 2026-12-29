@@ -9,7 +9,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from gsbsp import movers, standins  # noqa: E402
+from gsbsp import movers, propfit, standins  # noqa: E402
 
 DOOR = "models/props_gameplay/door_slide_large_door.mdl"
 
@@ -109,6 +109,56 @@ class Followers(unittest.TestCase):
         self.assertEqual(out[1]["bounds"]["box"], [2.438, 2.438, 0.152])
         self.assertEqual(out[2]["at"], [9.525, 0.0, 0.0])
         self.assertTrue(all(r["leaf"] and "solid" not in r for r in out.values()))
+
+    def test_a_prop_whose_mover_is_not_built_stands_solid(self):
+        """modern-shootout's gates (an NPC clip brush) and cp_train's wheels (a rotator with no brush at all)."""
+        shaped = {DOOR: {"stand_in": "lib/door", "centre": [0.0, 0.0, 0.0], "base": 0.0, "turns": 0, "size": 3.3}}
+
+        def riding(ents, built):
+            out = standins.placements(FakeBsp(ents), shaped=shaped, packed={}, built=built)
+            return [(r.get("follows"), r.get("solid")) for r in out if round(r["at"][0], 2) in (0.0, 1.22)]
+        self.assertEqual(riding(entities(), {1}), [(1, None)] * 2)
+        self.assertEqual(riding(entities(), set()), [(None, 6)] * 2)
+        opened = entities() + [{"classname": "trigger_multiple", "OnTrigger": "spawn_door,Open,,0,-1"}]
+        self.assertEqual(riding(opened, set()), [(None, None)] * 2, "a way the map opens is not closed for good")
+
+    def door_on_brush(self, brush, count=1, model=DOOR, drawn=False, yaw=0):
+        """The records of `count` door props (3.505 x 2.265 x 0.521 m, 13 units off the brush's middle) on one func_door."""
+        ents = [{"classname": "worldspawn"}, {"classname": "func_door", "targetname": "d", "model": "*1"}]
+        ents += [{"classname": "prop_dynamic", "model": model, "origin": "0 0 0", "angles": "0 %d 0" % yaw, "solid": "6",
+                  "parentname": "d"}] * count
+        packed = {model: {"size": [3.505, 2.265, 0.521], "centre": [0.0, 1.1325, 0.0],
+                          "min": [-1.7525, 0.0, -0.2605], "max": [1.7525, 2.265, 0.2605]}}
+        bsp = BrushBsp(ents, {1: brush + (drawn,)})
+        return standins.placements(bsp, shaped={}, packed=packed)
+
+    LOST = ([-96, -19, 0], [96, 13, 128])     # cp_lost: 3.658 x 2.438 x 0.61 m
+
+    def test_a_door_panel_fills_its_doorway_and_stays_inside_the_wall(self):
+        rec = self.door_on_brush(self.LOST)[0]
+        self.assertEqual(rec["bounds"]["box"], [3.658, 2.438, 0.521])
+        self.assertEqual(rec["bounds"]["at"], [0.0, 1.2192, 0.0572])
+        propfit.mark_stretch([rec], standins.standin_dims)
+        fit = propfit.record_fit(rec, standins.standin_dims("factory/door"))[0]
+        drawn = propfit.stretched(rec["bounds"]["box"], fit, rec["stretch"])
+        self.assertGreater(drawn[0], 3.65)
+        self.assertGreater(drawn[1], 2.43)
+        half = drawn[2] / 2.0
+        self.assertGreater(0.3048 - half, 0.03, "inside both wall faces")
+
+    def test_a_turned_door_fills_its_doorway_too(self):
+        rec = self.door_on_brush(([-19, -96, 0], [13, 96, 128]), yaw=90)[0]
+        self.assertEqual(rec["bounds"]["box"], [3.658, 2.438, 0.521])
+
+    def test_a_door_prop_that_is_not_the_whole_panel_keeps_its_box(self):
+        own = [3.505, 2.265, 0.521]
+        for name, recs in {"thin brush (cp_train)": self.door_on_brush(([-66, -2, 0], [66, 2, 119])),
+                           "two leaves": self.door_on_brush(self.LOST, count=2),
+                           "half a door": self.door_on_brush(([-192, -19, 0], [192, 13, 128])),
+                           "a drawn brush": self.door_on_brush(self.LOST, drawn=True),
+                           "no door": self.door_on_brush(self.LOST, model="models/props_junk/wood_crate001a.mdl")}.items():
+            self.assertTrue(recs, name)
+            self.assertEqual([r["bounds"]["box"] for r in recs], [own] * len(recs), name)
 
 
 if __name__ == "__main__":

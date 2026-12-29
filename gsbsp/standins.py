@@ -13,6 +13,7 @@ import os
 import re
 
 from . import models as _models
+from . import propfit as _propfit
 from . import props as _props
 from . import entities as _ent
 from . import movers as _movers
@@ -375,18 +376,20 @@ class FreeProps(_props.PropTable):
         return row["stand_in"] if row else default
 
 
-def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=None, shaped=None, packed=None):
+def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=None, shaped=None, packed=None, built=None):
     """[{stand_in, model, at, yaw, scale, size?}] (`size`: the metres its longest side is drawn at, for a
     small thing a furniture-sized stand-in would swamp) for every placed model the game's table does not
-    know and the free table does; positions in metres and Godot axes like the rest of the manifest."""
+    know and the free table does; positions in metres and Godot axes like the rest of the manifest. `built`: the entity
+    indices of the movers the game builds (None: all), the only ones a prop can follow (`movers.riders`)."""
     free = FreeProps(table)
     sizes = sizes or Sizes()
     packed = packed if packed is not None else _models_measure(bsp)
-    fol = _movers.followers(bsp.entities)
+    fol, held = _movers.riders(bsp, built)
+    freed = set(_movers.followers(bsp.entities)) - held
     # A door leaf that only its own animation opens is no prop of its own (nothing plays it): `door_leaves` hangs it on the door.
     leaves = _movers.animated_doors(bsp.entities, lambda i: _door_middle(bsp, i))
     # A prop riding a mover keeps no solid of its own (the mover's brush collides) and names the mover it follows.
-    doc = {"entities": [{"classname": e.get("classname", ""), "keys": {**e, "solid": "0"} if i in fol else e}
+    doc = {"entities": [{"classname": e.get("classname", ""), "keys": {**e, "solid": "0"} if i in freed else e}
                         for i, e in enumerate(bsp.entities) if i not in leaves], "static_props": bsp.static_props()}
     follows = {(_props.norm_model(bsp.entities[i].get("model")), _spot_key(reader.entity_vec(bsp.entities[i]))): j
                for i, j in fol.items()}
@@ -434,6 +437,7 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
         if (b["model"], b["src"]) in follows:
             b["follows"] = follows[(b["model"], b["src"])]
     out += [{k: v for k, v in b.items() if k not in ("origin", "src")} for b in boxes]
+    fill_doorways(bsp, out, scale, y0)
     return out + door_leaves(bsp, leaves, scale, y0)
 
 
@@ -456,6 +460,48 @@ def _door_middle(bsp, i):
         return o
     lo, hi = bsp.model_bounds(mi)
     return [o[k] + (lo[k] + hi[k]) / 2.0 for k in range(3)]
+
+
+DOORWAY_INSET = 0.04   # metres: how far a door panel stays inside each face of its brush, which the wall round it shares
+DOORWAY_GROWS = 1.25   # a prop this much smaller than its brush is a part of the door (one leaf, a sign), not its panel
+
+
+def fill_doorways(bsp, records, scale, y0):
+    """Moves and grows, in place, the box of each door prop that alone rides an unseen sliding brush door onto that
+    brush. The brush fills the doorway and the prop is modelled a little smaller, off its middle; a stand-in at the prop's
+    box left a gap beside it and lay in the wall's own face once the door was up (cp_lost). Never shrinks a side but the
+    depth, which stays DOORWAY_INSET inside the brush; a brush thinner than the prop changes nothing. Returns how many."""
+    riding = {}
+    for rec in records:
+        if "follows" in rec:
+            riding.setdefault(rec["follows"], []).append(rec)
+    n = 0
+    for j, recs in riding.items():
+        rec, e, mi = recs[0], bsp.entities[j], _brush_model(bsp, j)
+        b = rec.get("bounds")
+        if len(recs) > 1 or mi is None or e.get("classname") != "func_door" or not b or "tilt" in rec \
+                or not _propfit.is_door(rec["model"]) or _brush_drawn(bsp, mi, e):
+            continue
+        lo, hi = bsp.model_bounds(mi)
+        turn = (b.get("yaw", 0.0) + 45.0) % 180.0 - 45.0
+        if min(abs(turn), abs(turn - 90.0)) > 1.0:
+            continue
+        side = [(hi[k] - lo[k]) * scale for k in ((0, 2, 1) if abs(turn) <= 1.0 else (1, 2, 0))]
+        box, c = b["box"], _door_middle(bsp, j)
+        mid = [c[0] * scale, c[2] * scale - y0, -c[1] * scale]
+        thin = 0 if box[0] < box[2] else 2
+        wide = 2 - thin
+        if side[thin] < box[thin] or any(not 1.0 <= side[k] / box[k] <= DOORWAY_GROWS for k in (wide, 1)) \
+                or any(abs(mid[k] - b["at"][k]) > max(side) * 0.25 for k in range(3)):
+            continue
+        new = [round(v, 3) for v in side]
+        new[thin] = round(min(box[thin], side[thin] - 2.0 * DOORWAY_INSET), 3)
+        if new[thin] <= 0.0:
+            continue
+        rec["at"] = [round(a + m - o, 4) for a, m, o in zip(rec["at"], mid, b["at"])]
+        rec["bounds"] = {**b, "box": new, "at": [round(v, 4) for v in mid]}
+        n += 1
+    return n
 
 
 def door_leaves(bsp, leaves, scale, y0):

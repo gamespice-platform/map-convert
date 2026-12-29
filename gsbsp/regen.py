@@ -88,7 +88,8 @@ def build(path, name, sha, credit, out, rs, scale=units.VISUAL, y0=0.0, cat=None
     # Placed before the mesh is written: a staircase prop's ramp is a hull in the .bin (gsbsp.ramps).
     packed = standins._models_measure(bsp)
     shaped = standins.shape_matches(bsp, None, table=rs.models_view(), packed=packed)
-    props = standins.placements(bsp, None, table=rs.models_view(), scale=scale, y0=y0, shaped=shaped, packed=packed)
+    props = standins.placements(bsp, None, table=rs.models_view(), scale=scale, y0=y0, shaped=shaped, packed=packed,
+                               built={r["entity"] for r in built})
     if keep is not None:
         props = [p for p in props if keep(p["at"])]
     outdir = os.path.dirname(os.path.abspath(out))

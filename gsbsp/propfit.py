@@ -102,6 +102,8 @@ def _stem(model):
     return model.lower().replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
 
 
+STRETCH_DOOR = 4.0
+_DOOR = re.compile(r"door(?!knob|bell|mat|way|frame)|gate(?!way)|shutter")
 _UPRIGHT = re.compile(r"truss|girder|beam|scaffold")   # also stacked when they stand upright
 _ROD = re.compile(r"pipe|beam|strut|girder|conduit|rafter")
 
@@ -113,6 +115,16 @@ def stretch_of(model, box=None):
         return STRETCH_ROD
     # living first: a "tree_box" is a tree, a "car_door" is allowed to stay a car's
     return STRETCH_LIVING if _LIVING.search(stem) else STRETCH_FLAT if _FLAT.search(stem) else STRETCH
+
+
+def is_door(model):
+    return bool(_DOOR.search(_stem(model)))
+
+
+def door_stretch(box, drawn):
+    """The `stretch` that fills `box` on every side: a shut door panel with a gap beside it is a hole in the wall.
+    At most STRETCH_DOOR."""
+    return min(STRETCH_DOOR, math.ceil(max(box[i] / drawn[i] for i in range(3)) * 100.0) / 100.0)
 
 
 def stretched(box, drawn, limit):
@@ -233,7 +245,10 @@ def mark_stretch(records, dims):
             continue
         got = record_fit(rec, dims(sid))
         if got and got[2] is not None and got[2] < 0.95:
-            rec["stretch"] = stretch_of(rec.get("model", ""), source_box(rec)["box"])
+            box = source_box(rec)["box"]
+            rec["stretch"] = stretch_of(rec.get("model", ""), box)
+            if "follows" in rec and is_door(rec.get("model", "")):
+                rec["stretch"] = max(rec["stretch"], door_stretch(box, got[0]))
             n += 1
     return n
 

@@ -463,6 +463,20 @@ def followers(entities):
     return out
 
 
+def riders(bsp, built=None):
+    """(rides, held) of the `followers`: {entity index: mover entity index} of the props that ride a mover the game builds
+    (`built`: those entity indices, None for all), and the set of props whose mover is not built and that no output reaches.
+    A mover without a drawn face or a hull (modern-shootout's gates are NPC clip only, cp_train's wheels have no brush) is
+    nothing to ride, and one nobody can move leaves its prop standing with its own solid. When an output does reach it, its
+    prop is neither: it stands still, but keeps no solid that would close for good a way the map opens."""
+    fol = followers(bsp.entities)
+    if built is None:
+        return fol, set()
+    lost = {i: j for i, j in fol.items() if j not in built}
+    driven = {t for link in links(bsp) for t in link["to"]} if lost else set()
+    return {i: j for i, j in fol.items() if i not in lost}, {i for i, j in lost.items() if j not in driven}
+
+
 DOOR_CLASSES = frozenset({"func_door", "func_door_rotating", "func_movelinear"})
 
 

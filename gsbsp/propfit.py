@@ -123,8 +123,12 @@ def is_door(model):
 
 def door_stretch(box, drawn):
     """The `stretch` that fills `box` on every side: a shut door panel with a gap beside it is a hole in the wall.
-    At most STRETCH_DOOR."""
-    return min(STRETCH_DOOR, math.ceil(max(box[i] / drawn[i] for i in range(3)) * 100.0) / 100.0)
+    Its face is pulled at most STRETCH_DOOR out of its own proportions. A thin box shrinks the whole stand-in first, and
+    growing the face back evenly from there bends nothing, so that part does not count."""
+    k = [max(1.0, box[i] / drawn[i]) for i in range(3)]
+    side = 0 if box[0] >= box[2] else 2
+    most = min(k[side], k[1]) * STRETCH_DOOR
+    return math.ceil(min(most, max(k)) * 100.0) / 100.0
 
 
 def stretched(box, drawn, limit):

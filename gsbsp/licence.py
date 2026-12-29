@@ -274,6 +274,11 @@ def annotate(doc, outdir=None, table=None, prop_table=None, models=(), free_mode
                                              "url": modelmap.OWN_URL, "author": modelmap.OWN_AUTHOR, "licence": "CC0-1.0", "files": [], "count": 0, "parts": True})
         if row.get("parts"):
             row["count"] += 1
+    for p in doc.get("props", []):          # a door leaf wears a library model its own model's row does not name
+        if p.get("leaf") and str(p.get("stand_in", "")).startswith("lib/"):
+            row = used_models.setdefault(p["stand_in"], dict(standins.library_credit(p["stand_in"]), files=[], count=0, leaf=True))
+            if row.get("leaf"):
+                row["count"] += 1
     free_sounds = free_sounds or standins.sounds()
     used_sounds = {}
     for s in doc.get("sounds", {}).get("ambient", []):

@@ -57,6 +57,19 @@ class Swap(unittest.TestCase):
         self.assertEqual(sw.old_turns({"model": "m", "yaw": 190.0, "collide": {"yaw": 10.0}}, {"m": {"turns": 1}}), 2)
 
 
+class Turned(unittest.TestCase):
+    STAIRS = "lib/kenney_building-kit_stairs-center-short"
+
+    def test_only_an_upright_staircase_turns_and_once(self):
+        def rec(**k):
+            return dict({"model": "models/s.mdl", "stand_in": self.STAIRS, "yaw": 90.0, "bounds": {"yaw": 90.0}}, **k)
+        d = {"props": [rec(), rec(tilt=[5.0, 0.0]), rec(stand_in="lib/open"), rec(model="models/t.mdl")]}
+        picks = {"models/s.mdl": {"stand_in": self.STAIRS, "turns": 2}, "models/t.mdl": {"stand_in": self.STAIRS, "turns": 0}}
+        self.assertEqual(sw.turned(d, picks), {"models/s.mdl": (self.STAIRS, self.STAIRS, 1)})
+        self.assertEqual([r["yaw"] for r in d["props"]], [270.0, 90.0, 90.0, 90.0])
+        self.assertEqual(sw.turned(d, picks), {})
+
+
 class Unlisted(unittest.TestCase):
     def test_only_a_listing_with_no_row_and_no_prop_is_renamed(self):
         d = {"licence": {"models": [{"model": "door", "stand_in": "lib/gone"}, {"model": "placed", "stand_in": "lib/bare"},

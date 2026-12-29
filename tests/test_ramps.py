@@ -43,6 +43,31 @@ class Ramps(unittest.TestCase):
         self.assertAlmostEqual(ramps.landing_gap(pts, [far]), 3.0 - ramps.LANDING_REACH, delta=0.06)
         self.assertIsNone(ramps.landing_gap(pts, []))
 
+    # ctf_pirate_ship's lower stair: the original climbs toward its own -x, and the next one starts where this one ends
+    SHIP = {"at": [-3.5045, 2.28, 8.7246], "bounds": {"at": [-3.5045, 3.0474, 8.7247], "box": [2.067, 1.535, 1.23], "yaw": 90.0},
+            "scale": 1.0, "size": 2.0984, "solid": 6, "stand_in": "lib/kenney_building-kit_stairs-center-short", "stretch": 2.5}
+
+    def test_a_ramp_fills_the_originals_box(self):
+        pts = ramps.godot_points(dict(self.SHIP, yaw=270.0), ramps.WALK_RAMPS[self.SHIP["stand_in"]])
+        foot, crest = pts[0:2], pts[4:6]
+        self.assertAlmostEqual(foot[0][1], 2.28, delta=0.01)
+        self.assertAlmostEqual(crest[0][1], 2.28 + 1.535, delta=0.01)
+        self.assertGreater(crest[0][2], foot[0][2] + 1.5)                       # up toward +z
+        self.assertAlmostEqual(max(p[2] for p in pts), 8.7247 + 2.067 / 2, delta=0.01)
+        self.assertAlmostEqual(max(p[0] for p in pts) - min(p[0] for p in pts), 1.23, delta=0.01)
+        climb = (crest[0][1] - foot[0][1]) / (crest[0][2] - foot[0][2])
+        self.assertLess(climb, 0.8)
+        back = ramps.godot_points(dict(self.SHIP, yaw=90.0), ramps.WALK_RAMPS[self.SHIP["stand_in"]])
+        self.assertLess(back[4][2], back[0][2])
+
+    def test_every_ramp_is_convex_and_walkable(self):
+        for name, ramp in ramps.WALK_RAMPS.items():
+            pts = ramps.local_points(ramp)
+            for nx, ny, nz, d in ramps.planes(pts):
+                for p in pts:
+                    self.assertLessEqual(nx * p[0] + ny * p[1] + nz * p[2], d + 1e-6, name)
+            self.assertLess(pts[4][1], (ramp["crest"] - ramp["foot"]) * 0.85, name)
+
 
 if __name__ == "__main__":
     unittest.main()

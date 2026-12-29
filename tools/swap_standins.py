@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Redraw the props whose stand-in is not a free work (CC0, MIT, public domain) with one that is.
 
-    python3 -P tools/swap_standins.py [--check] [--model-store DIR] <world root or manifest.json> ...
+    python3 -P tools/swap_standins.py [--check] [--stairs] [--model-store DIR] <world root or manifest.json> ...
 
 A maps repository whose stores pack may hold only free works (tools/build_stores_slice.py) loses every CC BY model, and the
 props that draw one come out as plain boxes. FC may ship those models with credit, so the shared picks stay as they are and this
@@ -9,7 +9,9 @@ runs on the written worlds instead: rules/models/free_standins.tsv names the fre
 that fills the original's box best is drawn, and an original with no row takes the nearest free model of its category. Rewrites the manifest, credits.json
 and CREDITS.md; a world with nothing to swap is not touched. A prop the name table drew as the wrong kind of thing (a closed door in an
 open door frame, a tree for a street lamp) is redrawn too, from rules/models/kind_standins.tsv: a converted world does not have to be
-converted again for a new row there. So is a library model that leaves its original's box half empty, from rules/models/refit_standins.tsv. --check only lists the stand-ins that are not free (exit 1 when any is).
+converted again for a new row there. So is a library model that leaves its original's box half empty, from rules/models/refit_standins.tsv. A staircase whose
+quarter turns changed in picks.tsv is turned to climb the right way; --stairs does only
+that, for a maps repository that ships CC BY models with their credit. --check only lists the stand-ins that are not free (exit 1 when any is).
 """
 import argparse
 import collections
@@ -21,7 +23,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from gsbsp import kinds, licence, mesh, modeldims, modelmap, propfit, standins  # noqa: E402
+from gsbsp import kinds, licence, mesh, modeldims, modelmap, propfit, ramps, standins  # noqa: E402
 
 RULES = os.path.join(modelmap.RULES, "free_standins.tsv")
 
@@ -228,6 +230,22 @@ def refit(doc, table, picks, store=None):
     return done
 
 
+def turned(doc, picks):
+    """Turns in place the staircases (`ramps.WALK_RAMPS`) whose pick got other quarter turns since the world was written, so each climbs
+    the way the original does; returns {original model: (stand-in, stand-in, props)}. A leaning one is left alone."""
+    done = {}
+    for rec in doc.get("props", []):
+        name, b = rec.get("stand_in"), rec.get("collide", rec.get("bounds"))
+        pick = picks.get(rec["model"]) or {}
+        if name not in ramps.WALK_RAMPS or pick.get("stand_in") != name or not isinstance(b, dict) or "yaw" not in b or any(rec.get("tilt") or ()):
+            continue
+        turn = (int(pick.get("turns", 0)) - old_turns(rec, picks)) % 4
+        if turn:
+            rec["yaw"] = round((rec.get("yaw", 0.0) + 90.0 * turn) % 360.0, 2)
+            done[rec["model"]] = (name, name, done.get(rec["model"], (0, 0, 0))[2] + 1)
+    return done
+
+
 def write(doc, path):
     """The manifest and the two credit files beside it, as regen writes them."""
     mesh.dump_manifest(doc, path)
@@ -243,6 +261,7 @@ def write(doc, path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--stairs", action="store_true", help="only turn the staircases")
     ap.add_argument("--model-store", help="where the new models are linked or copied (default: the one the manifest names)")
     ap.add_argument("paths", nargs="+")
     args = ap.parse_args(argv)
@@ -260,15 +279,21 @@ def main(argv=None):
             left += len(bad)
             print("FAIL %s: %d stand-in(s) under a licence the stores pack leaves out: %s" % (path, len(bad), " ".join(sorted(bad)[:4])))
             continue
-        if setup is None:
+        if setup is None and not args.stairs:
             lib = {m["id"]: m for m in modelmap.manifest(modelmap.library_root())}
             right, better = kinds.rows(lib), kinds.rows(lib, kinds.REFITS)
             setup = (kinds.rows(lib, RULES), lib, modelmap.categories(), modeldims.load(), standins.picks())
+        if args.stairs:
+            done = turned(doc, standins.picks())
+            if done:
+                write(doc, path)
+                total, worlds = total + sum(v[2] for v in done.values()), worlds + 1
+            continue
         store = args.model_store or os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(path)), doc["licence"].get("model_store", "../model-library")))
         if not os.path.isdir(store):
             sys.exit("swap_standins: %s has no model store at %s" % (path, store))
         done = [*swap(doc, *setup, store=store).values(), *right_kinds(doc, right, store).values(),
-                *refit(doc, better, setup[4], store).values()]
+                *refit(doc, better, setup[4], store).values(), *turned(doc, setup[4]).values()]
         gone = unlisted(doc)
         if not done and not gone:
             continue

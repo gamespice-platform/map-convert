@@ -6,7 +6,8 @@ as a `WALK_RAMPS` staircase collides as one ramp along its treads' front edges i
 drawing shows.
 
 [b]The ramp is measured in the frame the game draws the model in.[/b] gs-map's mesh_props re-roots a library
-stand-in on the bottom centre of its bounds, turns it by yaw + 90 and scales its longest side to `size`. Measured
+stand-in on the bottom centre of its bounds, turns it by yaw + 90 and scales its longest side to `size`, or fits it to the
+original's box when the record has one (`propfit.source_box`). Measured
 from the glb's own origin instead, the ramp sat half a staircase (170 u) off the drawn steps on cp_orange_x3: an
 invisible climb beside the stairs and none under them, the drawn top short of the wall (owner 2026-11-12).
 
@@ -16,11 +17,23 @@ body steps onto is, so a converted map whose stairs stop short of their wall or 
 
 import math
 
+from . import propfit
+
 # Library staircases, in the glb's own metres: its bounds, and where the line along the treads' front edges meets the
-# floor (`foot`) and the top (`crest`) along +x, the way it rises.
+# floor (`foot`) and the top (`crest`) along `rise` (0 +x, 2 +z), the way it climbs. `top` is the last tread where a rail
+# stands over it, `under` the underside at the top end of one a body walks beneath. A `sized` one keeps its row's size
+# over the original's box: that size is what reaches the wall it climbs.
 WALK_RAMPS = {
     "lib/kenney_furniture-kit_stairs": {"lo": (0.0, 0.0, -0.79), "hi": (1.82343, 1.33953, 0.0),
-                                        "foot": -0.164, "crest": 1.639},
+                                        "foot": -0.164, "crest": 1.639, "sized": True},
+    "lib/kenney_building-kit_stairs-closed-short": {"lo": (-0.65, 0.0, -2.0), "hi": (0.65, 1.3, 0.0), "rise": 2,
+                                                    "foot": -2.667, "crest": -0.5},
+    "lib/kenney_building-kit_stairs-center-short": {"lo": (-0.65, 0.0, -2.0), "hi": (0.65, 1.3, 0.0), "rise": 2,
+                                                    "foot": -2.667, "crest": -0.5, "under": 1.2},
+    "lib/kenney_building-kit_stairs-open": {"lo": (-0.65, 0.0, -2.0), "hi": (0.65, 2.5, 2.0), "rise": 2,
+                                            "foot": -2.667, "crest": 1.5, "under": 2.4},
+    "lib/kenney_building-kit_stairs-sides": {"lo": (-0.75, 0.0, -2.0), "hi": (0.75, 2.55, 2.0), "rise": 2,
+                                             "foot": -2.667, "crest": 1.5, "top": 2.5, "under": 2.35},
 }
 PROP_FACING_DEGREES = 90.0   # gs-map mesh_props: a library model faces +z, a Source model +x
 SOLID = (2, 3, 4, 6)         # gs-map mesh_solids SOLID_BOX: the `solid` values a prop collides with
@@ -28,11 +41,19 @@ LANDING_REACH = 0.1          # metres past the top a landing is looked for: the 
 
 
 def local_points(ramp):
-    """The ramp's 8 corners, model metres, bottom centre of the bounds at the origin, rising along +x."""
-    (x0, y0, z0), (x1, y1, z1) = ramp["lo"], ramp["hi"]
-    mx, mz = (x0 + x1) / 2.0, (z0 + z1) / 2.0
-    return [(x - mx, y - y0, z - mz)
-            for x, y in ((ramp["foot"], y0), (x1, y0), (ramp["crest"], y1), (x1, y1)) for z in (z0, z1)]
+    """The ramp's 8 corners, model metres, bottom centre of the bounds at the origin: foot, back foot, crest and back
+    top, each at both sides."""
+    lo, hi, up = ramp["lo"], ramp["hi"], ramp.get("rise", 0)
+    side = 2 - up
+    mid = [(l + h) / 2.0 for l, h in zip(lo, hi)]
+    top = ramp.get("top", hi[1])
+    out = []
+    for along, y in ((ramp["foot"], lo[1]), (hi[up], ramp.get("under", lo[1])), (ramp["crest"], top), (hi[up], top)):
+        for across in (lo[side], hi[side]):
+            p = [0.0, y - lo[1], 0.0]
+            p[up], p[side] = along - mid[up], across - mid[side]
+            out.append(tuple(p))
+    return out
 
 
 def scale_of(ramp, size, scale=1.0):
@@ -41,13 +62,36 @@ def scale_of(ramp, size, scale=1.0):
     return scale * (size / longest if size and size > 0 else 1.0)
 
 
+def _turned(p, degrees):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c
+
+
 def godot_points(rec, ramp):
     """A placed prop record's ramp corners in Godot metres, exactly where mesh_props draws the model."""
-    t = math.radians(float(rec.get("yaw", 0.0)) + PROP_FACING_DEGREES)
-    k = scale_of(ramp, float(rec.get("size", 0.0)), float(rec.get("scale", 1.0)))
-    at = rec["at"]
-    return [(at[0] + k * (x * math.cos(t) + z * math.sin(t)), at[1] + k * y, at[2] + k * (-x * math.sin(t) + z * math.cos(t)))
-            for x, y, z in local_points(ramp)]
+    yaw = float(rec.get("yaw", 0.0))
+    box, got = None if ramp.get("sized") else propfit.source_box(rec), None
+    if box is not None:
+        native = [h - l for l, h in zip(ramp["lo"], ramp["hi"])]
+        got = propfit.record_fit(rec, native)
+    if got is None:
+        at, k = rec["at"], [scale_of(ramp, float(rec.get("size", 0.0)), float(rec.get("scale", 1.0)))] * 3
+        turn, own = yaw + PROP_FACING_DEGREES, 0.0
+    else:
+        # in the box's own frame: the drawn sides, stretched the way prop_fit.gd does, on the box's floor
+        own = float(box.get("yaw", 0.0))
+        turn = yaw - own + PROP_FACING_DEGREES + got[1]
+        flat = [_turned((native[0] * i, native[1], native[2] * j), turn) for i, j in ((1, 1), (1, -1))]
+        sides = [max(abs(p[i]) for p in flat) for i in range(3)]
+        drawn = propfit.stretched(box["box"], got[0], float(rec.get("stretch", 1.0)))
+        k = [d / s for d, s in zip(drawn, sides)]
+        at = [box["at"][0], box["at"][1] - box["box"][1] / 2.0, box["at"][2]]
+    out = []
+    for p in local_points(ramp):
+        q = _turned(p, turn)
+        q = _turned([q[i] * k[i] for i in range(3)], own)
+        out.append(tuple(at[i] + q[i] for i in range(3)))
+    return out
 
 
 def planes(points):

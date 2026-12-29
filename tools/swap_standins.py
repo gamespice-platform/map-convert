@@ -139,7 +139,7 @@ def unlisted(doc):
 def wrong_kind(rec, table):
     """Whether the name table drew `rec` as a kind of thing kind_standins.tsv has a better model for."""
     sid = rec.get("stand_in") or ""
-    if not sid or sid.startswith(("lib/", "own_")) or "tile" in rec or "box" in rec or rec.get("sky3d"):
+    if not sid or sid.startswith(("lib/", "own_")) or "box" in rec or rec.get("sky3d") or "tile" in rec and any(rec.get("tilt") or ()):
         return False
     key = rec["model"].replace("models/", "", 1)
     return any(r[0].search(key) for r in table)
@@ -174,8 +174,8 @@ def right_kinds(doc, table, store=None):
         if not wrong_kind(rec, table):
             continue
         model = rec["model"]
-        if chosen.get(model, (None,))[0] is None:
-            measured = standins._listed_measure(model)
+        if "tile" in rec or chosen.get(model, (None,))[0] is None:
+            measured = None if "tile" in rec else standins._listed_measure(model)     # one of a row fills its share, which is its box
             b = rec.get("collide", rec.get("bounds"))
             if measured is None and isinstance(b, dict) and "box" in b and not any(rec.get("tilt") or ()):
                 measured = {"size": [v / rec.get("scale", 1.0) for v in b["box"]], "centre": None}

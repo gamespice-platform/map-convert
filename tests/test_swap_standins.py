@@ -128,14 +128,14 @@ class Kinds(unittest.TestCase):
                        {"model": "models/x/doorframe01.mdl", "stand_in": "factory/door", "at": [5.0, 0.3, 5.0], "yaw": 90.0, "scale": 1.0, "stretch": 2.5,
                         "collide": {"at": [5.0, 1.0, 5.0], "box": [1.0, 2.0, 0.2], "yaw": 90.0}},
                        {"model": "models/pole/streetlight.mdl", "stand_in": "tree", "at": [0.0, 0.0, 0.0], "yaw": 90.0, "scale": 1.0},
-                       {"model": "models/pole/streetlight2.mdl", "stand_in": "tree", "at": [0, 0, 0], "yaw": 0.0, "tile": 1},
+                       {"model": "models/pole/streetlight2.mdl", "stand_in": "tree", "at": [0, 0, 0], "yaw": 0.0, "tile": [0, 2, 0], "tilt": [30.0, 0.0]},
                        {"model": "models/x/doorframe02.mdl", "stand_in": "factory/door", "at": [0, 0, 0], "yaw": 0.0}],
              "licence": {"models": [{"model": "models/x/doorframe01.mdl", "stand_in": "factory/door"}],
                          "model_stand_ins": [dict(short, stand_in="factory/door", count=3), dict(short, stand_in="tree", count=2)]}}
         kept = copy.deepcopy([d["props"][i] for i in (0, 3, 4)])
         done = sw.right_kinds(d, TABLE)
         self.assertEqual(sorted(done), ["models/pole/streetlight.mdl", "models/x/doorframe01.mdl"])
-        self.assertEqual([d["props"][i] for i in (0, 3, 4)], kept)     # a door, a tiled run, and a frame of unknown size
+        self.assertEqual([d["props"][i] for i in (0, 3, 4)], kept)     # a door, a leaning tile, and a frame of unknown size
         frame, lamp = d["props"][1:3]
         self.assertEqual((frame["stand_in"], frame["at"], frame["yaw"] % 180.0, frame["size"]), ("lib/frame", [5.0, 0.0, 5.0], 0.0, 2.0))    # a library model faces a quarter turn round
         self.assertNotIn("stretch", frame)
@@ -144,6 +144,18 @@ class Kinds(unittest.TestCase):
         self.assertEqual({r["stand_in"]: r["count"] for r in d["licence"]["model_stand_ins"]},
                          {"factory/door": 2, "tree": 1, "lib/frame": 1, "lib/lamp": 1})
         self.assertEqual(sw.right_kinds(d, TABLE), {})
+
+    def test_each_of_a_row_draws_the_model_that_fills_its_own_share(self):
+        """A tile's box is its share of the original: the original's listed measure would draw every one at the whole length."""
+        def tile(i, x, side):
+            return {"model": "models/pole/streetlight.mdl", "stand_in": "tree", "at": [x, 0.0, 0.0], "yaw": 0.0, "scale": 1.0, "size": 9.0,
+                    "tile": [i, 2, 0], "collide": {"at": [x, 1.0, 0.0], "box": [side, 2.0, side], "yaw": 0.0}}
+        d = {"props": [tile(0, 0.0, 1.0), tile(1, 3.0, 0.5)],
+             "licence": {"models": [], "model_stand_ins": [{"author": "k", "licence": "CC0-1.0", "source": "s", "url": "u", "files": [], "stand_in": "tree", "count": 2}]}}
+        sw.right_kinds(d, TABLE)
+        a, b = d["props"]
+        self.assertEqual((a["stand_in"], b["stand_in"], a["tile"], b["at"]), ("lib/lamp", "lib/lamp", [0, 2, 0], [3.0, 0.0, 0.0]))
+        self.assertLess(b["size"], a["size"])
 
     def test_a_model_that_leaves_the_box_empty_is_refitted_where_it_stands(self):
         run, bench = work("run", "CC0-1.0", (0.5, 0.5, 4.0)), work("bench", "CC0-1.0")

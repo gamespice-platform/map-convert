@@ -68,3 +68,86 @@ lab_monitor_(pose|standup)|monitor02_lg\.	dm_controlmonitor	0.6
 speaker_system02	dm_speakercluster	2.2
 lobby_plant_01	ph_potted_plant_01,ph_potted_plant_02	1.3
 boxtruck\.	dm_boxtruck	6.2
+# Roleplay and Garry's Mod maps (rp_asheville, rp_deadcity, rp_southside, gm_boreas, gm_vyten, sunken_resort): flat-coloured toys before.
+# A `_glass` model lies over its own car and takes the same car, so the two draw as one.
+school_railing01	fxyardfenceslice,dm_handrail
+handrail_singlespan|handrail_|_railing	dm_handrail,dm_handraillong,fxrailwire,fxrailwirelong	3.2
+chainlink_fence\w*_256|chainlink\w*256	ph_modular_chainlink_fence,dm_chainlinkfence	6.5
+chainlink_fence\w*_128|chainlink\w*128	dm_chainlinkfence	3.25
+chainlink_fence\w*_0?64	dm_chainlinkfence	1.8
+fence002_256|fence_trail_256|trail_metalfence_256|fence_cover001_256	ph_modular_chainlink_fence	6.5
+roadsidefence_512	dm_fencelongrail	13.0
+roadsidefence_0?64	dm_handrail	1.6
+fenceofcity|corrugated_metalfence|alley1wayfence	fxyardfence,dm_chainlinkfence,dm_concretewall
+m33_metal_pipe_02	dm_pipestraight	2.3
+m33_metal_pipe	dm_pipeelbow,dm_pipestraight	0.9
+/pipe0[567]\.|pipeline0\d	dm_pipestraight,dm_piperunflatlong,dm_piperunflat,fxpiperun,dm_pipeclustertall
+wall_pipes_horiz	ph_modular_pipes,dm_wallpipebend,fxpiperunshort,dm_wallpiperun	2.4
+gasworks_hangpipe|pipeset08d_512|cliffside_pipe_01	dm_piperunflatlong	6.5
+pipeset32d_512a	fxpiperunlong	13.0
+factory_pipe_\d+_curve|pipe\w*_90deg|metal_pipe_001d_wallcap	dm_pipeelbow	0.8
+factory_pipe_128_a	dm_pipestraight	3.25
+factory_pipe_\d+	dm_pipestraight	0.8
+outpost_window1|/window1\.|j_cement_window|apartmentcomplex_window|windowcap|shared_window_01|blastwindow	dm_windowpane,dm_shutterwindow,dm_boardedwindow	1.8
+props_trailers/window|wooden_window_frame	dm_windowpane	1.2
+monastery_windows	dm_shutterwindow	2.0
+st_el_stolb_03_[24]	dm_pipestraight	1.7
+st_el_stolb	dm_utilitypole,dm_catenarypole	8.0
+tree_pine_large	fxpinetall	17.0
+/pine0[56]\.|pine05|pine06	fxpine	9.4
+st_trees_sosna|props_foliage/\w*pine	fxpinetall,fxpine,fxpinecluster	12.0
+st_trees_topol|st_trees_0\d	fxbaretreetall,fxleaftree,fxbaretreewide,fxleaftreebig	14.0
+oaktree	fxleaftreebig,fxleaftree	14.0
+st_bush	ph_shrub_02,fxshrub,fxfernlarge
+urban_hedge_256_128	fxhedgetall	6.5
+hedge_single	fxhedgeblock,fxhedge,fxhedgetall
+ivyh0\d	dm_ivy_curtain	3.0
+bush0\d_dead	ph_shrub_02_d	1.3
+prop_market_shelf|warehouse_shelf0	ph_steel_frame_shelves_02,ph_steel_frame_shelves_03,dm_palletrack,dm_grocery_shelving	2.4
+steelshelf01|archive_shelf	ph_steel_frame_shelves_03	2.3
+/bookshelf|/shelves\.	ph_wooden_bookshelf_worn,ph_Shelf_01,ph_worn_metal_rack	2.0
+lockers_row	fxlockerbank	2.0
+footlocker	ph_wooden_military_crate	0.9
+crate_metal0\d|metal_crate_0	dm_milcratetall,dm_milcrate	1.4
+crate_wood01_large	dm_wood_crate_cube	1.8
+crate_wood0|st_cover_wood_box	dm_wood_crate_cube,ph_wooden_crate_01,ph_wooden_crate_02	1.0
+sheetrock_leaning	dm_sheetrock	2.4
+concrete_barrier0\d	dm_jerseybarrier,ph_concrete_road_barrier	3.0
+chandelier_b\b	ph_lantern_chandelier_01,ph_Chandelier_01,ph_Chandelier_03	1.0
+ceiling_tv	dm_plasmatv,dm_controlmonitor	0.9
+p_lamp_fluor|light_fixture_0|light_strip0	ph_mounted_fluorescent_lights,dm_lighttroffer,dm_shoplight	1.2
+lightbulb01	ph_lightbulb_01	0.12
+bell_light	dm_industriallamp	0.6
+entrance_lantern	ph_wooden_lantern_01,dm_ceilinglantern	0.6
+/metaldoor01|metal_door_112	fxdoormetal	2.7
+apartment_door	fxdoorwood,fxdoorpanel,dm_slidedoor
+9\dsedan	dm_carsedan	4.9
+84sedan	dm_carsedanred	4.8
+69sedan	dm_carsedanblack	5.2
+82hatchback	dm_carhatch	4.1
+semi_truck	dm_flatbedtruck	7.0
+highway_sign_post	dm_signpole	2.6
+st_barrel|oildrum	ph_Barrel_01,ph_Barrel_02	0.9
+leathercouch|loungeseat	ph_sofa_03,ph_sofa_02,ph_Sofa_01,ph_ArmChair_01	2.0
+bath_sink|props_fastfood/sink	dm_kitchensink	0.8
+monastery/bench|waitingbench|bench_set	ph_painted_wooden_bench,ph_modular_street_seating	1.6
+rock_006b|militiarock|rock_001	ph_boulder_01	1.6
+standing_rock	ph_rock_face_02	2.6
+interiorplant0	ph_potted_plant_01,ph_potted_plant_02	1.5
+silo\w*/wall_console|signalbox_01|silo/equipment1	dm_server_rack	1.8
+silo_server	dm_server_rack
+launchroom_monitor|deskscreen	dm_controlmonitor	0.5
+/metal_desk	ph_metal_office_desk	1.8
+motel_bed	dm_bed,ph_old_bed_frame
+window_001_\d+|window_mill|/windows/windows_|shared_windows	dm_windowpane,dm_boardedwindow	1.8
+trashbags|dizzy_cardboard_trash	ph_trashbag,dm_trashcluster	0.9
+/bed/|bunkbed	dm_metalbed,ph_old_bed_frame,dm_bed	2.0
+jail_door	fxdoormetal,dm_irongate
+filing_cabinet|file_cabinet03_combiner	fxfilecabinet	1.4
+officedesk|deskclutter	ph_metal_office_desk
+castle_bench|street_bench|props_urban/bench	ph_painted_wooden_bench	1.6
+rock_007b	ph_boulder_01	1.6
+fence_post002	dm_signpole	2.2
+metal_pipe_001d_straight_64	dm_pipestraight	1.6
+shelf_empty|reception_shelf|st_shelf_village	ph_Shelf_01,ph_steel_frame_shelves_02	2.0
+st_cabinet_village	ph_wooden_bookshelf_worn,ph_Shelf_01

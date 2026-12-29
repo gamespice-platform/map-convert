@@ -3196,6 +3196,7 @@ mirror-map-studios/mms_stonewall7	pbr_PavingStones025
 models/combine_scanner/scanner_eye	pbr_concrete_wall_001	
 models/de_corse/tree04c	pbr_rocky_terrain_03	
 models/effects/vol_light001	pbr_white_rough_plaster	
+models/police_station/evevator_01	pbr_Metal037	
 models/props/cs_assault/de_train_handrails_02	pbr_concrete_wall_009	
 models/props/cs_assault/metal_stairs1	pbr_corrugated_iron_02	
 models/props/cs_assault/metal_stairs2	pbr_Metal046B	
@@ -3222,8 +3223,14 @@ models/weapons/v_grenade/blackseal	pbr_Ground014
 models/props/de_port/diesel	pbr_PaintedMetal014	
 models/props/de_train/de_train_ibeams_01	pbr_Metal038	
 models/props_docks/dock01a	pbr_Planks023A	
+models/props_street/flagpole2	pbr_Metal028	
+models/props_unioncity/p_mi_stlbat_aa_dm	pbr_SheetMetal001	
 models/props_wasteland/powertower01	pbr_Metal038	
 models/static_afghan/prop_panj_stairs	pbr_clay_plaster	
+models/uc2/props_street/streetprops	pbr_Metal037	
+models/z-o-m-b-i-e/stalker/crete/crete_walls_02	pbr_worn_plaster_wall	
+models/z-o-m-b-i-e/stalker/mtl/mtl_pod_01	pbr_Metal037	
+models/z-o-m-b-i-e/stalker/wall/wall_schiffer_01	pbr_CorrugatedSteel008A	
 mrcow/mr_cow_stone_pattern2	pbr_rock_tile_floor_02	
 mrcow/mr_cow_stone_texture	pbr_Marble013	
 mytextures/snow at koishikawa	pbr_Snow012	

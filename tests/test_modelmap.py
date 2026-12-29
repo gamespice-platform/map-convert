@@ -352,9 +352,26 @@ class ShapeFit(unittest.TestCase):
                 f.write(b"0")
             self.assertTrue(modelmap._outdated(src, dst))
 
+    def test_a_shutter_has_no_hole(self):
+        """Every ray straight through a shutter meets it: the library's was two shutters with 30% open between them."""
+        w, h, d = 3.66, 2.44, 0.15
+        tris = [[mesh[0][i] for i in mesh[3][k:k + 3]] for mesh, _rgb in ownshapes.parts("shutter", w, h, d, [138, 140, 142])
+                for k in range(0, len(mesh[3]), 3)]
+
+        def hit(x, y):
+            for a, b, c in tris:
+                s = [(q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in ((a, b), (b, c), (c, a))]
+                area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+                if abs(area) > 1e-9 and (min(s) >= -1e-9 or max(s) <= 1e-9):
+                    return True
+            return False
+        open_at = [(i, j) for i in range(60) for j in range(60) if not hit(((i + 0.5) / 60 - 0.5) * w, (j + 0.5) / 60 * h)]
+        self.assertEqual(open_at, [])
+
     def test_shaped_own_stand_ins_fill_their_size_and_face_out(self):
         for kind, w, h, d in (("tank", 3.99, 4.51, 3.91), ("dogsign", 0.1, 0.8, 0.8), ("letterf", 0.45, 0.8, 0.1),
-                              ("letterm", 0.45, 0.8, 0.1), ("letteru", 0.45, 0.8, 0.1)):
+                              ("letterm", 0.45, 0.8, 0.1), ("letteru", 0.45, 0.8, 0.1),
+                              ("shutter", 3.66, 2.44, 0.15), ("shutter", 0.17, 1.54, 2.34), ("shutter", 3.66, 2.23, 0.05)):
             parts = ownshapes.parts(kind, w, h, d, [138, 122, 96])
             self.assertGreater(len(parts), 1, kind)
             points = [p for mesh, _rgb in parts for p in mesh[0]]

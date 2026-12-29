@@ -268,11 +268,6 @@ def _ruled_pick(model, row, measured, _cache={}):
             "row": dict(credit, stand_in=ident, file=m["file"])}
 
 
-def library_credit(ident):
-    """The credit row (source, licence, file) of a `lib/<id>` stand-in in the model library."""
-    return _ruled_pick("", {"stand_in": ident}, None)["row"]
-
-
 def shape_matches(bsp, game_table=None, table=None, packed=None, catalogue=None, library=None):
     """{model path: {stand_in, turns, size, centre, row}} for every placed model neither the game's table nor the
     free name table knows and the map packs, matched by measured shape. The model itself is never copied."""
@@ -447,8 +442,8 @@ def placements(bsp, game_table=None, table=None, scale=0.01905, y0=0.0, sizes=No
 
 
 LEAF_STAND_IN = "factory/door"
-LEAF_WIDE = "lib/ph_rollershutter_door"   # its level slats stay slats when pulled wide; a one-person door does not stay a door
-LEAF_WIDE_FROM = 0.8   # width over height, between the two models' own (0.5 and 1.28)
+LEAF_WIDE = "lib/own_shutter_%dx%dx%d_8a8c8e"   # a generated roller shutter of the doorway's own size (cm), so nothing is stretched
+LEAF_WIDE_FROM = 0.8   # width over height: a one-person door (0.5) pulled wider than this is no door any more
 LEAF_ASKEW = 0.12      # metres: how thick a leaf is drawn when the door stands askew
 LEAF_MIN_SIDE = 0.05   # metres: a thinner brush still gets a leaf that can be seen edge on
 
@@ -536,8 +531,8 @@ def door_leaves(bsp, leaves, scale, y0):
             wide, thin = max(measured["size"][0], measured["size"][2]), LEAF_ASKEW
             yaw += 0.0 if measured["size"][0] >= measured["size"][2] else 90.0
         mid = [round(c[0] * scale, 4), round(c[2] * scale - y0, 4), round(-c[1] * scale, 4)]
-        wide_one = wide / sy >= LEAF_WIDE_FROM and standin_dims(LEAF_WIDE) is not None
-        out.append({"stand_in": LEAF_WIDE if wide_one else LEAF_STAND_IN, "model": _props.norm_model(bsp.entities[i].get("model")), "leaf": True,
+        wide_one = wide / sy >= LEAF_WIDE_FROM
+        out.append({"stand_in": LEAF_WIDE % tuple(round(v * 100) for v in (wide, sy, thin)) if wide_one else LEAF_STAND_IN, "model": _props.norm_model(bsp.entities[i].get("model")), "leaf": True,
                     "at": [mid[0], round(mid[1] - sy / 2.0, 4), mid[2]], "yaw": yaw, "scale": 1.0,
                     "size": round(max(wide, sy), 3), "follows": j,
                     "bounds": {"box": [round(wide, 3), round(sy, 3), round(thin, 3)], "at": mid, "yaw": yaw}})
@@ -628,6 +623,8 @@ def standin_dims(ident):
         _STANDIN_DIMS = dict(propaudit.load_standin_dims())
     if ident in _STANDIN_DIMS or not str(ident).startswith("lib/"):
         return _STANDIN_DIMS.get(ident)
+    if str(ident).startswith("lib/own_shutter_"):    # made to measure, so in no manifest until it is written
+        return _propfit.own_dims(ident)
     from . import modelmap
     root = modelmap.library_root()
     if root not in _LIBRARY_DIMS:    # by root: `GS_MODEL_LIBRARY` can change within one process

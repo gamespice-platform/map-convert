@@ -420,7 +420,7 @@ def own_model(root, kind, size, colour, textures=None, model=None):
             "dims": (w, h, d), "file": "own/%s/%s.glb" % (ident, ident), "own": True}
 
 
-OWN_ID = re.compile(r"^own_(box|cyl|set|hog|tank|dogsign|letter[fmu])_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
+OWN_ID = re.compile(r"^own_(box|cyl|set|hog|tank|dogsign|shutter|letter[fmu])_(\d+)x(\d+)x(\d+)_([0-9a-f]{6})(?:_[a-z0-9]+)?$")
 
 
 def ensure_own(root, ident, textures=None):
@@ -677,7 +677,7 @@ def cmd(args):
             sub = "generic" if cat is GENERIC else "plain" if cat["lib"] is None else "nofit"
             instances[sub] = instances.get(sub, 0) + n
             report.append((sub, n, model, "x".join("%.2f" % v for v in size)))
-            m = own_model(root, cat["shape"] if cat["shape"] in ("cyl", "tank", "dogsign", "letter") else "box", size, cat["colour"], model=model)
+            m = own_model(root, cat["shape"] if cat["shape"] in ("cyl", "tank", "dogsign", "letter", "shutter") else "box", size, cat["colour"], model=model)
             s, turns = 1.0, 0
             if cat["shape"] == "none":
                 stat["none"] += 1

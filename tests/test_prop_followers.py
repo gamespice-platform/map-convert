@@ -5,12 +5,11 @@ Run: python3 -P tests/test_prop_followers.py"""
 import os
 import sys
 import unittest
-from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from gsbsp import movers, propfit, standins  # noqa: E402
+from gsbsp import modelmap, movers, propfit, standins  # noqa: E402
 
 DOOR = "models/props_gameplay/door_slide_large_door.mdl"
 
@@ -161,33 +160,31 @@ class Followers(unittest.TestCase):
             self.assertTrue(recs, name)
             self.assertEqual([r["bounds"]["box"] for r in recs], [own] * len(recs), name)
 
-    SHUTTER = (3.08, 2.4, 0.3001)
-
-    def leaf_on(self, hi, library=True):
-        """The leaf of one unseen brush door reaching from 0 0 0 to `hi` (map units)."""
+    def leaf_on(self, hi):
+        """The leaf of one unseen brush door reaching from 0 0 0 to `hi` (map units), and the size it is drawn at."""
         ents = [{"classname": "worldspawn"}, {"classname": "func_door", "targetname": "d", "model": "*1",
                                               "OnOpen": "p,SetAnimation,open,0,-1"},
                 {"classname": "prop_dynamic", "targetname": "p", "model": DOOR, "origin": "0 0 0"}]
-        real = standins.standin_dims
-        dims = lambda ident: (self.SHUTTER if library else None) if ident == standins.LEAF_WIDE else real(ident)  # noqa: E731
-        with mock.patch.object(standins, "standin_dims", dims):
-            rec, = standins.placements(BrushBsp(ents, {1: ([0, 0, 0], hi, False)}), shaped={}, packed={})
-            propfit.mark_stretch([rec], dims)
-        drawn = propfit.record_fit(rec, dims(rec["stand_in"]))[0]
-        return rec, propfit.stretched(rec["bounds"]["box"], drawn, rec.get("stretch", 1.0))
+        rec, = standins.placements(BrushBsp(ents, {1: ([0, 0, 0], hi, False)}), shaped={}, packed={})
+        propfit.mark_stretch([rec], standins.standin_dims)
+        fit = propfit.record_fit(rec, standins.standin_dims(rec["stand_in"]))[0]
+        return rec, propfit.stretched(rec["bounds"]["box"], fit, rec.get("stretch", 1.0))
 
-    def test_a_wide_leaf_is_a_shutter_that_fills_its_doorway(self):
-        """cp_station's 3.66 m doors, 15 cm thick, wore a one-person door that reached 44% of the width."""
-        for name, hi in {"cp_station": [192, 8, 120], "cp_corporation": [192, 16, 128], "ctf_well2": [320, 11, 128],
-                         "cp_treehouse": [300, 5, 128], "along y": [8, 192, 120]}.items():
+    def test_a_wide_leaf_is_a_shutter_of_its_doorways_size(self):
+        """cp_station's 3.66 m doors, 15 cm thick, wore a one-person door that reached 44% of the width, then a library
+        model of two narrow shutters with a gap you could see through."""
+        for name, hi, ident in (("cp_station", [192, 8, 120], "366x229x15"), ("cp_corporation", [192, 16, 128], "366x244x30"),
+                                ("ctf_well2", [320, 11, 128], "610x244x21"), ("along y", [8, 192, 120], "366x229x15")):
             rec, drawn = self.leaf_on(hi)
             box = rec["bounds"]["box"]
-            self.assertEqual(rec["stand_in"], standins.LEAF_WIDE, name)
-            self.assertGreater(min(drawn[0] / box[0], drawn[1] / box[1]), 0.99, name)
+            self.assertEqual(rec["stand_in"], "lib/own_shutter_%s_8a8c8e" % ident, name)
+            self.assertTrue(modelmap.OWN_ID.match(rec["stand_in"][4:]), name)
+            self.assertLess(rec.get("stretch", 1.0), 1.1, name)
+            for got, want in zip(drawn, box):
+                self.assertAlmostEqual(got, want, delta=0.02, msg=name)
 
-    def test_a_narrow_leaf_and_a_missing_library_keep_the_door(self):
+    def test_a_narrow_leaf_keeps_the_door(self):
         self.assertEqual(self.leaf_on([48, 8, 108])[0]["stand_in"], "factory/door")
-        self.assertEqual(self.leaf_on([192, 8, 120], library=False)[0]["stand_in"], "factory/door")
 
     def test_only_a_doors_face_counts_toward_its_stretch_limit(self):
         """A thin box shrinks the whole stand-in; growing it back evenly bends nothing."""

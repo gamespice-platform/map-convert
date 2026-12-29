@@ -209,6 +209,8 @@
 # The narrow spawn-door leaf drew as a grey box: our own ribbed steel leaf (tools/models/doors.py)
 ^door_slide_door$	^dm_slidedoor$	1.68	2.27	0.05	box	6a6a68
 ^door_slide_large_door$	NONE	1.0	2.0	0.1	none	6a6a68
+# Two half-height leaves of a wide gate: the library shutter is two one-person shutters with a gap between them (2026-12-29)
+^door_grate002_(top|bottom)$	NONE	2.34	1.54	0.17	shutter	8a8c8e
 ^(door_slide_\w+|door_grate\d+_\w+|spawnroom_door_\w+|doorframe\w*|vault_door|door01a)$	NONE	1.0	2.0	0.1	box	6a6a68
 ^(train_flatcar_\w+|train_enginecar|mining_car_metal|pickup03|container01|train_signal002|tools_\w+|goldstack|crumpled|outlet|lightswitch|phone|sink001|coffin_01|wood_pile|bookcase_132_\d+|shelf_props01|computer_cart02|tools_rack|sign_wood_cap001)$	NONE	1.0	1.0	1.0	box	7a6a58
 ^(w_bottle|w_archersword|w_cutlass2|w_syringe_proj|football|christmas_ball|christmas_card|balon_nponah|bo4ka01|ibeam_plate_jointsmall|bar_bench|ammo_can_0\d|tirestack2|wood_pile_short|rocket_clamp|coat_hanger|wheelbarrow|coffin_02|hydraulic_door|cranemagnet01a|sign_cz|barricade_open|ashtray_stand001|train_orecar|door_hall|st_unitaz_01|bombsiteroof|briefcase|water_tower|metal_panel0\d\w*|processor_nobase|mining_cart_supplies001)$	NONE	0.5	0.5	0.5	box	7a6a58

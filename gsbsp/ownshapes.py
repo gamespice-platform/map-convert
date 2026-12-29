@@ -1,9 +1,9 @@
-"""Shaped generated stand-ins (original art, CC0): a tank, a warning sign and building letters, for the
+"""Shaped generated stand-ins (original art, CC0): a tank, a warning sign, building letters and a roller shutter, for the
 originals a bare own box or cylinder drew as a flat block. `parts(kind, w, h, d, rgb)` returns [(mesh, rgb)] filling
 exactly w x h x d, base on y=0, centred on x and z. A mesh is (positions, normals, uvs, indices)."""
 import math
 
-KINDS = ("tank", "dogsign", "letterf", "letterm", "letteru")
+KINDS = ("tank", "dogsign", "letterf", "letterm", "letteru", "shutter")
 
 
 def _mesh():
@@ -146,7 +146,37 @@ def _letter(w, h, d, rgb, letter):
     return [(face, rgb), (back, _shade(rgb, 0.55))]
 
 
+SLAT = 0.1          # metres: the height of one shutter slat
+SLAT_GROOVE = 0.02  # metres: how deep the groove between two slats is, on each face
+
+
+def _shutter(w, h, d, rgb):
+    """A closed roller shutter: level slats across the whole width, a guide up each side and a bar along the floor, the
+    same on both faces. A shutter deeper than wide stands along z."""
+    slats, steel = _mesh(), _mesh()
+    wide, deep = max(w, d), min(w, d)
+    guide, bar = min(0.07, wide * 0.08), min(0.12, h * 0.1)
+    out = deep * 0.42
+    groove = out - min(SLAT_GROOVE, deep * 0.2)
+    n = max(round((h - bar) / SLAT), 1)
+    step = (h - bar) / n
+    for i in range(n):
+        y = bar + i * step
+        a, b = y + step * 0.2, y + step * 0.8
+        _prism(slats, [(-groove, y), (groove, y), (out, a), (out, b), (groove, y + step), (-groove, y + step), (-out, b), (-out, a)],
+               -wide / 2 + guide, wide / 2 - guide)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * wide / 2, s * (wide / 2 - guide)))
+        _box(steel, (x0, 0.0, -deep / 2), (x1, h, deep / 2))
+    _box(steel, (-wide / 2 + guide, 0.0, -deep * 0.46), (wide / 2 - guide, bar, deep * 0.46))
+    if d > w:       # a quarter turn, which mirrors nothing
+        for pos, nor, _uv, _idx in (slats, steel):
+            pos[:] = [(z, y, -x) for x, y, z in pos]
+            nor[:] = [(z, y, -x) for x, y, z in nor]
+    return [(slats, rgb), (steel, _shade(rgb, 0.6))]
+
+
 def parts(kind, w, h, d, rgb):
     if kind.startswith("letter"):
         return _letter(w, h, d, rgb, kind[-1])
-    return {"tank": _tank, "dogsign": _dogsign}[kind](w, h, d, rgb)
+    return {"tank": _tank, "dogsign": _dogsign, "shutter": _shutter}[kind](w, h, d, rgb)

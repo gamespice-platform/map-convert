@@ -135,7 +135,7 @@ def of_manifest(path, game=""):
         return None
     cov = path[:-len(".json")] + ".coverage.json"
     return build(doc, _load(cov) if os.path.isfile(cov) else None, game=game or mappings_db.game_of(path),
-                 map_name=os.path.basename(os.path.dirname(os.path.abspath(path))))
+                 map_name=os.path.basename(path)[:-len(".json")])
 
 
 def cmd(args):

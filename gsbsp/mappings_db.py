@@ -41,10 +41,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS map_mapping_scope_game_map_kind_original_key
 
 
 def game_of(path):
-    """The game a converted map belongs to, from `<repo>[-maps]/world/<id>/...`; '' elsewhere."""
+    """The game a converted map belongs to, from `<repo>[-maps]/world|worlds|maps/<id>/...`; '' elsewhere."""
     parts = os.path.abspath(path).split(os.sep)
     for i in range(len(parts) - 2, 0, -1):
-        if parts[i] == "world":
+        if parts[i] in ("world", "worlds", "maps"):
             return re.sub(r"-maps$", "", parts[i - 1])
     return ""
 

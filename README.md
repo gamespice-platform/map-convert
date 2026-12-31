@@ -60,6 +60,7 @@ python3 -P bsp.py import-mappings ~/maps-repo/tools/convert --db mappings.db --s
 python3 -P bsp.py import map.bsp --game zz --out out/map --mappings-db mappings.db --mappings-game zombie-zone
 python3 -P bsp.py regen zz/map --out out/map --mappings-db mappings.db   # or GS_MAP_MAPPINGS_DB
 python3 -P bsp.py mappings ~/maps-repo/world/*/*.json                    # report already converted maps
+python3 -P bsp.py mapsounds reports --out sounds --root ~/mapsrc         # the original sounds those reports name (internal only)
 ```
 
 | Precedence (highest first) | Rows |
@@ -70,6 +71,7 @@ python3 -P bsp.py mappings ~/maps-repo/world/*/*.json                    # repor
 | 4 | file tiers: map, game, addon, default |
 
 - Without a database the output is as before.
+- A database row the converter cannot use is named on stderr and skipped.
 - An `exact` row beats a `pattern` row in the same scope. `enabled = 0` rows are ignored.
 - A model, sound or free row needs an allowed licence; an empty sound replacement is silence.
 - `import` reads texture, free, model and sound rows; `regen` reads every kind.

@@ -349,12 +349,14 @@ def targets(repo, idx, only):
     # "airdrift-maps" below is a legacy id: a checkout still under the pre-rename name.
     if name in ("fc-surf-dm-maps", "fc-surf-dm-maps", "airdrift-maps", "airdrift-maps"):
         for d in sorted(glob.glob(os.path.join(repo, "worlds", "*", "*.json")) + glob.glob(os.path.join(repo, "worlds", "*.json"))):
-            if d.endswith((".coverage.json", ".doc.json", "credits.json")):
+            if d.endswith((".coverage.json", ".doc.json", ".mappings.json", "credits.json")):
                 continue
             mid = os.path.basename(d)[:-5]
             out.append((mid, find(mid + ".bsp"), "mesh", d[:-5], ""))
         return [t for t in out if not only or t[0] in only]
     for d in sorted(glob.glob(os.path.join(repo, "maps", "*.json"))):
+        if d.endswith(".mappings.json"):
+            continue
         mid = os.path.basename(d)[:-5]
         if only and mid not in only:
             continue

@@ -39,7 +39,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gsbsp import mappings_db, mapreport, bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, original, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
+from gsbsp import mappings_db, mapreport, bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, original, origsounds, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
 
 
 def _credit(args):
@@ -594,10 +594,11 @@ def main(argv):
     original.add_parser(sub)
     mappings_db.add_parser(sub)
     mapreport.add_parser(sub)
+    origsounds.add_parser(sub)
     args = ap.parse_args(argv[1:])
     try:
         return {"convert": cmd_convert, "list": cmd_list, "unmapped": cmd_unmapped, "mesh": cmd_mesh, "original": cmd_original,
-                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "ownsets": ownset.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "import-mappings": mappings_db.cmd_import, "mappings": mapreport.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
+                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "ownsets": ownset.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "import-mappings": mappings_db.cmd_import, "mappings": mapreport.cmd, "mapsounds": origsounds.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
     except gma.GmaMissing as e:
         print("bsp.py: %s" % e, file=sys.stderr)
         return 2

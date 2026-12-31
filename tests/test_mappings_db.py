@@ -2,6 +2,9 @@
 Run: python3 -P tests/test_mappings_db.py
 """
 
+import ast
+import contextlib
+import io
 import json
 import os
 import sys
@@ -82,6 +85,39 @@ class Precedence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
                 mappings_db.write_rows(os.path.join(d, "m.db"), [row("sound", "a.wav", "water_run", licence="proprietary")])
+
+    def test_a_bad_row_is_skipped_and_the_good_ones_still_work(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = os.path.join(d, "m.db")
+            mappings_db.write_rows(db, [tex("brick"), row("class", "a_bad_treatment", "nonsense"), row("texture", "a", "brick", data='{"tint": "ff00"}'),
+                                        row("texture", "b", "brick", data="[1]"), row("texture", "c", "brick", data="{")])
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rs = rules.RuleSet.build(mappings_db=db)
+            self.assertEqual(rs.texture("concrete/concretefloor001")[0], "brick")
+            self.assertEqual(err.getvalue().count("skipped"), 4)
+
+    def test_the_replacement_of_a_material_row_wins_over_its_data(self):
+        got = mappings_db.document([dict(row("material", "x", "metal", data='{"kind": "wood", "water": true}'), id=1, matching="exact")])
+        self.assertEqual(got["materials"]["x"], {"kind": "metal", "water": True})
+
+    def test_the_game_of_a_linked_repo_is_the_real_ones(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "new-maps", "worlds"))
+            os.symlink(os.path.join(d, "new-maps"), os.path.join(d, "old-maps"))
+            self.assertEqual(mappings_db.game_of(os.path.join(d, "old-maps", "worlds", "x.json")), "new")
+
+
+class Adapters(unittest.TestCase):
+    def test_every_gsbsp_module_the_zombie_zone_builder_uses_is_imported(self):
+        """Its own suite needs the maps repo beside this one, so a missing name would pass here unseen."""
+        with open(os.path.join(os.path.dirname(HERE), "adapters", "zombie-zone-maps", "build_worlds.py")) as f:
+            tree = ast.parse(f.read())
+        mods = {os.path.splitext(n)[0] for n in os.listdir(os.path.dirname(mappings_db.__file__)) if n.endswith(".py")}
+        bound = {a.asname or a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+        bound |= {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in ast.walk(tree) if isinstance(n, ast.arg)}
+        used = {n.value.id for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
+        self.assertEqual((used & mods) - bound, set())
 
 
 class Import(unittest.TestCase):

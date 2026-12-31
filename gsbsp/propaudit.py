@@ -543,7 +543,7 @@ def worlds(args):
     for a in args:
         if os.path.isdir(a):
             for p in sorted(glob.glob(os.path.join(a, "**", "*.json"), recursive=True)):
-                if not p.endswith((".coverage.json", ".doc.json", "credits.json")) and _is_world(p):
+                if not p.endswith((".coverage.json", ".doc.json", ".mappings.json", "credits.json")) and _is_world(p):
                     yield p
         else:
             yield a

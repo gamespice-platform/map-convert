@@ -23,7 +23,7 @@ def manifests(path):
     for root, dirs, files in os.walk(path):
         dirs[:] = [d for d in dirs if d not in ("textures", "sources", "dist", "mirror", ".git", ".stores")]
         for f in files:
-            if f.endswith(".json") and not f.endswith((".doc.json", ".coverage.json", ".nav.json", "credits.json")):
+            if f.endswith(".json") and not f.endswith((".doc.json", ".coverage.json", ".mappings.json", ".nav.json", "credits.json")):
                 yield os.path.join(root, f)
 
 

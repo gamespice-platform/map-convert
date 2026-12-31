@@ -44,7 +44,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import import_bsp  # noqa: E402  (puts gs-map-convert on the path, and owns the material table)
-from gsbsp import environment, importer, licence, mesh, models, movers, pbrmap, reader, regen, rules, standins, units  # noqa: E402
+from gsbsp import environment, importer, licence, mapreport, mesh, models, movers, pbrmap, reader, regen, rules, standins, units  # noqa: E402
 
 # Metres of world one batch covers: the game's own (ZzMap.CHUNK), because the compatibility renderer
 # lights a mesh with at most eight lamps and a chunk is about a room, which is about a lamp.

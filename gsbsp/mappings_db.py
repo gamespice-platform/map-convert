@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 
 from . import licence, standins, texturemap
 
@@ -41,8 +42,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS map_mapping_scope_game_map_kind_original_key
 
 
 def game_of(path):
-    """The game a converted map belongs to, from a `<repo>-maps/...` folder, else `<repo>/world/<id>/...`; '' elsewhere."""
-    parts = os.path.abspath(path).split(os.sep)
+    """The game a converted map belongs to, from a `<repo>-maps/...` folder, else `<repo>/world/<id>/...`; '' elsewhere.
+    A renamed repo's old name is a link to the new one, so links are followed."""
+    parts = os.path.realpath(path).split(os.sep)
     for p in reversed(parts[:-1]):
         if p.endswith("-maps"):
             return p[:-len("-maps")]
@@ -108,9 +110,25 @@ def document(rows):
         elif kind == "role":
             val = [r["replacement"]]
         else:
-            val = data or {"kind": r["replacement"]}
+            val = dict(data, kind=r["replacement"]) if r["replacement"] else data
         doc.setdefault(TABLE_OF[kind], {}).setdefault(key, val)
     return doc
+
+
+def usable(rows):
+    """The rows the converter can load. A bad one is named on stderr and left out: rows are typed in by people,
+    and one mistake must not stop every conversion."""
+    from . import rules
+    out = []
+    for r in rows:
+        try:
+            if not isinstance(json.loads(r["data"] or "{}"), dict):
+                raise ValueError("data is not an object")
+            rules._from_json(rules.Tier("check"), document([r]), "mapping %s %s" % (r["kind"], r["original"]))
+            out.append(r)
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
+            print("mappings database: row %s skipped: %s" % (r["id"], e), file=sys.stderr)
+    return out
 
 
 class MappingSource:
@@ -125,7 +143,7 @@ class MappingSource:
         for scope in SCOPES:
             if scope != "global" and not game or scope == "map" and not maps:
                 continue
-            found = self.rows(scope, game, maps)
+            found = usable(self.rows(scope, game, maps))
             if found:
                 out.append(("db-" + scope, document(found)))
         return out
@@ -214,7 +232,6 @@ def tier_rows(tier, scope="global", game="", map_name=""):
 
 def cmd_import(args):
     """`bsp.py import-mappings`: JSON or TSV tiers into the database."""
-    import sys
     from . import rules
     db = args.db or os.environ.get(ENV_DB)
     if not db:

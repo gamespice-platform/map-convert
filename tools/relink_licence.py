@@ -37,7 +37,7 @@ def main(args):
     files = []
     for a in args:
         if os.path.isdir(a):
-            files += [os.path.join(a, f) for f in sorted(os.listdir(a)) if f.endswith(".json") and not f.endswith((".doc.json", ".coverage.json"))]
+            files += [os.path.join(a, f) for f in sorted(os.listdir(a)) if f.endswith(".json") and not f.endswith((".doc.json", ".coverage.json", ".mappings.json"))]
         else:
             files.append(a)
     total = sum(relink(f, table) for f in files)

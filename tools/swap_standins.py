@@ -33,7 +33,7 @@ def manifests(paths):
     out = []
     for p in paths:
         found = [p] if p.endswith(".json") else sorted(glob.glob(os.path.join(p, "*", "*.json")))
-        out += [f for f in found if not re.search(r"\.(doc|coverage)\.json$|credits\.json$", f)]
+        out += [f for f in found if not re.search(r"\.(doc|coverage|mappings)\.json$|credits\.json$", f)]
     return out
 
 

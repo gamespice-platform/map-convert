@@ -350,7 +350,7 @@ def prune_textures(outdir):
         return []
     named, manifests = set(), 0
     for f in sorted(os.listdir(outdir)):
-        if f.endswith(".json"):
+        if f.endswith(".json") and not f.endswith(".mappings.json"):     # a report, not a manifest
             with open(os.path.join(outdir, f), encoding="utf-8") as h:
                 text = h.read()
             manifests += '"surfaces"' in text

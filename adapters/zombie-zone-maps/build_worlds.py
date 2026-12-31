@@ -160,7 +160,8 @@ def texture_rules(map_id, base=None):
     game = base or os.path.join(HERE, "convert")
     own = os.path.join(game, "maps", map_id + ".json")
     return rules.RuleSet.build(addon=regen.addon_dirs(argparse.Namespace(addon_rules=())),
-                               game=game if os.path.isdir(game) else None, map_rules=own if os.path.isfile(own) else None)
+                               game=game if os.path.isdir(game) else None, map_rules=own if os.path.isfile(own) else None,
+                               mappings_game="zombie-zone", mappings_maps=(map_id,))
 
 
 def main(argv):
@@ -181,20 +182,25 @@ def main(argv):
     # The sizes come from the raw import's models.json when the map has one (no second read of the pakfile).
     raw = importer.raw_dir("zz", map_id)
     packed = models.measure(bsp, raw=raw if os.path.isdir(raw) else None)
-    shaped = standins.shape_matches(bsp, packed=packed)
+    # database mappings (GS_MAP_MAPPINGS_DB) also choose models and sounds; without one this is as before
+    db = any(t.name.startswith("db-") for t in rs.tiers)
+    views = {"table": rs.models_view()} if db else {}
+    mine = {"free_models": rs.models_view(), "free_sounds": rs.sounds_view()} if db else {}
+    shaped = standins.shape_matches(bsp, packed=packed, **views)
     # The PBR library tier, as `bsp.py regen` does: a face gets a library set (stored once, by id) rather than the flat table swatch.
     # GS_PBR_STORE / GS_MODEL_STORE name the shared stores (tools/regen_all.sh passes them); without them the pack's sibling folders.
     pbrmap.ENABLED = True
     stores = {"pbr_store": os.path.abspath(os.environ.get("GS_PBR_STORE") or os.path.join(root, "pbr-library")),
               "model_store": os.path.abspath(os.environ.get("GS_MODEL_STORE") or os.path.join(root, "model-library"))}
-    licence.annotate(doc, out_dir, table=rs.free_table(), pinned=rs.pinned, models=importer.placed_models(bsp), shaped=shaped, **stores)
-    doc["props"] = standins.placements(bsp, y0=y0, shaped=shaped, packed=packed)
+    licence.annotate(doc, out_dir, table=rs.free_table(), pinned=rs.pinned, models=importer.placed_models(bsp), shaped=shaped, **stores, **mine)
+    doc["props"] = standins.placements(bsp, y0=y0, shaped=shaped, packed=packed, **views)
     problems = licence.check(doc)
     with open(os.path.join(out_dir, map_id + ".json"), "w") as f:
         json.dump(doc, f, indent=1, sort_keys=True)
         f.write("\n")
     with open(os.path.join(out_dir, "CREDITS.md"), "w") as f:
         f.write(licence.credits_markdown(doc))
+    mapreport.write(os.path.join(out_dir, map_id + ".mappings.json"), mapreport.build(doc, None, rs, "zombie-zone", map_id))
     if problems:
         print("LICENCE CHECK FAILED: " + "; ".join(problems))
         return 4

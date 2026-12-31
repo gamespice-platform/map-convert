@@ -98,12 +98,16 @@ def store_raw(bsp, name, game, credit=None, root=None, pak=False, scale=units.VI
     return d
 
 
-def ship(bsp, name, prefix, credit=None, prop_table=None, scale=units.VISUAL, y0=0.0, allow_unknown=False):
+def ship(bsp, name, prefix, credit=None, prop_table=None, scale=units.VISUAL, y0=0.0, allow_unknown=False,
+         mappings=None, game=""):
     """Write the shipped map at `prefix` (`.json`, `.bin`, `textures/`, `CREDITS.md`).
     Returns (manifest, problems); problems is non-empty when the licence check fails or a class
     is undecided, and the caller must not commit such a map."""
-    from . import classes, mapcfg, store
-    m = mesh.build(bsp, scale=scale, y0=y0)
+    from . import classes, mapcfg, mappings_db, mapreport, rules, store
+    outdir = os.path.dirname(os.path.abspath(prefix))
+    game = game or mappings_db.game_of(prefix)
+    rs = rules.import_rules(mappings, game, (name, os.path.basename(outdir)))
+    m = mesh.build(bsp, scale=scale, y0=y0, **({"tmap": rs.textures_view()} if rs else {}))
     report = classes.report(bsp)
     extra = {"movers": movers.movers(bsp, scale, y0), "volumes": movers.volumes(bsp, scale, y0),
              "destinations": movers.destinations(bsp, scale, y0), "spawns": movers.spawns(bsp, scale, y0), "entity_report": report,
@@ -112,10 +116,11 @@ def ship(bsp, name, prefix, credit=None, prop_table=None, scale=units.VISUAL, y0
              "barriers": barriers.barriers(bsp, scale, y0), "settings": mapcfg.defaults(store.commands(bsp.entities)),
              "scripts": scripts.analyse(bsp.entities)}
     doc = mesh.write(m, prefix, credit=credit, name=name, extra=extra)
-    outdir = os.path.dirname(os.path.abspath(prefix))
-    shaped = standins.shape_matches(bsp, prop_table)
-    doc["props"] = standins.placements(bsp, prop_table, scale=scale, y0=y0, shaped=shaped)
-    licence.annotate(doc, outdir, prop_table=prop_table, models=placed_models(bsp), shaped=shaped)
+    views = {"table": rs.models_view()} if rs else {}
+    shaped = standins.shape_matches(bsp, prop_table, **views)
+    doc["props"] = standins.placements(bsp, prop_table, scale=scale, y0=y0, shaped=shaped, **views)
+    mine = {"table": rs.free_table(), "free_models": rs.models_view(), "free_sounds": rs.sounds_view(), "pinned": rs.pinned} if rs else {}
+    licence.annotate(doc, outdir, prop_table=prop_table, models=placed_models(bsp), shaped=shaped, **mine)
     problems = licence.check(doc)
     if report["unknown"] and not allow_unknown:
         problems.append("undecided entity classes: %s" % ", ".join(sorted(report["unknown"])))
@@ -124,6 +129,7 @@ def ship(bsp, name, prefix, credit=None, prop_table=None, scale=units.VISUAL, y0
         json.dump(doc, f, indent=1, sort_keys=True)
         f.write("\n")
     store.ship_document(bsp.d, prefix)
+    mapreport.write(prefix + ".mappings.json", mapreport.build(doc, None, rs, game, name))
     with open(os.path.join(outdir, "CREDITS.md"), "w") as f:
         f.write(licence.credits_markdown(doc))
     with open(os.path.join(outdir, "credits.json"), "w") as f:

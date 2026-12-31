@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-from . import barriers, classes, climate, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
+from . import barriers, classes, climate, controlpoints, coverage, docboxes, environment, licence, loose, mapcfg, mappings_db, mapreport, mesh, movers, origtex, pbrmap, phy, phys, propfit, ramps, reader, rules, scripts, standins, store, units
 
 
 def _json(path):
@@ -255,8 +255,11 @@ def cmd(args):
     standins.PICKS_ON = not getattr(args, "no_models", False) and os.path.isfile(standins.PICKS)
     standins.set_no_omit(getattr(args, "no_omit", False))
     try:
-        rs = rules.RuleSet.build(addon=addon_dirs(args), game=args.game_rules, map_rules=args.map_rules)
         path, credit, name, sha = resolve(args.entry, root)
+        game = getattr(args, "mappings_game", None) or mappings_db.game_of(args.out)
+        rs = rules.RuleSet.build(addon=addon_dirs(args), game=args.game_rules, map_rules=args.map_rules,
+                                 mappings_db=getattr(args, "mappings_db", None), mappings_game=game,
+                                 mappings_maps=(args.name or name, os.path.basename(os.path.dirname(os.path.abspath(args.out)))))
     except (ValueError, OSError) as e:
         print("regen: %s" % e, file=sys.stderr)
         return 2
@@ -297,6 +300,7 @@ def cmd(args):
     except (ValueError, OSError) as e:
         print("regen: %s" % e, file=sys.stderr)
         return 1
+    mapreport.write(out + ".mappings.json", mapreport.build(doc, rep, rs, game, args.name or name, sha))
     c = doc["counts"]
     print("%s: %d surfaces, %d triangles, %d hulls -> %s.{json,bin}" % (name, c["surfaces"], c["triangles"], c["hulls"], out))
     print(coverage.text(rep))

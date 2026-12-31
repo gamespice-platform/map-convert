@@ -39,7 +39,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gsbsp import bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, original, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
+from gsbsp import mappings_db, mapreport, bundle, licence, pbrmap, propaudit, modeldims, modelmap, modelparts, ownset, standinreport, storepack, storecheck, audit, classes, regen, units, docboxes, environment, gma, importer, intermediate, mesh, movers, original, reader, sources, store, terrain, texturemap, texquality, unconverted  # noqa: E402
 
 
 def _credit(args):
@@ -202,7 +202,8 @@ def cmd_import(args):
     if not args.out:
         return 0
     doc, problems = importer.ship(bsp, src.name, args.out, credit=credit, scale=scale, y0=args.y0,
-                                  allow_unknown=args.allow_unknown)
+                                  allow_unknown=args.allow_unknown, mappings=args.mappings_db,
+                                  game=args.mappings_game or "")
     lic = doc["licence"]
     print("%s: %d surfaces; %d free replacements (%s); %d models stood in, %d skybox models skipped; %d ambient sounds, %d soundscapes; environment: %s -> %s.json" % (
         src.name, len(doc["surfaces"]), len(lic["textures"]), ", ".join(sorted({t["kind"] for t in lic["textures"]})),
@@ -463,6 +464,8 @@ def main(argv):
     im.add_argument("--scale", default="visual")
     im.add_argument("--y0", type=float, default=0.0)
     im.add_argument("--allow-unknown", action="store_true")
+    im.add_argument("--mappings-db", metavar="FILE", help="SQLite database of mappings, above every file tier (gsbsp/mappings_db.py); default $GS_MAP_MAPPINGS_DB")
+    im.add_argument("--mappings-game", help="whose database rows apply; default the maps repo's name from --out, else $GS_MAP_MAPPINGS_GAME")
     cl.add_argument("paths", nargs="*")
     cl.add_argument("--markdown", action="store_true")
     cl.add_argument("--keys", action="store_true", help="per map: keys, outputs and inputs the class catalogue lacks, and each class's component")
@@ -498,6 +501,8 @@ def main(argv):
     rg.add_argument("--name")
     rg.add_argument("--scale", default="visual")
     rg.add_argument("--y0", type=float, default=0.0)
+    rg.add_argument("--mappings-db", metavar="FILE", help="SQLite database of mappings, above every file tier (gsbsp/mappings_db.py); default $GS_MAP_MAPPINGS_DB")
+    rg.add_argument("--mappings-game", help="whose database rows apply; default the maps repo's name from --out, else $GS_MAP_MAPPINGS_GAME")
     rg.add_argument("--crop", metavar="x0,z0,x1,z1[,ymin,ymax]", help="output metres: leave out every face, hull, brush model, prop, entity, lightmap block and the 3D sky centred outside it, so a source map larger than the playable area is reduced to it")
     rg.add_argument("--no-pbr", action="store_true", help="leave out the PBR library tier (rules/pbr)")
     rg.add_argument("--no-omit", action="store_true", help="no-omission mode: place every model, none left out as detail or sky dressing, the 3D sky room's models moved out and scaled up with its faces (gsbsp/standins.py NO_OMIT), and draw the overlays and detail grass (--overlays --detail); off by default")
@@ -587,10 +592,12 @@ def main(argv):
     sa.add_argument("--px", type=int, default=licence.SMALL_PX, help="side in pixels (default %d)" % licence.SMALL_PX)
     propaudit.add_parser(sub)
     original.add_parser(sub)
+    mappings_db.add_parser(sub)
+    mapreport.add_parser(sub)
     args = ap.parse_args(argv[1:])
     try:
         return {"convert": cmd_convert, "list": cmd_list, "unmapped": cmd_unmapped, "mesh": cmd_mesh, "original": cmd_original,
-                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "ownsets": ownset.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
+                "classes": cmd_classes, "unconverted": cmd_unconverted, "audit": cmd_audit, "import": cmd_import, "store": lambda a: store.cmd(a), "regen": regen.cmd, "pbrmap": pbrmap.cmd, "modeldims": modeldims.cmd, "modelparts": modelparts.cmd, "ownsets": ownset.cmd, "modelmap": modelmap.cmd, "standins": standinreport.cmd, "storepack": storepack.run_cmd, "bundle": bundle.cmd, "bundle-pbr": bundle.cmd_pbr, "storecheck": storecheck.cmd, "import-mappings": mappings_db.cmd_import, "mappings": mapreport.cmd, "smallalbedo": licence.cmd_small, "texquality": texquality.cmd, "propaudit": propaudit.cmd}[args.cmd](args)
     except gma.GmaMissing as e:
         print("bsp.py: %s" % e, file=sys.stderr)
         return 2

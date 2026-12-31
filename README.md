@@ -50,6 +50,32 @@ The shared texture list `gsbsp/source_textures.tsv` has one row per pattern: `pa
 
 The split: this converter reads the format and cuts brushes into boxes. The game's adapter decides what an entity means (which class is a spawn, which brush is a gate) and writes the game's own document. Adapters live in `adapters/<repo>/`; see [tools/README.md](tools/README.md) for what is where.
 
+## Mappings: files, a database, and the report
+
+What stands in for an original name comes from the file tiers (default, `--addon-rules`, `--game-rules`,
+`--map-rules`) and, when given, a SQLite database (`gsbsp/mappings_db.py`, table `map_mapping`).
+
+```bash
+python3 -P bsp.py import-mappings ~/maps-repo/tools/convert --db mappings.db --scope game --game zombie-zone
+python3 -P bsp.py import map.bsp --game zz --out out/map --mappings-db mappings.db --mappings-game zombie-zone
+python3 -P bsp.py regen zz/map --out out/map --mappings-db mappings.db   # or GS_MAP_MAPPINGS_DB
+python3 -P bsp.py mappings ~/maps-repo/world/*/*.json                    # report already converted maps
+```
+
+| Precedence (highest first) | Rows |
+|---|---|
+| 1 | database, `scope = map` |
+| 2 | database, `scope = game` |
+| 3 | database, `scope = global` |
+| 4 | file tiers: map, game, addon, default |
+
+- Without a database the output is as before.
+- An `exact` row beats a `pattern` row in the same scope. `enabled = 0` rows are ignored.
+- A model, sound or free row needs an allowed licence; an empty sound replacement is silence.
+- `import` reads texture, free, model and sound rows; `regen` reads every kind.
+- Every conversion writes `<map>.mappings.json`: each texture, material, model, sound, sky and entity,
+  its replacement, the rule that chose it, source and licence, and the unmapped names.
+
 ## Tests
 
 ```bash

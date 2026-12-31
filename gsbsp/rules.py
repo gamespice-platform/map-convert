@@ -224,6 +224,34 @@ def default_tier():
     return t
 
 
+def db_tiers(path=None, game="", maps=()):
+    """The database tiers (`mappings_db`), above every file tier; none without `path` or $GS_MAP_MAPPINGS_DB."""
+    from . import mappings_db
+    path = path or os.environ.get(mappings_db.ENV_DB)
+    if not path:
+        return []
+    out = []
+    for name, doc in mappings_db.SqliteMappings(path).tiers(game or os.environ.get(mappings_db.ENV_GAME, ""), [m for m in maps if m]):
+        t = Tier(name)
+        _from_json(t, doc, "%s %s" % (path, name))
+        out.append(t)
+    return out
+
+
+def import_rules(path=None, game="", maps=()):
+    """For `bsp.py import`: its own defaults (the shared tables, without `rules/`) under the database tiers,
+    or None when the database says nothing, so the import is then exactly as before."""
+    over = db_tiers(path, game, maps)
+    if not over:
+        return None
+    from . import licence
+    t = Tier("default")
+    t.textures, t.free = texturemap.load(), licence.load()
+    t.models, t.sounds = Rows(standins.models().rows), Rows(standins.sounds().rows)
+    t.default_class = _classes.treatment
+    return RuleSet([t] + over)
+
+
 class RuleSet:
     """The tiers in order, with every answer recorded in `used` for the coverage report."""
 
@@ -232,13 +260,13 @@ class RuleSet:
         self.used = {"textures": {}, "models": {}, "sounds": {}, "classes": {}, "materials": {}}
 
     @classmethod
-    def build(cls, addon=(), game=None, map_rules=None):
+    def build(cls, addon=(), game=None, map_rules=None, mappings_db=None, mappings_game="", mappings_maps=()):
         tiers = [default_tier()]
         for i, a in enumerate(addon):
             tiers.append(load_tier("addon", a))
         tiers.append(load_tier("game", game))
         tiers.append(load_tier("map", map_rules))
-        return cls(tiers)
+        return cls(tiers + db_tiers(mappings_db, mappings_game, mappings_maps))
 
     def environment_overrides(self):
         """The environment keys the tiers set, the highest tier winning."""
@@ -264,7 +292,7 @@ class RuleSet:
         """The generic id a person chose for the texture (a map or game row, else a `pins.tsv` one), or None. The
         other rows are defaults the converter's own choice for a blend may beat; these are not."""
         for t in self._high_first():
-            if t.name in ("map", "game"):
+            if t.name in ("map", "game") or t.name.startswith("db-"):
                 hit = t.textures.lookup(name)
                 if hit:
                     return hit[0]

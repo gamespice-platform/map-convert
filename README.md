@@ -50,33 +50,206 @@ The shared texture list `gsbsp/source_textures.tsv` has one row per pattern: `pa
 
 The split: this converter reads the format and cuts brushes into boxes. The game's adapter decides what an entity means (which class is a spawn, which brush is a gate) and writes the game's own document. Adapters live in `adapters/<repo>/`; see [tools/README.md](tools/README.md) for what is where.
 
-## Mappings: files, a database, and the report
+## Mappings: what stands in for what
 
-What stands in for an original name comes from the file tiers (default, `--addon-rules`, `--game-rules`,
-`--map-rules`) and, when given, a SQLite database (`gsbsp/mappings_db.py`, table `map_mapping`).
+A mapping names an original thing in a source map (a texture, model, sound, entity class) and what the
+converted map uses instead. Nothing unnamed is lost: a fallback picks a stand-in and the report lists it.
 
-```bash
-python3 -P bsp.py import-mappings ~/maps-repo/tools/convert --db mappings.db --scope game --game zombie-zone
-python3 -P bsp.py import map.bsp --game zz --out out/map --mappings-db mappings.db --mappings-game zombie-zone
-python3 -P bsp.py regen zz/map --out out/map --mappings-db mappings.db   # or GS_MAP_MAPPINGS_DB
-python3 -P bsp.py mappings ~/maps-repo/world/*/*.json                    # report already converted maps
-python3 -P bsp.py mapsounds reports --out sounds --root ~/mapsrc         # the original sounds those reports name (internal only)
-```
+| Where a mapping lives | Use it for |
+|---|---|
+| Built-in tables (`gsbsp/`, `rules/`) | the shared defaults every map starts from |
+| `--addon-rules`, `--game-rules`, `--map-rules` | files kept with an addon, a game or one map |
+| SQLite database (`--mappings-db`) | rows edited without a commit, by hand or from [Nightly](#editing-mappings-in-nightly) |
 
-| Precedence (highest first) | Rows |
+### Precedence
+
+| Highest first | Rows |
 |---|---|
 | 1 | database, `scope = map` |
 | 2 | database, `scope = game` |
 | 3 | database, `scope = global` |
-| 4 | file tiers: map, game, addon, default |
+| 4 | files: map, then game, then addon, then built-in |
 
-- Without a database the output is as before.
-- A database row the converter cannot use is named on stderr and skipped.
-- An `exact` row beats a `pattern` row in the same scope. `enabled = 0` rows are ignored.
-- A model, sound or free row needs an allowed licence; an empty sound replacement is silence.
-- `import` reads texture, free, model and sound rows; `regen` reads every kind.
-- Every conversion writes `<map>.mappings.json`: each texture, material, model, sound, sky and entity,
-  its replacement, the rule that chose it, source and licence, and the unmapped names.
+| When several rows of one tier match | The winner |
+|---|---|
+| textures | an exact name, then the longer glob |
+| models, sounds | the first row in the file; in the database `exact` rows come first, then the oldest |
+| materials | the longest key |
+| roles | the row with a `[key=regex]` test |
+
+### Kinds
+
+| Table (file) | Key | Value | Database `kind` |
+|---|---|---|---|
+| `textures` (`textures.tsv`) | texture name glob | `material` (`first+second` for a blend), `tint` (`#rrggbb` or `r,g,b` in 0..1) | `texture` |
+| `free` (`free_textures.tsv`) | generic material id | `kind`, `source`, `url`, `author`, `licence` | `free` |
+| `models` (`models.tsv`) | regex on the model path, without `models/` | `stand_in` and its credit; `lib/<id>+2` adds two quarter turns | `model` |
+| `sounds` (`sounds.tsv`) | regex on the sound name | `stand_in` and its credit; empty = silent | `sound` |
+| `classes` (`classes.tsv`) | class name or `prefix*` | `treatment`, `meaning`, `component` | `class` |
+| `materials` (`materials.tsv`) | texture name glob or generic id | `kind`, `water` (`#rrggbb`), `blend` (`base+second`) | `material` |
+| `roles` (`roles.tsv`) | `class` or `class[key=regex]` | what the game calls the entity | `role` |
+
+| Field | Allowed values |
+|---|---|
+| `treatment` | `world`, `drawn`, `mover`, `volume`, `point`, `data`, `dropped` |
+| material `kind` | `opaque`, `glass`, `glass_frosted`, `fence`, `grate`, `bars`, `ladder`, `foliage_card`, `shield`, `glow` |
+| `licence` (free, model, sound) | `CC0-1.0`, `MIT`, `Public Domain`, `CC-BY-4.0` |
+
+### JSON
+
+A tier is one JSON file, a folder of TSV tables, or a folder holding both (`rules.json`). Any table may be
+left out; `note` is free text and any other key is an error.
+
+```json
+{
+  "note": "rules for one map",
+  "textures": {
+    "concrete/concretefloor001": { "material": "concrete", "tint": "#b0b0b0" },
+    "BOREAS/EFFECTS/*": { "material": "flat" }
+  },
+  "models": {
+    "cs_office/sofa": {
+      "stand_in": "crate", "source": "Kenney Survival Kit",
+      "url": "https://kenney.nl/assets/survival-kit", "author": "Kenney", "licence": "CC0-1.0"
+    }
+  },
+  "sounds": {
+    "ambient/water/": { "stand_in": "", "source": "", "url": "", "author": "", "licence": "" }
+  },
+  "classes": {
+    "func_train*": { "treatment": "mover", "meaning": "a moving platform", "component": "" }
+  },
+  "materials": {
+    "NATURE/WATER*": { "water": "#1d4f5c" },
+    "METAL/METALGRATE*": { "kind": "grate" }
+  },
+  "roles": {
+    "func_button[targetname=^door_]": ["door_button"]
+  }
+}
+```
+
+The `free` table gives a generic material id its texture set:
+
+```json
+{
+  "free": {
+    "concrete": {
+      "kind": "surfaces/concrete", "source": "ambientCG",
+      "url": "https://ambientcg.com/view?id=Concrete047A",
+      "author": "Lennart Demes and contributors", "licence": "CC0-1.0"
+    }
+  }
+}
+```
+
+### TSV
+
+Tab-separated, one row per line, `#` starts a comment. The columns are the key, then the values in the order above.
+
+```tsv
+BOREAS/EFFECTS/*	flat
+```
+
+```tsv
+sc_entrance_new	factory/door	Kenney Factory Kit	https://kenney.nl/assets/factory-kit	Kenney	CC0-1.0
+```
+
+A folder may also hold `environment.json` with `colour`, `ambient` (`[r, g, b, brightness]`), `ambient_chroma` and
+`climate` (`temperate`, `rainy`, `snowy`, `arid`, `tropical`, `coastal`, `indoor`), for a map whose light reads wrong.
+
+### Database
+
+The table is `map_mapping` in any SQLite file ([`gsbsp/mappings_db.py`](gsbsp/mappings_db.py)). Nightly shares it.
+
+| Column | Holds |
+|---|---|
+| `scope`, `game`, `map` | `global`, `game` or `map`; a game row names its game, a map row both |
+| `kind` | `texture`, `free`, `model`, `sound`, `class`, `material`, `role` |
+| `original`, `matching` | the original name; `exact`, or `pattern` (texture glob, model or sound regex) |
+| `replacement` | material id, stand-in id, treatment, material kind or role |
+| `data` | JSON object: texture `tint`; class `meaning`, `component`; material `water`, `blend` |
+| `source`, `url`, `author`, `licence` | the credit of the replacement |
+| `enabled`, `note` | `0` switches a row off |
+| `createdAt`, `updatedAt`, `updatedBy` | who changed it and when |
+
+One row exists per `scope, game, map, kind, original`.
+
+Copy JSON or TSV tiers into it. Existing rows are kept unless `--replace` is given:
+
+```bash
+python3 -P bsp.py import-mappings rules.json --db mappings.db --scope map --game zombie-zone --map ze_example
+python3 -P bsp.py import-mappings ~/maps-repo/tools/convert --db mappings.db --scope game --game zombie-zone
+```
+
+Convert with it:
+
+```bash
+python3 -P bsp.py import map.bsp --game zz --out out/map --mappings-db mappings.db --mappings-game zombie-zone
+python3 -P bsp.py regen zz/map --out out/map --mappings-db mappings.db --mappings-game zombie-zone
+```
+
+| Behaviour | Detail |
+|---|---|
+| Environment | `GS_MAP_MAPPINGS_DB` and `GS_MAP_MAPPINGS_GAME` replace the two options |
+| No database | output is the same as without the feature |
+| Bad row | named on stderr and skipped; the conversion goes on |
+| What reads what | `import` reads texture, free, model and sound rows; `regen` reads every kind |
+
+### The mapping report
+
+Every conversion writes `<map>.mappings.json`: each texture, material, model, sound, sky and entity,
+what replaced it, which rule chose that, and what is still unmapped. A shortened example:
+
+```json
+{
+  "format": "gs-bsp-mappings",
+  "version": 1,
+  "map": "demo",
+  "game": "demo",
+  "counts": { "entries": 9, "unmapped": 0 },
+  "entries": [
+    {
+      "kind": "model", "original": "models/props/cs_office/sofa.mdl", "replacement": "crate",
+      "rule": "db-map", "unmapped": false, "count": 1,
+      "source": "Kenney Survival Kit", "url": "https://kenney.nl/assets/survival-kit",
+      "author": "Kenney", "licence": "CC0-1.0"
+    }
+  ]
+}
+```
+
+| `rule` | The replacement came from |
+|---|---|
+| `db-map`, `db-game`, `db-global` | the database |
+| `map`, `game`, `addon`, `default` | a file tier |
+| `auto:<how>`, `library`, `recorded`, `environment` | a fallback, the model library, an earlier run, the map's light |
+| `none` | nothing: the entry is unmapped |
+
+```bash
+python3 -P bsp.py mappings ~/maps-repo/world/*/*.json                 # report maps already converted
+python3 -P bsp.py mapsounds reports --out sounds --root ~/mapsrc      # the original sounds they name, for internal comparison only
+```
+
+### Editing mappings in Nightly
+
+[Nightly](https://github.com/gamemann/nightly) is the web panel that drives the converter.
+
+| Panel page | Converter feature it uses |
+|---|---|
+| Maps > Mappings | loads the reports; shows originals and replacements side by side (texture and model pictures, sound players); adds and edits `map_mapping` rows |
+| Map converter | queues `bsp.py import` with `--mappings-db` (Nightly's own database) and `--mappings-game`, so saved rows apply to the next conversion |
+| Maps > map page | compares the converted map with the original built by `bsp.py original` |
+
+Reports and original files reach the panel through two commands, run from a Nightly checkout:
+
+```bash
+node --no-warnings bin/nightly.mjs map-mappings reports ~/maps-repo --out bundle --converter . --original-roots ~/mapsrc --basegame ~/game-content
+node --no-warnings bin/nightly.mjs map-mappings ingest bundle
+```
+
+The bundle holds original game content: keep it out of git and off public hosts. Details are in Nightly's
+[map manager guide](https://github.com/gamemann/nightly/blob/main/docs/map-manager.md#mappings).
 
 ## Tests
 
